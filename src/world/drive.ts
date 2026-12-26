@@ -6,7 +6,8 @@
  * for, and waits there at a crawl. The wheel stays with the player, so the
  * quality of the ride is still theirs: sawing at the wheel, cutting across a
  * sandbank or clipping a net all still happen. W/S (and the phone's Slow
- * button) only trim the speed a little.
+ * button) only trim the speed a little. In Story mode (`autopilot`) the pilot
+ * has the wheel and the engine both: the player's wheel and W/S are not read.
  *
  * No three.js in here: plain numbers, so it can be tested.
  */
@@ -128,15 +129,16 @@ export class StoryDrive {
     const left = c.path.length - s;
     if (left < 60) speed = Math.min(speed, DRIVE.creep * clamp((left - 30) / 30, 0, 1));
     let k = 1;
-    if (c.steering) k += DRIVE.trim * clamp(player.power, -1, 1);
+    // Story mode: the engine is the pilot's too (the Slow button still holds her back).
+    if (c.steering && !c.autopilot) k += DRIVE.trim * clamp(player.power, -1, 1);
     if (this.slow) k *= DRIVE.slow;
     const throttleTarget = clamp((speed * k) / BOAT.maxSpeed, 0, 1);
 
     const hands = c.steering ? clamp(player.steer, -1, 1) : 0;
     let steer: number;
     if (c.autopilot || !c.steering) {
-      // The pilot has it; a firm hand on the wheel still wins.
-      steer = Math.abs(hands) > 0.05 ? hands : pilot.steer;
+      // The pilot has it. Story mode promises a smooth ride: the wheel is not read at all.
+      steer = pilot.steer;
     } else {
       // The player's wheel, eased back toward the safe line only when far off it or pointing the wrong way.
       const off = clamp((Math.abs(lateral) - DRIVE.assistFrom) / (DRIVE.assistFull - DRIVE.assistFrom), 0, 1);

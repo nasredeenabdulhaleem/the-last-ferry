@@ -53,8 +53,8 @@ describe('the UI palette', () => {
   it('uses her yellow only for what is hers', () => {
     const uses = css.split('\n').filter((l) => l.includes('var(--lf-nengi)'));
     expect(uses.length).toBeGreaterThan(0);
-    // The tick beside her name, and the thread of the note she paid with.
-    for (const l of uses) expect(/\.lf-name\.hers|\.lf-note-face \.thread/.test(l), l).toBe(true);
+    // The tick beside her name. (The note she paid with is a 3D model now, not CSS.)
+    for (const l of uses) expect(/\.lf-name\.hers/.test(l), l).toBe(true);
   });
 
   it('keeps the UI accent clearly apart from her yellow', () => {

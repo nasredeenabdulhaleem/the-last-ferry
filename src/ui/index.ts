@@ -10,7 +10,8 @@
  * Keys, one rule each (the whole game can be played with them):
  *   Enter     move on; or press the control that has focus
  *   1 to 9, 0 take the numbered thing on screen: a reply, a seat, a person on the
- *             jetty, a fare to mark in the ledger
+ *             jetty, a fare to mark in the ledger (Q, E, R, T: the eleventh to the
+ *             fourteenth on a crowded jetty)
  *   Up, Down  walk through what is on offer when the boat is tied up (under way
  *             they are the engine's, unless focus is already on a choice)
  *   Tab       opens the ledger when focus is on the game itself; once focus is on
@@ -30,7 +31,7 @@ import { clear, h } from './dom';
 import { createLedgerView } from './ledger';
 import { openCredits, openLog, openPause, openSettings } from './menus';
 import { EPILOGUE, nightName } from '../story';
-import { createPlayView } from './play';
+import { PICK_KEYS, createPlayView } from './play';
 import { loadUiPrefs } from './prefs';
 import { createStartView } from './start';
 import type { ViewerHandle } from './viewer';
@@ -243,8 +244,10 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
         break;
       }
       default:
-        if (e.key.length === 1 && e.key >= '0' && e.key <= '9' && !e.repeat) {
-          if (play.pickNumber(e.key === '0' ? 9 : Number(e.key) - 1)) e.preventDefault();
+        if (e.key.length === 1 && !e.repeat) {
+          // 1 to 9, 0 for the tenth; on a crowded jetty Q, E, R, T take the eleventh to the fourteenth (play.ts: PICK_KEYS).
+          const n = PICK_KEYS.indexOf(e.key.toUpperCase());
+          if (n >= 0 && play.pickNumber(n)) e.preventDefault();
         }
     }
   };

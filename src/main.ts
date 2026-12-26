@@ -16,6 +16,8 @@ import { CAMERA_CUES, DEFAULT_SCENE, SCENE_NAMES, isSceneName, type CameraCueNam
 import { BUILDINGS } from './world/town';
 import { createWorld, type WorldInput } from './world/world';
 
+/** `__ferry.phase`: which phase of the build this is (1 world, 2 crossing, 3 the game wired end to end, 4 the audited game with voices; review/phase4). */
+const BUILD_PHASE = 4;
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const hint = document.getElementById('hint') as HTMLElement;
@@ -522,7 +524,7 @@ function start(): FerryHook {
 
   const v = new Vector3();
   const hook: FerryHook = {
-    phase: 3,
+    phase: BUILD_PHASE,
     ready,
     get game() {
       return gameHook;

@@ -7,6 +7,10 @@
  *
  * Budgets, measured with `npm run shots` (stats.json): computer under 120 draw
  * calls and 400,000 triangles; phone under 70 and 150,000.
+ *
+ * A phone (a touch screen) gets the same three tiers with tighter limits on
+ * top (`forPhone`): fewer pixels, and a sea mesh that keeps even `?q=high`
+ * inside the phone's triangle budget.
  */
 export type QualityName = 'low' | 'medium' | 'high';
 
@@ -49,13 +53,13 @@ export const QUALITY: Readonly<Record<QualityName, Quality>> = {
     name: 'low',
     maxPixelRatio: 1.5,
     pixelBudget: 620_000,
-    waterRings: 48,
-    waterSpokes: 72,
+    waterRings: 40,
+    waterSpokes: 56,
     msaa: 0,
     bloomLevels: 3,
     reflections: 4,
     mistSheets: 4,
-    rainStreaks: 700,
+    rainStreaks: 500,
     bloomDivisor: 4,
     fogDetail: false,
     townDetail: false,
@@ -92,14 +96,33 @@ export const QUALITY: Readonly<Record<QualityName, Quality>> = {
   },
 };
 
-/** `?q=low|medium|high` wins; otherwise guess from the device. */
+/**
+ * What a phone is allowed on top of its tier. A phone screen is small and dense: past about one
+ * and a half device pixels per CSS pixel the picture does not get sharper to the eye, only
+ * slower, so medium stops there (a 390 x 844 screen draws 585 x 1266, not 780 x 1688). The sea
+ * is the one mesh that scales, and `high` on a phone gets a smaller one, which keeps the worst
+ * frame (a full boat in the fog) under the phone's 150,000 triangles.
+ */
+export const PHONE_LIMITS: Readonly<Record<QualityName, Partial<Quality>>> = {
+  low: { maxPixelRatio: 1.25, pixelBudget: 520_000 },
+  medium: { maxPixelRatio: 1.5, pixelBudget: 800_000 },
+  high: { maxPixelRatio: 2, pixelBudget: 1_400_000, waterRings: 112, waterSpokes: 160, msaa: 2 },
+};
+
+/** The same tier as a phone draws it. */
+export function forPhone(quality: Quality): Quality {
+  return { ...quality, ...PHONE_LIMITS[quality.name] };
+}
+
+/** `?q=low|medium|high` wins; otherwise guess from the device. A touch screen gets the phone's limits either way. */
 export function pickQuality(params: URLSearchParams): Quality {
   const asked = params.get('q');
-  if (asked === 'low' || asked === 'medium' || asked === 'high') return QUALITY[asked];
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const fit = (q: Quality): Quality => (coarse ? forPhone(q) : q);
+  if (asked === 'low' || asked === 'medium' || asked === 'high') return fit(QUALITY[asked]);
   const cores = navigator.hardwareConcurrency ?? 4;
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
-  if (coarse) return cores >= 6 && memory >= 4 ? QUALITY.medium : QUALITY.low;
+  if (coarse) return fit(cores >= 6 && memory >= 4 ? QUALITY.medium : QUALITY.low);
   return cores >= 8 ? QUALITY.high : QUALITY.medium;
 }
 

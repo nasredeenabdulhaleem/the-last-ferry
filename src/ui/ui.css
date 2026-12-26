@@ -113,7 +113,7 @@
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1em;
   min-width: var(--lf-tap); min-height: var(--lf-tap); padding: 0.25em 0.55em;
   border-radius: 0.7em; border: 1px solid var(--lf-line); background: rgba(4, 22, 28, 0.72); color: var(--lf-text);
-  font-size: max(0.68em, 11px); letter-spacing: 0.05em;
+  font-size: max(0.78em, 12px); letter-spacing: 0.04em;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .lf-hud-btn .lf-icon { width: 1.9em; height: 1.9em; }
@@ -125,7 +125,7 @@
 .lf-side { display: none; flex-direction: row; gap: 0.6em; align-self: flex-end; }
 .lf-bottom > .lf-side { width: auto; max-width: none; }
 .lf-ui.lf-touch .lf-side { display: flex; }
-.lf-side .lf-hud-btn { width: max(var(--lf-tap), 3.6em); min-height: max(var(--lf-tap), 3.6em); border-radius: 50%; font-size: max(0.72em, 11px); }
+.lf-side .lf-hud-btn { width: max(var(--lf-tap), 3.6em); min-height: max(var(--lf-tap), 3.6em); border-radius: 50%; font-size: max(0.8em, 12px); }
 /* ------------------------------------------------------------ play: lines */
 .lf-bottom {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -227,7 +227,8 @@
   font-size: 0.76em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.7); animation: lf-fade 0.35s ease-out;
 }
-.lf-pin::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 6px; margin: 2px 0 0 -1px; background: var(--lf-gold); box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
+/* The line from a pin to its head, in a layer under the pins: play.ts sets its place, length and lean, so a pin pushed aside in a crowd still points at its person. */
+.lf-stem { position: absolute; left: -1px; top: 0; width: 2px; height: 6px; background: var(--lf-gold); opacity: 0.85; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); transform-origin: 50% 0; pointer-events: none; }
 .lf-pin.on { background: var(--lf-gold); color: var(--lf-gold-ink); }
 .lf-spots {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5em, 1fr)); gap: 0.3em 0.4em; align-content: start;
@@ -374,7 +375,7 @@
 .lf-switch[aria-checked='true'] .knob { background: var(--lf-gold); border-color: var(--lf-gold); }
 .lf-switch[aria-checked='true'] .knob::after { transform: translateX(1.6em); background: var(--lf-gold-ink); }
 .lf-switch[aria-checked='true'] .knob::before { content: 'on'; right: auto; left: 0.45em; color: var(--lf-gold-ink); font-weight: 700; }
-.lf-vol { display: grid; grid-template-columns: 5.4em 1fr 2.6em; align-items: center; gap: 0.6em; min-height: var(--lf-tap); font-size: 0.92em; }
+.lf-vol { display: grid; grid-template-columns: 7.2em 1fr 2.6em; align-items: center; gap: 0.6em; min-height: var(--lf-tap); font-size: 0.92em; }
 .lf-vol output { text-align: right; color: var(--lf-dim); font-variant-numeric: tabular-nums; }
 .lf-ui input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: var(--lf-tap); background: transparent; margin: 0; }
 .lf-ui input[type='range']::-webkit-slider-runnable-track { height: 0.35em; border-radius: 1em; background: var(--lf-haze); }
@@ -522,39 +523,12 @@
 .lf-plaincard { width: min(70vw, 22em); aspect-ratio: 4 / 3; background: var(--lf-paper); color: var(--lf-pencil); border-radius: 0.3em; display: flex; align-items: center; justify-content: center; text-align: center; padding: 1.5em; font-family: var(--lf-serif); font-size: 1.2em; box-shadow: 0 1em 2.5em rgba(0, 0, 0, 0.6); }
 .lf-plaincard.page { aspect-ratio: 3 / 4; width: min(60vw, 16em); align-items: flex-start; text-align: left; font-family: var(--lf-hand-preye); font-style: italic; color: var(--lf-preye); background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 1.9em, rgba(60, 90, 120, 0.3) 1.9em, rgba(60, 90, 120, 0.3) calc(1.9em + 1px)); line-height: 1.9em; }
 
-/* the banknote: an invented note of an invented bank */
-.lf-note { --z: 1; position: relative; flex: none; width: calc(min(86vw, 480px) * var(--z)); aspect-ratio: 2 / 1; font-size: calc(min(2.86vw, 16px) * var(--z)); transform-style: preserve-3d; }
-.lf-note-face {
-  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 0.25em; overflow: hidden;
-  background: #dfe6d6; color: #1f3a36; box-shadow: 0 0.8em 2.4em rgba(0, 0, 0, 0.6); font-family: var(--lf-serif);
-  background-image: repeating-linear-gradient(115deg, rgba(31, 58, 54, 0.07) 0 1px, transparent 1px 0.5em), repeating-linear-gradient(65deg, rgba(31, 58, 54, 0.07) 0 1px, transparent 1px 0.5em), linear-gradient(90deg, #d5dfd0, #e8ecdc 45%, #d9e2d2);
-}
-.lf-note-face.back { transform: rotateY(180deg); background-color: #d6e0d8; }
-.lf-note-face .frame { position: absolute; inset: 0.6em; border: 0.14em double #1f3a36; border-radius: 0.15em; }
-.lf-note-face .bank { position: absolute; left: 0; right: 0; top: 1.25em; text-align: center; font-size: 1.05em; letter-spacing: 0.3em; font-weight: 600; }
-.lf-note-face .sub { position: absolute; left: 0; right: 0; top: 4.5em; text-align: center; font-size: 0.62em; letter-spacing: 0.2em; font-style: italic; }
-.lf-note-face .num { position: absolute; font-size: 2.6em; font-weight: 700; line-height: 1; letter-spacing: 0.02em; }
-.lf-note-face .num.tl { left: 0.55em; top: 0.42em; font-size: 1.7em; }
-.lf-note-face .num.br { right: 0.5em; bottom: 0.7em; font-size: 2.9em; }
-.lf-note-face .words { position: absolute; left: 1.6em; bottom: 2.9em; font-size: 1.15em; letter-spacing: 0.12em; font-weight: 600; }
-.lf-note-face .serial { position: absolute; left: 1.9em; bottom: 1.75em; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.7em; letter-spacing: 0.15em; color: #7a2c20; }
-.lf-note-face .vignette { position: absolute; left: 50%; top: 50%; width: 9em; height: 9em; transform: translate(-50%, -44%); opacity: 0.9; }
-.lf-note-face .thread { position: absolute; top: 0; bottom: 0; left: 70%; width: 0.22em; background: repeating-linear-gradient(to bottom, var(--lf-nengi) 0 0.7em, transparent 0.7em 1.1em); opacity: 0.85; }
-.lf-note-face .sign { position: absolute; right: 5.6em; bottom: 1.5em; width: 5em; }
-.lf-note-face .sign small { display: block; font-size: 0.42em; letter-spacing: 0.1em; text-transform: uppercase; border-top: 1px solid #1f3a36; padding-top: 0.2em; text-align: center; }
-/* The clue. About a hundredth of the note's width tall: it cannot be read until the note is brought close. */
-.lf-note-face .imprint { position: absolute; left: 1.9em; bottom: 0.95em; font-family: var(--lf-sans); font-size: 0.2em; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: #1f3a36; }
-.lf-note-face .imprint b { font-weight: 800; letter-spacing: 0.2em; }
-.lf-note-face.back .big { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 5em; font-weight: 700; opacity: 0.16; letter-spacing: 0.05em; }
-.lf-note-face.back .promise { position: absolute; left: 0; right: 0; bottom: 1.6em; text-align: center; font-size: 0.6em; letter-spacing: 0.14em; font-style: italic; }
-.lf-note-mini { width: 100%; aspect-ratio: 2 / 1; font-size: 0.24em; position: relative; pointer-events: none; }
-.lf-note-mini .lf-note-face { box-shadow: 0 0.6em 1.4em rgba(0, 0, 0, 0.35); }
 
 /* ------------------------------------------------------------ toasts */
 .lf-toasts { position: absolute; left: 0; right: 0; top: calc(4.2em + var(--lf-safe-t)); display: flex; flex-direction: column; align-items: center; gap: 0.4em; pointer-events: none; padding: 0 1em; z-index: 5; }
 .lf-toast { pointer-events: auto; max-width: 30em; padding: 0.6em 0.9em; border-radius: 0.6em; background: rgba(4, 22, 28, 0.95); border: 1px solid var(--lf-line); font-size: 0.88em; box-shadow: 0 0.4em 1.4em rgba(0, 0, 0, 0.5); animation: lf-rise 0.25s ease-out; }
 .lf-toast.warn { border-color: rgba(255, 163, 80, 0.7); }
-.lf-saved { padding: 0.25em 0.8em; border-radius: 1em; background: rgba(4, 22, 28, 0.78); font-size: 0.7em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lf-text); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.lf-saved { padding: 0.25em 0.8em; border-radius: 1em; background: rgba(4, 22, 28, 0.78); font-size: max(0.76em, 12px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--lf-text); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
 .lf-saved.on { opacity: 1; }
 
 /* ------------------------------------------------------------ calm: no motion */

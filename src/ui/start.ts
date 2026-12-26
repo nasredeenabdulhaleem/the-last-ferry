@@ -7,6 +7,7 @@
  */
 import { SAVE_TEXT, formatPlaytime, nightLabel, nightLabelInline, type SaveMeta } from '../save';
 import type { UiContext } from './context';
+import { nightTitle } from '../story';
 import { append, clear, h, icon } from './dom';
 import { openCredits, openReplay, openSaves, openTransfer } from './menus';
 import { townCanvas } from './townPicture';
@@ -21,6 +22,14 @@ const SCENE_WORDS: Readonly<Record<string, string>> = {
   dawn: 'Before dawn',
   lastbeat: 'First light',
 };
+
+/**
+ * The title to show for a save's night. A save carried over from the first
+ * version of the game has none written in it: the night's own title is used.
+ */
+export function titleOf(meta: { night: number; nightTitle: string }): string {
+  return meta.nightTitle || nightTitle(meta.night);
+}
 
 /** A picture for a save: its thumbnail from the 3D world, or the painted stand-in. */
 export function savePicture(ctx: UiContext, meta: SaveMeta | null, where?: string): HTMLElement {
@@ -99,7 +108,7 @@ export function createStartView(ctx: UiContext): StartView {
     }
 
     if (cont) {
-      const title = cont.nightTitle;
+      const title = titleOf(cont);
       const where = SCENE_WORDS[cont.scene] ?? '';
       const card = h(
         'button.lf-continue-card',
@@ -125,7 +134,7 @@ export function createStartView(ctx: UiContext): StartView {
           'button.lf-continue-card',
           { type: 'button', 'data-act': 'begin', 'aria-label': 'Begin. Night 1: Exact Change.', onclick: newGame },
           savePicture(ctx, null, 'Kelewe tonight'),
-          h('span.txt', null, h('span', null, h('b', null, 'Begin'), h('strong', null, 'Night 1: Exact Change'), h('small', null, 'About twelve minutes a night')), h('span.go', { 'aria-hidden': 'true' }, icon('next'))),
+          h('span.txt', null, h('span', null, h('b', null, 'Begin'), h('strong', null, 'Night 1: Exact Change'), h('small', null, 'About ten minutes a night')), h('span.go', { 'aria-hidden': 'true' }, icon('next'))),
         ),
       );
     }
@@ -141,7 +150,7 @@ export function createStartView(ctx: UiContext): StartView {
               type: 'button',
               'data-act': 'continue-replay',
               'data-id': r.id,
-              'aria-label': `Continue the replay, a separate copy: ${r.label || 'Replay'}. Now on ${nightLabel(r.night, r.nightTitle)}.`,
+              'aria-label': `Continue the replay, a separate copy: ${r.label || 'Replay'}. Now on ${nightLabel(r.night, titleOf(r))}.`,
               onclick: () => void run(() => game.continueGame(r.id)),
             },
             h(
@@ -149,7 +158,7 @@ export function createStartView(ctx: UiContext): StartView {
               null,
               h('b.tag', null, 'Replay · a copy'),
               h('strong', null, r.label || 'Replay'),
-              h('small', null, [`Now on ${nightLabelInline(r.night, r.nightTitle)}`, where, SAVE_TEXT.slotName(r.slot)].filter(Boolean).join(' · ')),
+              h('small', null, [`Now on ${nightLabelInline(r.night, titleOf(r))}`, where, SAVE_TEXT.slotName(r.slot)].filter(Boolean).join(' · ')),
             ),
             icon('next'),
           ),

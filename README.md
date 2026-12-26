@@ -6,8 +6,8 @@ dark lagoon. Every night, one passenger comes from tomorrow.
 **Play: https://nasredeenabdulhaleem.github.io/the-last-ferry/**
 
 It runs on a computer and on a phone, from the link, with nothing to install.
-There are twelve nights; a night takes about ten minutes. The game saves by
-itself after every scene.
+There are twelve nights; a night takes about ten minutes (the last one nearer
+thirteen). The game saves by itself after every scene.
 
 > **Spoilers.** The whole plot, with every ending, is written down in
 > `docs/story.md`, `docs/story-decisions.md`, the `story/` folder (the script
@@ -22,7 +22,7 @@ The whole game can be played with the keyboard alone, with a mouse, or by touch.
 | | Computer | Phone or tablet |
 |---|---|---|
 | Next line | **Enter**, or click the words | Tap the words |
-| Take a reply, a seat, a person on the jetty | The number keys **1** to **9** (**0** is the tenth), or click it. **Up / Down** walk through them while the boat is tied up | Tap it |
+| Take a reply, a seat, a person on the jetty | The number keys **1** to **9** (**0** is the tenth; on a crowded jetty **Q**, **E**, **R**, **T** are the eleventh to the fourteenth), or click it. **Up / Down** walk through them while the boat is tied up | Tap it |
 | Ring the bell (cast off) | **Space** | The **Bell** button |
 | Steer | **A / D** or **Left / Right** | Drag left or right on the lower half of the screen |
 | A little more or less engine | **W / S** or **Up / Down** (under way) | The **Slow** button: tap it once to ease off, tap it again to pick the speed back up |
@@ -53,7 +53,7 @@ Settings are on the start screen and under Pause.
 | Describe the scene | Says in words what people do and what is seen, for playing without the picture |
 | Story mode | The boat steers itself and the ride stays smooth. You listen, reply and decide |
 | Less motion | A calmer camera, less rocking, still menus. Taken from your system setting on the first visit |
-| Volume | Everything, voices, music, water and air, other sounds |
+| Volume | Everything, voices, music, water and air, other sounds, each by itself. Voices all the way down turns the recorded voices off; every line is still shown as text |
 
 ## Continuing on another device
 

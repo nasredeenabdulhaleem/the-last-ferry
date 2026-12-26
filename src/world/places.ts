@@ -212,7 +212,7 @@ export const ANCHORS = {
   balcony_table: loc(LOBBY, 2.2, 16.1, LF + 2.2),
   road_out: onRoad(60, 0, 1.5),
   buses: onRoad(152, -1.2, 1.5),
-  road_cam: onRoad(184, 3.0, 3.4),
+  road_cam: onRoad(172, 0.9, 3.0),
   road_look: onRoad(104, 2.4, 0),
   hill_yard: loc(SCHOOL, 0, 1.3, SCHOOL.d / 2 + 6.5),
   hill_cam: loc(SCHOOL, 9, 2.6, SCHOOL.d / 2 + 19),

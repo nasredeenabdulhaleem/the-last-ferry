@@ -56,6 +56,8 @@ INK = srgb("#17110f")
 WHITE = srgb("#ece8dc")
 BRASS = srgb("#b58d42")
 IRON = srgb("#2a2e31")
+# The wrist watch ("one steel watch"): grey, so that lit warm it never comes near the boots' yellow.
+WATCH_STEEL = srgb("#7f868b")
 PAPER = srgb("#e9e2cc")
 HIP_Z = 0.085       # height of the hip joint above the seat
 LT = 0.43           # thigh length
@@ -884,8 +886,8 @@ def arms(c: Ctx, targets):
             for k in range(3):
                 b.box((0.004, 0.052, 0.05), ((k - 1) * 0.023, 0, 0.083), col=scale(P.skin, 0.7))
             if "watch" in P.extras and sx > 0:
-                b.tube((0, 0, -0.012), (0, 0, 0.004), 0.046, 0.046, 8, col=BRASS, mat="paint")
-                b.box((0.04, 0.02, 0.036), (0, -0.045, -0.004), col=BRASS, chamfer=0.006)
+                b.tube((0, 0, -0.012), (0, 0, 0.004), 0.046, 0.046, 8, col=WATCH_STEEL, mat="paint")
+                b.box((0.04, 0.02, 0.036), (0, -0.045, -0.004), col=WATCH_STEEL, chamfer=0.006)
                 b.box((0.028, 0.006, 0.026), (0, -0.056, -0.004), col=WHITE)
         c.wrists[sx], c.fdir[sx], c.shoulders[sx], c.elbows[sx] = wr, d, sh, el
         del u
@@ -1422,6 +1424,11 @@ _add(name="captain_preye", seed=28, shoulder_w=0.43, hip_w=0.39, torso_h=0.52, b
 # ----------------------------------------------------------------------------
 
 
+# How far down the upper arm the sleeve still follows the body a little, and the arm's share at the shoulder itself.
+SHOULDER_SOFT = 0.11
+SHOULDER_MIN = 0.3
+
+
 def _seg_dist(p, a, b_):
     ab = b_ - a
     t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.dot(ab), 1e-9)))
@@ -1438,14 +1445,26 @@ def split_limbs(c, builders, k):
             p = bb.v[i]
             if g in ("arm_l", "arm_r"):
                 sx = 1 if g == "arm_l" else -1
-                along = (p - c.elbows[sx] * k).dot(c.fdir[sx])
-                if along > 0.0:
+                sh, el = c.shoulders[sx] * k, c.elbows[sx] * k
+                along = (p - el).dot(c.fdir[sx])
+                # Past the elbow, and nearer the forearm than the upper arm: with the arm bent double, the
+                # shoulder end of a sleeve is "past the elbow" too, and must not swing with the forearm.
+                fore = along > 0.0 and _seg_dist(p, el, el + c.fdir[sx] * 0.5 * k) <= _seg_dist(p, sh, el)
+                if fore:
                     bb.vg[i] = "fore_" + g[-1]
                 # The ring at the elbow itself bends with both bones, so a bent arm keeps its thickness.
                 soft = 0.035 * k
-                if abs(along) < soft:
+                if abs(along) < soft and (p - el).length < 0.13 * k:
                     bb.blend = getattr(bb, "blend", [])
                     bb.blend.append((i, g, "fore_" + g[-1], 0.5 + 0.5 * along / soft))
+                elif not fore:
+                    # The top of the sleeve stays partly with the body, so a raised arm keeps a shoulder
+                    # (a rigid sleeve swings its open end out of the body like a wing).
+                    down = (p - sh).dot((el - sh).normalized())
+                    reach = SHOULDER_SOFT * k
+                    if down < reach:
+                        bb.blend = getattr(bb, "blend", [])
+                        bb.blend.append((i, "torso", g, SHOULDER_MIN + (1.0 - SHOULDER_MIN) * max(down, 0.0) / reach))
             elif g == "shins_cloth":
                 bb.vg[i] = "shins"
             elif g == "shins":
@@ -1458,6 +1477,61 @@ def split_limbs(c, builders, k):
                 dr = _seg_dist(p, c.legs[-1][0] * k, c.legs[-1][1] * k)
                 if dr < dl:
                     bb.vg[i] = "leg_r"
+
+
+def _gl(v):
+    """A Blender vector in glTF axes (X left, Y up, Z the way they face)."""
+    return Vector((v.x, v.z, -v.y))
+
+
+def _rot(axis, rad):
+    return Matrix.Rotation(rad, 3, axis)
+
+
+def _deg3(m):
+    """A rotation as the engine reads it: degrees (x, y, z) with matrix = Rx * Ry * Rz."""
+    e = m.to_euler("ZYX")
+    return tuple(round(math.degrees(a), 2) for a in (e.x, e.y, e.z))
+
+
+def _for_blender(pose):
+    """The same pose for lib.scene.apply_pose, whose Euler order is the other way round."""
+    out = {}
+    for bone, d in pose.items():
+        d = dict(d)
+        if "rot" in d and sum(1 for a in d["rot"] if abs(a) > 1e-6) > 1:
+            rx, ry, rz = (math.radians(a) for a in d["rot"])
+            e = (_rot("X", rx) @ _rot("Y", ry) @ _rot("Z", rz)).to_euler("XYZ")
+            d["rot"] = tuple(math.degrees(a) for a in (e.x, e.y, e.z))
+        out[bone] = d
+    return out
+
+
+def stand_legs(c):
+    """The legs of the `stand` pose.  Sitting, the knees are apart and the shins lean back in to the
+    feet; stood up as they are, that is a squat with the knees out.  So each thigh is first swung in
+    under its hip and each shin set upright, feet pointing ahead.  Cloth that spans both legs
+    (a wrapper, a skirt) hangs from the shared bones, so those legs only straighten."""
+    P = c.P
+    if P.bottom in ("wrapper", "skirt"):
+        return {"legs": {"rot": (90, 0, 0)}, "shins": {"rot": (round(-90 - P.shin_l, 2), 0, 0)},
+                "shin_r": {"rot": (round(-90 - P.shin_r, 2), 0, 0)}}
+    up = _rot("X", math.radians(90))
+    world, out = {}, {}
+    for sx in (1, -1):
+        hip, knee, sole = c.legs[sx]
+        t = _gl(knee - hip)
+        thigh = up @ _rot("Y", -math.atan2(t.x, t.z))          # the knee comes in under the hip, then the leg goes down
+        s = _gl(sole - knee)
+        lean = math.atan(s.x / s.y)                             # in the frontal plane
+        s2 = _rot("Z", lean) @ s
+        shin = _rot("X", math.atan(-s2.z / s2.y)) @ _rot("Z", lean)
+        world[sx] = (thigh, shin)
+    out["legs"] = {"rot": _deg3(world[1][0])}
+    out["shins"] = {"rot": _deg3(world[1][0].inverted() @ world[1][1])}
+    out["leg_r"] = {"rot": _deg3(world[1][0].inverted() @ world[-1][0])}
+    out["shin_r"] = {"rot": _deg3(world[-1][0].inverted() @ world[-1][1])}
+    return out
 
 
 def build_person(P: Person, out, compress="draco"):
@@ -1535,16 +1609,15 @@ def build_person(P: Person, out, compress="draco"):
     rise = k * (LT + P.shin) - P.seat_h
     poses = {
         "sit": {},
-        "stand": {"hips": {"loc": (0, round(rise, 4), round(0.06 * k, 4))}, "legs": {"rot": (90, 0, 0)},
-                  "shins": {"rot": (round(-90 - P.shin_l, 2), 0, 0)},
-                  "shin_r": {"rot": (round(-90 - P.shin_r, 2), 0, 0)},
+        "stand": {"hips": {"loc": (0, round(rise, 4), round(0.06 * k, 4))}, **stand_legs(c),
                   "torso": {"rot": (round(-P.lean * 0.7, 2), 0, 0)},
                   "arm_l": {"rot": (P.stand_arms, 0, 0)}, "arm_r": {"rot": (P.stand_arms, 0, 0)}},
     }
     if P.name == "tari":
-        poses["sit_tired"] = {"torso": {"rot": (20, 0, 0)}, "head": {"rot": (22, 0, 4)},
+        # The one from tomorrow: bowed, but not so far that the cap's brim hides the whole face.
+        poses["sit_tired"] = {"torso": {"rot": (16, 0, 0)}, "head": {"rot": (12, 0, 4)},
                               "arm_l": {"rot": (-8, 0, 0)}, "arm_r": {"rot": (-8, 0, 0)}}
-    sc.add_pose_clips(arm, poses)
+    sc.add_pose_clips(arm, {name: _for_blender(pose) for name, pose in poses.items()})
     arm["note"] = P.notes
     arm["poses"] = json.dumps(poses)
     arm["variants"] = json.dumps({n: bool(v) for n, _, v in P.variants})

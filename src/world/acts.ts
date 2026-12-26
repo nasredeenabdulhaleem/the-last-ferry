@@ -100,6 +100,8 @@ export interface ActDef {
   lap?: boolean;
   /** The pilot's wheel jerks about (fighting it). */
   wheel?: number;
+  /** Seconds the hands stay at their reach; the rest of the gesture goes on without them. */
+  reachFor?: number;
 }
 
 const arms = (x: number, spread = 0): Partial<Record<Bone, Deg3>> => ({ arm_l: [x, 0, -spread], arm_r: [x, 0, spread] });
@@ -354,6 +356,8 @@ const SPECIAL: Readonly<Record<string, Row>> = {
   leave_with_cooler: ['carry_away', {}],
   // Tomorrow's pilot, one hand still steering in sleep.
   steer_asleep: ['sleep', { hands: { r: RAIL }, wobble: { bone: 'fore_r', axis: 1, amp: 9, freq: 0.3 } }],
+  // Night 11, the two faces: the brim goes up and the face stays up, toward the pilot, while the shot lasts.
+  lift_brim: ['brim_up', { dur: 16, hold: true, bones: { head: [-21, 0, 0], torso: [-12, 0, 0] }, hands: { r: [0.27, 0.5, 0.22] }, reachFor: 2.2, look: 'tari', idle: 0.3 }],
   look_at_lamp: 'look_lamp',
   look_at_radio: 'look_radio',
   point_radio: ['point_at', { look: 'radio' }],
@@ -470,7 +474,7 @@ to_mouth: lift_whistle
 whistle: play_whistle
 to_ear: phone
 both_ears: listen_watches
-brim_up: lift_brim cap_on page_from_cap
+brim_up: cap_on page_from_cap
 brim_down: lower_brim pull_scarf scarf_low
 hood_down: hood_down
 loosen: loosen
@@ -685,10 +689,13 @@ export const LAP_RULES: {
   readonly takes: Readonly<Record<string, string>>;
   /** `<who>:<action>` -> whose lap is filled again by it. */
   readonly gives: Readonly<Record<string, string>>;
+  /** The `takes` after which the one who acts is seen carrying the thing away. */
+  readonly carried: readonly string[];
 } = {
   // Night 2: "No basket." "Fire has fried everything I own. Even the basket."
   empty: { risi: [2] },
   // "Dauda, carry this basket."
   takes: { 'dauda:leave_with_basket': 'risi', 'ebi:leave_with_cooler': 'ebi' },
   gives: {},
+  carried: ['dauda:leave_with_basket'],
 };

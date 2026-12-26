@@ -5,7 +5,7 @@
  * One draw call; the number drawn follows `env.rain`.
  */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, ShaderMaterial } from 'three';
-import { ENV_GLSL, envUniforms } from './env';
+import { ENV_GLSL, RAIN_FLOOR, envUniforms } from './env';
 
 const vertexShader = /* glsl */ `
 ${ENV_GLSL}
@@ -19,23 +19,39 @@ void main() {
   float speed = 13.0 + 6.0 * aSeed.w;
   // A blow lays the rain over; drizzle falls almost straight.
   float blow = uWind * (4.0 + 9.0 * uGust) * (0.5 + 0.5 * uRain);
+  // Fine short threads in drizzle, long heavy streaks in a storm.
+  float heavy = smoothstep(0.45, 1.0, uRain);
+  // In a storm about one streak in six is not rain but spray: torn off the crests and flying
+  // nearly flat in the two or three metres over the sea. It is what a blow looks like between
+  // the flashes, when the rain itself is hard to see.
+  float spray = step(0.84, aSeed.y) * step(0.5, heavy) * smoothstep(0.5, 1.0, uWind);
   vec3 fall = vec3((0.8 + 0.6 * aSeed.w) * blow, -speed, 0.6 * blow);
+  if (spray > 0.0) fall = vec3(1.5 * blow + 4.0, -1.1 - aSeed.w, 0.8 * blow + 2.0);
   vec3 p = aSeed.xyz * uBoxSize + fall * uTime;
   vec3 rel = mod(p - cameraPosition, uBoxSize) - uBoxSize * 0.5;
   vec3 centre = cameraPosition + rel;
+  if (spray > 0.0) {
+    centre.y = uWaterLevel + 0.1 + (rel.y / uBoxSize.y + 0.5) * (1.6 + 1.4 * aSeed.w);
+    rel = centre - cameraPosition;
+  }
   vec3 dir = normalize(fall);
   vec3 toCam = normalize(cameraPosition - centre);
   vec3 side = normalize(cross(dir, toCam));
-  // Fine short threads in drizzle, long heavy streaks in a storm.
-  float heavy = smoothstep(0.45, 1.0, uRain);
   float len = (0.13 + 0.16 * aSeed.w) * (1.0 + 0.9 * heavy);
-  vec3 wp = centre + dir * (aCorner.y * len) + side * (aCorner.x * (0.0026 + 0.00045 * length(rel)) * (0.75 + 0.25 * heavy));
+  float wide = (0.0026 + 0.00045 * length(rel)) * (0.75 + 0.25 * heavy);
+  if (spray > 0.0) {
+    len = 0.22 + 0.3 * aSeed.w;
+    wide *= 2.6;
+  }
+  vec3 wp = centre + dir * (aCorner.y * len) + side * (aCorner.x * wide);
   vAlong = aCorner.y;
   vec3 toL = uLanternPos - centre;
   float lan = 1.0 / (1.0 + dot(toL, toL) * 0.05);
   float dist = length(rel);
   float fade = smoothstep(uBoxSize.x * 0.5, uBoxSize.x * 0.3, dist) * smoothstep(3.5, 9.0, dist);
-  vLight = (uAmbient * 1.4 + uMoonColor * 0.12 + uLanternColor * lan * (1.1 - 0.6 * heavy) + vec3(0.5, 0.56, 0.8) * uLightning * 0.15) * fade * (1.25 - 0.35 * heavy);
+  vLight = (uAmbient * 1.4 + uMoonColor * 0.12 + uLanternColor * lan * (1.1 - 0.6 * heavy) + vec3(0.5, 0.56, 0.8) * uLightning * 0.15) * fade * (1.25 - 0.25 * heavy);
+  // Spray is white water: it shows by the sky's own grey even with no lamp near.
+  vLight += (uFogColor * 1.3 + uAmbient * 1.1 + uLanternColor * lan * 0.5) * fade * spray * 0.6;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }
 `;
@@ -101,7 +117,7 @@ export function createRain(count: number): Rain {
     mesh,
     update(amount, gust) {
       // Drizzle is many fine drops, not a few: more than its share of the streaks.
-      const a = Math.min(1, Math.max(0, amount));
+      const a = amount < RAIN_FLOOR ? 0 : Math.min(1, amount);
       const n = Math.round(count * Math.min(1, a * (1.7 - 0.7 * a)));
       mesh.visible = n > 0;
       geometry.setDrawRange(0, n * 6);

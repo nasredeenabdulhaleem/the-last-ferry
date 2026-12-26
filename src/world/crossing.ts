@@ -323,6 +323,11 @@ export class Crossing {
         waveScale: env.waveScale,
       });
     }
+    // Story mode: the ride stays smooth whatever the wheel or the hull did (ports.ts: setAutopilot).
+    if (this.storyMode) {
+      this.ride.smoothness = 1;
+      this.ride.work = 0;
+    }
 
     // --- leaving and arriving -------------------------------------------------------
     const dOld = Math.hypot(s.x - OLD_JETTY.x, s.z - OLD_JETTY.z);

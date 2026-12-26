@@ -10,7 +10,8 @@ import type { BufferGeometry } from 'three';
 import { MeshBuilder } from './build';
 import { JETTY_DECK_Y, NETS, SANDBANKS, STEPS, netPoles, stepTopY } from './layout';
 import type { LightDef } from './lights';
-import { BUILDINGS, GATHERING, GROUND, LAMP, MAST, SHORE, extraId, type BuildingDef, type BuildingState, type LampDef, type TownState } from './town';
+import { GATE } from './places';
+import { BUILDINGS, GATHERING, GROUND, JETTY_OFFSET, LAMP, MAST, SHORE, extraId, type BuildingDef, type BuildingState, type LampDef, type TownState } from './town';
 
 function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -168,6 +169,27 @@ class TownBuilder {
         m.box(vx, 2.2, f + 1.2, 0.1, 0.14, 0.1);
         const [wx, wz] = place(b, vx, f + 1.2);
         this.lights.push({ x: wx, y: b.ground + 2.2, z: wz, color: LAMP.bareBulb, size: 0.5, power: 1.5, shape: 'point', rhythm: 'steady', group: g });
+      }
+    }
+    // What breaks the row of boxes close up: a black water tank on the ridge, a drum on a stand
+    // by the wall, a store built on at one end. Each home has its own mix, and many have none.
+    if (this.fine) {
+      if (seed % 3 === 0 && b.roofKind === 'pitch') {
+        m.paint(0x15191b, { gloss: 0.45 });
+        m.cylinder(((seed % 2) - 0.5) * b.w * 0.5, b.h + (1.1 + b.d * 0.16) * 0.45, 0, 0.6, 1.05, 6);
+      }
+      const end = seed % 2 === 0 ? 1 : -1;
+      if (seed % 4 === 2) {
+        const sw = 2.2 + (seed % 3) * 0.4;
+        m.paint(b.wall, { shade: 0.78 });
+        m.box(end * (b.w / 2 + sw / 2), -1.4, -b.d * 0.12, sw, 3.5, b.d * 0.6, { top: false });
+        m.paint(b.roof, { gloss: 0.3, shade: 0.85 });
+        m.shedRoof(end * (b.w / 2 + sw / 2), 2.1, -b.d * 0.12, sw, b.d * 0.6, 0.45, 0.25);
+      } else if (seed % 7 === 3) {
+        m.paint(0x3a2c20);
+        m.box(end * (b.w / 2 + 0.9), 0, f - 0.9, 0.9, 1.1, 0.9, { top: false });
+        m.paint(0x2f5a5c, { gloss: 0.4 });
+        m.cylinder(end * (b.w / 2 + 0.9), 1.1, f - 0.9, 0.42, 0.95, 6);
       }
     }
     // Two-storey homes carry a balcony across the front.
@@ -959,6 +981,7 @@ class TownBuilder {
       // Hoist housing on top of each pier.
       m.paint(0x3f4849);
       m.box(x, b.h + 1.2, 2, 6, 3.4, 7);
+      this.hoist(b, x, i === 0, g);
     }
     // The gates themselves: dark ribbed steel between the piers, streaked with rust.
     for (let i = 0; i < bays; i++) {
@@ -1007,9 +1030,23 @@ class TownBuilder {
         m.beam(k % 2 === 0 ? [a, b.h - 2.2, 11.8] : [a, b.h + 0.9, 11.8], k % 2 === 0 ? [c, b.h + 0.9, 11.8] : [c, b.h - 2.2, 11.8], 0.16);
       }
     }
+    if (this.fine) {
+      // Plate joints across the deck and a worn runner down its middle: iron, not one slab.
+      m.paint(0x191e1f);
+      const y = b.h + 1.212;
+      for (let x = -b.w / 2 + 1.5; x < b.w / 2; x += 3) m.quad([x - 0.035, y, 11.95], [x + 0.035, y, 11.95], [x + 0.035, y, 6.05], [x - 0.035, y, 6.05]);
+      m.paint(0x384042, { gloss: 0.45 });
+      m.quad([-b.w / 2, y - 0.004, 9.6], [b.w / 2, y - 0.004, 9.6], [b.w / 2, y - 0.004, 8.4], [-b.w / 2, y - 0.004, 8.4]);
+    }
+    // The rail on the water side. Between two posts by the first pier it is gone (places.ts hangs the
+    // torn length there): the rails stop at those posts.
     m.paint(0x7a8284, { gloss: 0.4 });
-    m.box(0, b.h + 2.25, 11.9, b.w, 0.1, 0.1);
-    m.box(0, b.h + 1.7, 11.9, b.w, 0.06, 0.06);
+    const gap0 = b.z - GATE.gapTo - 0.5;
+    const gap1 = b.z - GATE.gapFrom + 0.5;
+    for (const [from, to] of [[-b.w / 2, gap0], [gap1, b.w / 2]] as const) {
+      m.box((from + to) / 2, b.h + 2.25, 11.9, to - from, 0.1, 0.1);
+      m.box((from + to) / 2, b.h + 1.7, 11.9, to - from, 0.06, 0.06);
+    }
     for (let x = -b.w / 2; x <= b.w / 2; x += 6) m.box(x, b.h + 1.2, 11.9, 0.1, 1.05, 0.1);
     // The tower.
     m.paint(0x4a5354);
@@ -1044,11 +1081,91 @@ class TownBuilder {
     for (const l of b.lamps) this.lamp(b, l);
   }
 
+  /**
+   * What makes a hoist housing a building and not a block: a plinth, a cap, a joint line and a
+   * vent on every pier. The first pier's, which the bank and the walkway look straight at, also
+   * has its door, a step, a lamp over the door (lantern gold), pipework and a number plate.
+   */
+  hoist(b: BuildingDef, x: number, near: boolean, g: number): void {
+    if (!this.fine && !near) return;
+    const m = this.m;
+    const y = b.h + 1.2;
+    m.paint(0x565f60, { shade: 0.8 });
+    m.box(x, y, 2, 6.3, 0.22, 7.3);
+    m.paint(0x2c3233, { gloss: 0.3 });
+    m.box(x, y + 3.4, 2, 6.5, 0.2, 7.5);
+    m.paint(0x2e3637);
+    m.box(x, y + 2.05, 2, 6.05, 0.07, 7.05);
+    // A louvred vent on the walkway face, over the hand wheel.
+    m.paint(0x222829, { gloss: 0.3 });
+    for (let k = 0; k < 3; k++) m.box(x, y + 2.45 + k * 0.24, 5.52, 2.2, 0.11, 0.07);
+    if (!near) return;
+    // The end that faces the bank: a steel door in its frame, a concrete step, a vent, a pipe, rust under the vent.
+    const face = x - 3;
+    m.paint(0x1a2022);
+    m.box(face - 0.02, y + 0.22, 3.4, 0.05, 2.12, 1.14);
+    m.paint(0x2f4a4c, { gloss: 0.35 });
+    m.box(face - 0.04, y + 0.22, 3.4, 0.06, 2.0, 0.96);
+    m.paint(0x9aa0a0, { gloss: 0.7 });
+    m.box(face - 0.09, y + 1.15, 3.74, 0.04, 0.14, 0.05);
+    m.paint(0x565f60, { shade: 0.9 });
+    m.box(face - 0.45, y, 3.4, 0.8, 0.2, 1.5);
+    m.paint(0x222829, { gloss: 0.3 });
+    for (let k = 0; k < 4; k++) m.box(face - 0.04, y + 2.3 + k * 0.2, 0.2, 0.07, 0.1, 1.5);
+    m.paint(0x4a3226, { shade: 0.85 });
+    m.box(face - 0.012, y + 1.2, -0.2, 0.02, 1.05, 0.1);
+    m.box(face - 0.012, y + 0.7, 0.55, 0.02, 1.55, 0.07);
+    m.paint(0x3a4244, { gloss: 0.4 });
+    m.cylinder(face - 0.12, y + 0.22, -1.05, 0.055, 3.3, 5);
+    m.beam([face - 0.12, y + 2.95, -1.05], [face - 0.12, y + 2.95, 2.6], 0.05);
+    // The number plate by the door, like the ones over the shutters.
+    m.paint(0xd9d2bc, { glow: 0.12, group: g });
+    m.box(face - 0.03, y + 1.25, 4.75, 0.04, 0.62, 0.62);
+    m.paint(0x14181a);
+    this.digit(1, [face - 0.06, y + 1.36, 4.62], [0, 0, 1], [0, 1, 0], 0.4);
+    // The lamp over the door.
+    m.paint(0x23201c);
+    m.box(face - 0.14, y + 2.52, 3.4, 0.3, 0.06, 0.44);
+    m.paint(LAMP.poleLamp, { glow: 5, group: g });
+    m.box(face - 0.12, y + 2.36, 3.4, 0.13, 0.16, 0.26);
+    const [wx, wz] = place(b, face - 0.3, 3.4);
+    this.lights.push({ x: wx, y: y + 2.4, z: wz, color: LAMP.poleLamp, size: 0.5, power: 1.6, shape: 'point', rhythm: 'steady', group: g, casts: true, minPixels: 1.6 });
+  }
+
+  /**
+   * A lamp on a post with an arm, lantern gold, lighting the ground under it: the gate road and
+   * the road out, where the story stands people at night.
+   */
+  streetLamp(x: number, y: number, z: number, height: number, arm: readonly [number, number], group: number, power = 2.2, size = 1.4): void {
+    const m = this.m;
+    m.at(x, y, z, 0);
+    m.paint(0x2e2a26, { gloss: 0.4 });
+    m.cylinder(0, -0.3, 0, 0.09, height + 0.6, 6, 0.06);
+    m.beam([0, height + 0.25, 0], [arm[0], height + 0.25, arm[1]], 0.07);
+    m.paint(0x23201c);
+    m.cylinder(arm[0], height + 0.08, arm[1], 0.32, 0.13, 7, 0.1);
+    m.paint(LAMP.poleLamp, { glow: 5, group });
+    m.cylinder(arm[0], height - 0.2, arm[1], 0.12, 0.3, 6, 0.16);
+    this.lights.push({ x: x + arm[0], y: y + height - 0.1, z: z + arm[1], color: LAMP.poleLamp, size, power, shape: 'point', rhythm: 'steady', group, casts: true, minPixels: 1.8 });
+  }
+
   gateCabin(b: BuildingDef): void {
     const m = this.m;
     m.at(b.x, b.ground, b.z, b.rot);
     m.paint(b.wall);
     m.box(0, 0, 0, b.w, b.h, b.d, { top: false });
+    // Trim: a dark plinth, pale corner boards, a painted band under the eave, a notice by the door.
+    m.paint(0x3a4244);
+    m.box(0, 0, 0, b.w + 0.05, 0.55, b.d + 0.05, { top: false });
+    m.paint(0xd9d2bc, { shade: 0.5 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.box((sx * b.w) / 2, 0, (sz * b.d) / 2, 0.16, b.h, 0.16, { top: false });
+    m.paint(0x2f4a4c, { gloss: 0.2 });
+    m.box(0, b.h - 0.24, 0, b.w + 0.1, 0.24, b.d + 0.1, { top: false });
+    m.paint(0xd9d2bc, { glow: 0.1, group: this.groupOf(b) });
+    m.box(-b.w / 2 - 0.03, 1.5, -1.5, 0.04, 0.6, 1.5);
+    m.paint(0x14181a);
+    m.box(-b.w / 2 - 0.05, 1.87, -1.5, 0.02, 0.07, 1.1);
+    m.box(-b.w / 2 - 0.05, 1.68, -1.65, 0.02, 0.05, 0.8);
     m.paint(b.roof, { gloss: 0.3 });
     m.shedRoof(0, b.h, 0, b.w, b.d, 0.7, 0.5);
     this.windows(b, b.d / 2 + 0.06, { y0: 1.4, sprite: 1.2 });
@@ -1065,7 +1182,7 @@ class TownBuilder {
     const topX = lean;
     m.beam([0, -1, 0], [midX, height * 0.55, 0], 0.34);
     m.beam([midX, height * 0.55, 0], [topX, height, 0], 0.26);
-    const fronds = 8;
+    const fronds = this.fine ? 8 : 5;
     for (let i = 0; i < fronds; i++) {
       const a = (i / fronds) * Math.PI * 2 + rand() * 0.5;
       const len = 2.6 + rand() * 1.5;
@@ -1089,12 +1206,13 @@ class TownBuilder {
     const rand = rng(seed);
     m.at(x, y, z, rand() * 6.28);
     m.paint(0x2e261e);
-    m.cylinder(0, -1, 0, 0.3, height * 0.5 + 1, 5, 0.2, false);
+    const sides = this.fine ? 7 : 5;
+    m.cylinder(0, -1, 0, 0.3, height * 0.5 + 1, this.fine ? 5 : 3, 0.2, false);
     const r = height * (0.32 + rand() * 0.12);
     m.paint(0x18301f, { shade: 0.8 + rand() * 0.5 });
-    m.cylinder(0, height * 0.42, 0, r * 0.75, height * 0.2, 7, r, false);
-    m.cylinder(0, height * 0.62, 0, r, height * 0.22, 7, r * 0.78, false);
-    m.cylinder(0, height * 0.84, 0, r * 0.78, height * 0.18, 7, r * 0.15, true);
+    m.cylinder(0, height * 0.42, 0, r * 0.75, height * 0.2, sides, r, false);
+    m.cylinder(0, height * 0.62, 0, r, height * 0.22, sides, r * 0.78, false);
+    m.cylinder(0, height * 0.84, 0, r * 0.78, height * 0.18, sides, r * 0.15, true);
   }
 
   /**
@@ -1229,6 +1347,30 @@ export function buildTown(state: TownState, detail?: { readonly townDetail?: boo
     }
   }
 
+  // ---- Lamps where the story stands people ashore at night ----------------------
+  {
+    // The gate road, going west from the staff gate along the Far Shore: three lamps on the water
+    // side, their arms over the road, and the watchman's window left on.
+    const far = state.index('far-jetty-lamp');
+    const roadZ = SHORE.farZ + 8.2;
+    const wob = (x: number): number => Math.sin(x * 0.05) * 1.3;
+    for (const x of [-13.5, -27, -43]) t.streetLamp(x, GROUND.far, roadZ - 2.7 + wob(x), 4.1, [0, 1.5], far);
+    m.at(-JETTY_OFFSET, GROUND.far, SHORE.farZ + 4.4, 0);
+    m.paint(LAMP.warmWindow, { glow: 1.1, group: far, gloss: 0.3 });
+    m.quad([-3.25, 1.05, -1.085], [-4.35, 1.05, -1.085], [-4.35, 1.75, -1.085], [-3.25, 1.75, -1.085]);
+    t.lights.push({ x: -JETTY_OFFSET - 3.8, y: GROUND.far + 1.4, z: SHORE.farZ + 4.4 - 1.35, color: LAMP.warmWindow, size: 0.7, power: 1.3, shape: 'point', rhythm: 'steady', group: far, casts: true });
+    // The road out, where the buses stop: four lamps on the landward kerb.
+    const road = BUILDINGS.find((b) => b.id === 'road');
+    if (road) {
+      const g = state.index('road');
+      for (const lx of [122, 141, 160, 178]) {
+        const [x, z] = place(road, lx, -5.3);
+        const [ax, az] = place(road, lx, -2.9);
+        t.streetLamp(x, road.ground + ((road.w / 2 - lx) / road.w) * 12.6 + 1.2, z, 4.3, [ax - x, az - z], g, 3.2, 1.9);
+      }
+    }
+  }
+
   // ---- The boats that gather off the Old Jetty on the last night ---------------
   {
     const boats = state.index('boats');
@@ -1316,6 +1458,8 @@ export function buildTown(state: TownState, detail?: { readonly townDetail?: boo
       const cx = s.x + Math.cos(a) * s.rx * r;
       const cz = s.z + Math.sin(a) * s.rz * r;
       for (let k = 0; k < 5; k++) {
+        // (the cheap tier keeps three blades of each clump: the random numbers are still drawn, so the rest of the town is the same)
+        const keep = t.fine || k < 3;
         const bx = cx + (rand() - 0.5) * 1.6;
         const bz = cz + (rand() - 0.5) * 1.6;
         const h = 1.6 + rand() * 1.7;
@@ -1325,7 +1469,7 @@ export function buildTown(state: TownState, detail?: { readonly townDetail?: boo
         const wx = Math.cos(wa) * 0.07;
         const wz = Math.sin(wa) * 0.07;
         m.paint(0x3f5a3c, { shade: 0.6 + rand() * 0.8, gloss: 0.3 });
-        m.tri([bx - wx, -1, bz - wz], [bx + wx, -1, bz + wz], [bx + lx, h, bz + lz]);
+        if (keep) m.tri([bx - wx, -1, bz - wz], [bx + wx, -1, bz + wz], [bx + lx, h, bz + lz]);
       }
     }
   }

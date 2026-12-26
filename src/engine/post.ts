@@ -47,12 +47,14 @@ void main() {
 const PREFILTER = /* glsl */ `
 uniform sampler2D tSource;
 uniform vec2 uTexel;
+uniform float uDawn;
 varying vec2 vUv;
 vec3 tap(vec2 o) {
   vec3 c = min(texture2D(tSource, vUv + o * uTexel).rgb, vec3(24.0));
   float l = max(c.r, max(c.g, c.b));
-  // Soft knee: nothing below 0.55, everything above 1.1.
-  float k = clamp((l - 0.55) / 0.55, 0.0, 1.0);
+  // Soft knee: nothing below 0.55, everything above 1.1. At first light the knee moves up past
+  // anything a lit surface can reach, so only lamps and windows still glow.
+  float k = clamp((l - 0.55 - 0.4 * uDawn) / 0.55, 0.0, 1.0);
   return c * k * k * (3.0 - 2.0 * k);
 }
 void main() {
@@ -138,7 +140,15 @@ void main() {
   float keep = smoothstep(0.12, 0.55, warm) * smoothstep(0.015, 0.2, l) * 0.9;
   c = mix(c, vec3(l) * vec3(0.92, 1.0, 1.07), drain * (1.0 - keep));
 
-  c = filmic(c);
+  // The curve works on each channel, which is right for the dark and the middle of the picture
+  // but turns a bright orange to yellow as red hits the top first. Bright things keep their own
+  // hue instead (lantern gold stays gold, a sodium lamp orange) and only whiten when very bright.
+  float peak = max(c.r, max(c.g, c.b));
+  vec3 curved = filmic(c);
+  float top = filmic(vec3(peak)).r;
+  vec3 kept = c * (top / max(peak, 1e-4));
+  kept = mix(kept, vec3(top), 0.7 * smoothstep(2.5, 14.0, peak));
+  c = mix(curved, kept, 0.85 * smoothstep(0.3, 1.1, peak));
 
   // Grade: a blue-green floor so blacks are never dead, a touch of warmth at the top.
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -243,7 +253,7 @@ export function createPost(renderer: WebGLRenderer, quality: Quality, shared: Po
 
   const src = { value: null as Texture | null };
   const texel = { value: new Vector2() };
-  const prefilter = pass(PREFILTER, { tSource: src, uTexel: texel });
+  const prefilter = pass(PREFILTER, { tSource: src, uTexel: texel, uDawn: shared.uDawn ?? { value: 0 } });
   const down = pass(DOWN, { tSource: src, uTexel: texel });
   const upGain = { value: 1 };
   const up = pass(UP, { tSource: src, uTexel: texel, uGain: upGain }, true);

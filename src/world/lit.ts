@@ -93,7 +93,9 @@ varying vec3 vColor;
 varying vec4 vSurf;
 
 void main() {
-  vec3 N = normalize(vNormal);
+  // A quad pinched to a point (the end of a skiff's deck) has no normal: without this it draws
+  // as a black triangle inside a white glow, since nothing can be made of a direction of zero.
+  vec3 N = dot(vNormal, vNormal) > 1e-10 ? normalize(vNormal) : vec3(0.0, 1.0, 0.0);
   if (!gl_FrontFacing) N = -N;
   vec3 toCam = cameraPosition - vWorld;
   vec3 V = normalize(toCam);
@@ -173,6 +175,20 @@ void main() {
     color += (uMoonColor * 0.34 + uAmbient * 0.9) * edge * moonSide * (0.35 + albedo * 1.6);
     color += personRim * edge * (0.12 + albedo * 0.9);
     color += albedo * (uAmbient * 0.55 + uMoonColor * 0.05);
+  #endif
+
+  // Lit surfaces have a ceiling: white cloth and pale wood under a lamp at first light stay
+  // cloth and wood, with their folds and planks, instead of running off the top of the picture.
+  // Only things that give light themselves (below) go past it.
+  float peak = max(color.r, max(color.g, color.b));
+  float over = max(peak - 0.5, 0.0);
+  color *= (min(peak, 0.5) + over / (1.0 + over * 2.2)) / max(peak, 1e-4);
+  #ifndef PERSON
+    // Wood and paint right under the lantern bleach a little, as they do to the eye: a new post
+    // by the lamp is pale warm timber, not a bar of saturated yellow-orange. (People keep their
+    // colours: the one saturated yellow in the picture is a pair of boots.)
+    float hot = smoothstep(0.3, 0.85, min(peak, 0.5) + over / (1.0 + over * 2.2));
+    color = mix(color, vec3(dot(color, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.9), 0.42 * hot);
   #endif
 
   // Glow (windows, lamp glass, the radio dial).

@@ -498,3 +498,105 @@ describe('saving and loading', () => {
     expect(rig.game.heldItems()).toContain('banknote');
   });
 });
+
+describe('second audit fixes: the fog, the clock, debug jumps', () => {
+  /** Plays night 1 with a fog that closes in `closesAfterMs` after `enterFog` has already resolved (never, if null). */
+  async function fogNight(closesAfterMs: number | null): Promise<{ enteredAt: number; firstFogLineAt: number; depthThen: number }> {
+    const rig = makeRig();
+    let enteredAt = -1;
+    rig.world.enterFog = () => {
+      enteredAt = rig.clock.t;
+      rig.world.fogDepth = 0;
+      if (closesAfterMs !== null) rig.clock.setTimeout(() => (rig.world.fogDepth = 1), closesAfterMs);
+      return Promise.resolve();
+    };
+    let firstFogLineAt = -1;
+    let depthThen = -1;
+    rig.game.events.on('caption', (c) => {
+      if (!c.text.startsWith('The radio stops') || firstFogLineAt >= 0) return;
+      firstFogLineAt = rig.clock.t;
+      depthThen = rig.world.fogDepth;
+    });
+    autoplay(rig, talkative);
+    const done = untilNightEnd(rig);
+    await rig.game.newGame(0);
+    await done;
+    return { enteredAt, firstFogLineAt, depthThen };
+  }
+
+  it('holds the first line of the fog until the world says the fog has closed in', async () => {
+    const r = await fogNight(5000);
+    expect(r.enteredAt).toBeGreaterThan(0);
+    expect(r.depthThen).toBeGreaterThan(0.5);
+    expect(r.firstFogLineAt - r.enteredAt).toBeGreaterThanOrEqual(5000);
+    expect(r.firstFogLineAt - r.enteredAt).toBeLessThan(5600);
+  });
+
+  it('never hangs on a fog that does not come: the night goes on after a bounded wait', async () => {
+    const r = await fogNight(null);
+    expect(r.depthThen).toBe(0);
+    expect(r.firstFogLineAt - r.enteredAt).toBeGreaterThanOrEqual(14_000);
+    expect(r.firstFogLineAt - r.enteredAt).toBeLessThan(15_000);
+  });
+
+  it('adds no wait at all when the boat is already inside the bank', async () => {
+    const rig = makeRig();
+    let enteredAt = -1;
+    let lineAt = -1;
+    const real = rig.world.enterFog.bind(rig.world);
+    rig.world.enterFog = () => {
+      enteredAt = rig.clock.t;
+      return real();
+    };
+    rig.game.events.on('caption', (c) => {
+      if (c.text.startsWith('The radio stops') && lineAt < 0) lineAt = rig.clock.t;
+    });
+    autoplay(rig, silent);
+    const done = untilNightEnd(rig);
+    await rig.game.newGame(0);
+    await done;
+    expect(lineAt - enteredAt).toBeLessThan(200);
+  });
+
+  it('a debug jump to the jetty lands on the jetty at once, with no title card in between', async () => {
+    const rig = makeRig({ manual: true });
+    await rig.game.newGame(0);
+    await rig.clock.advance(100);
+    expect(rig.game.phase).toBe('recap');
+    expect(rig.game.debugJump('jetty', { hold: true })).toBe(true);
+    await rig.clock.advance(50);
+    expect(rig.game.phase).toBe('jetty');
+    expect(rig.transcript.some((l) => l.startsWith('CARD:'))).toBe(false);
+  });
+
+  it('a held debug jump keeps the first line of its scene until a tap, however long that is', async () => {
+    const rig = makeRig({ manual: true });
+    await rig.game.newGame(0);
+    await rig.clock.advance(100);
+    expect(rig.game.debugJump('shore', { hold: true })).toBe(true);
+    await rig.clock.advance(120_000);
+    expect(rig.game.phase).toBe('shore');
+    const before = rig.transcript.length;
+    expect(rig.game.advance()).toBe(true);
+    await rig.clock.advance(60_000);
+    expect(rig.transcript.length).toBeGreaterThan(before);
+  });
+
+  it('a dawn the story gives no time for clears the clock instead of leaving the fog\'s 11:58 up', async () => {
+    const rig = makeRig({ nights: [1, 13], manual: true });
+    await rig.game.newGame(0);
+    await rig.clock.advance(100);
+    expect(await rig.game.debugNight(13, 'fog')).toBe(true);
+    await rig.clock.advance(100);
+    // The fog of the last scene carries no clock tag of its own: give it the 11:58 it has when played through.
+    const clocks: string[] = [];
+    rig.game.events.on('clock', (c) => clocks.push(c.clock));
+    (rig.game.scene as { clock: string }).clock = '2358';
+    expect(rig.game.debugJump('dawn')).toBe(true);
+    await rig.clock.advance(3000);
+    expect(rig.game.phase).toBe('dawn');
+    expect(rig.game.scene.clock).toBe('');
+    expect(clocks).toEqual(['']);
+    expect(rig.world.calls.some((c) => c === 'setClock ')).toBe(true);
+  });
+});

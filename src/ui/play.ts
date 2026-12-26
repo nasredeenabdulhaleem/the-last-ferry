@@ -6,11 +6,22 @@
  * its own controls take input, so steering and looking stay with the world.
  */
 import { orderForScreen, type ChoiceSetView, type LinePresentation } from '../game';
-import { formatClock, nightName, type StoryChoice } from '../story';
+import { PEOPLE, formatClock, nightName, type StoryChoice } from '../story';
 import type { UiContext } from './context';
 import { append, clear, h, icon } from './dom';
 
 const HERS = new Set(['girl', 'nengi']);
+const PERSON_IDS: ReadonlySet<string> = new Set(PEOPLE.map((p) => p.id));
+/** Keys for what is on offer, in order: 1 to 9, 0 for the tenth, then Q E R T for a crowded jetty. */
+export const PICK_KEYS = '1234567890QERT';
+/**
+ * Where a pin may stand, tried in order, as steps of its own width (sideways) and height (up) from the spot
+ * straight above the head. A crowd fans out to the sides before it climbs, and each pin keeps a line to its head.
+ */
+const PIN_SPOTS: ReadonlyArray<readonly [number, number]> = [
+  [0, 0], [0, 0.7], [-0.95, 0.35], [0.95, 0.35], [-1.1, 1.05], [1.1, 1.05], [0, 1.4], [-2, 0.8], [2, 0.8],
+  [-1.6, 1.8], [1.6, 1.8], [0, 2.2], [-2.6, 1.6], [2.6, 1.6], [-1.2, 2.7], [1.2, 2.7], [0, 3.1], [-3.2, 2.4], [3.2, 2.4],
+];
 
 export interface PlayView {
   element: HTMLElement;
@@ -73,18 +84,24 @@ export function createPlayView(ctx: UiContext): PlayView {
   // same, which scrolls when the jetty is crowded. The picture itself can be tapped too (the
   // world tells the game), so the pins take no input of their own.
   const pins = h('div.lf-pins', { 'aria-hidden': 'true' });
+  // The lines from pins to heads lie in a layer of their own under the pins, so a line never runs across a number.
+  const stems = h('div.lf-pins.lf-stems', { 'aria-hidden': 'true' });
   const spotList = h('div.lf-spots', { hidden: true, role: 'group', 'aria-label': 'On the jetty' });
   const jettyBell = h('button.lf-spot.bell', { type: 'button', hidden: true, 'data-hotspot': 'bell' });
   interface Spot {
     id: string;
     el: HTMLButtonElement;
     pin: HTMLElement | null;
+    /** The line from the pin down to the head it belongs to. */
+    stem: HTMLElement | null;
+    /** Which of PIN_SPOTS the pin stood on last frame: tried first, so pins do not hop about as people sway. */
+    at: number;
     index: number;
   }
   let spots: Spot[] = [];
   let raf = 0;
-  /** The label of a number key: 1 to 9, then 0 for the tenth. Later ones have no key (arrows reach them). */
-  const keyOf = (n: number): string => (n < 9 ? String(n + 1) : n === 9 ? '0' : '');
+  /** The key that takes the nth thing on offer, or '' past the last key (the arrows and Enter still reach it). */
+  const keyOf = (n: number): string => PICK_KEYS.charAt(n);
   const placePins = (): void => {
     raf = 0;
     if (spots.length === 0) return;
@@ -95,28 +112,60 @@ export function createPlayView(ctx: UiContext): PlayView {
     // The round buttons at the side (touch) are in the way too.
     const sr = side.getBoundingClientRect();
     if (sr.width > 0 && sr.height > 8) placed.push({ x: sr.left, y: sr.top, w: sr.width, h: sr.height });
+    const hits = (x: number, y: number, w: number, hh: number): boolean => placed.some((r) => x < r.x + r.w + 3 && x + w + 3 > r.x && y < r.y + r.h + 3 && y + hh + 3 > r.y);
     for (const sp of spots) {
       const pin = sp.pin;
       if (!pin) continue;
       const p = world.hotspotScreenPosition(sp.id);
       const w = pin.offsetWidth || 26;
-      const hh = (pin.offsetHeight || 26) + 6; // with its pointer
+      const ph = pin.offsetHeight || 26;
+      const hh = ph + 6; // with the least of its pointer
       // Somebody out of the picture, or behind the list, wears no pin: the list still names them.
       if (!p || !p.visible || p.y > listTop || p.y - hh < topLimit - hh * 0.5) {
         pin.hidden = true;
+        if (sp.stem) sp.stem.hidden = true;
         continue;
       }
-      const x = Math.min(vw - w - 6, Math.max(6, p.x - w / 2));
-      let y = Math.max(topLimit, p.y - hh);
-      // Two people close together: the second pin stands a step higher, never on the first.
-      for (let k = 0; k < 8 && placed.some((r) => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h && y + hh > r.y); k++) y -= hh * 0.55;
-      if (y < topLimit) {
+      // Straight above the head when there is room; in a crowd, the first free place to the side or higher.
+      const spotAt = (k: number): { x: number; y: number } | null => {
+        const o = PIN_SPOTS[k];
+        if (!o) return null;
+        const x = Math.min(vw - w - 6, Math.max(6, p.x - w / 2 + o[0] * (w + 4)));
+        const y = Math.max(topLimit, p.y - hh) - o[1] * hh;
+        return y < topLimit || hits(x, y, w, ph) ? null : { x, y };
+      };
+      let k = -1;
+      let place: { x: number; y: number } | null = null;
+      for (let i = 0; i < PIN_SPOTS.length && !place; i++) {
+        place = spotAt(i);
+        if (place) k = i;
+      }
+      // Where it stood last frame is kept unless the new place is clearly nearer the head (two steps), so nothing flickers as people sway.
+      const last = spotAt(sp.at);
+      if (last && (k < 0 || k >= sp.at - 1)) {
+        place = last;
+        k = sp.at;
+      }
+      if (!place) {
         pin.hidden = true;
+        if (sp.stem) sp.stem.hidden = true;
         continue;
       }
-      placed.push({ x, y, w, h: hh });
+      sp.at = k;
+      const { x, y } = place;
+      placed.push({ x, y, w, h: ph });
       pin.hidden = false;
       pin.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      if (sp.stem) {
+        // From the foot of the pin to the head, however far the crowd has pushed the pin away.
+        const fx = x + w / 2;
+        const fy = y + ph;
+        const dx = p.x - fx;
+        const dy = Math.max(4, p.y - fy);
+        sp.stem.hidden = false;
+        sp.stem.style.height = `${Math.round(Math.hypot(dx, dy))}px`;
+        sp.stem.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px) rotate(${Math.atan2(-dx, dy).toFixed(3)}rad)`;
+      }
     }
     raf = requestAnimationFrame(placePins);
   };
@@ -147,6 +196,7 @@ export function createPlayView(ctx: UiContext): PlayView {
     cancelAnimationFrame(raf);
     raf = 0;
     clear(pins);
+    clear(stems);
     clear(spotList);
     clear(jettyBell);
     spots = [];
@@ -166,12 +216,14 @@ export function createPlayView(ctx: UiContext): PlayView {
         h(`span.key${key ? '' : '.nokey'}`, { 'aria-hidden': 'true' }, key || String(n + 1)),
         h('span.lbl', null, c.label),
       );
+      const stem = h('i.lf-stem', { hidden: true });
       const pin = h(`span.lf-pin${key ? '' : '.nokey'}`, { hidden: true, 'data-pin': c.id }, key || String(n + 1));
-      const sp: Spot = { id: c.id, el, pin, index: c.index };
+      const sp: Spot = { id: c.id, el, pin, stem, at: 0, index: c.index };
       for (const type of ['pointerenter', 'focus'] as const) el.addEventListener(type, () => lightPin(sp, true));
       for (const type of ['pointerleave', 'blur'] as const) el.addEventListener(type, () => lightPin(sp, false));
       spotList.append(el);
       pins.append(pin);
+      stems.append(stem);
       spots.push(sp);
     });
     if (bell) {
@@ -180,7 +232,7 @@ export function createPlayView(ctx: UiContext): PlayView {
       jettyBell.onclick = () => game.choose(bell.index);
       append(jettyBell, h('span.key.ring', { 'aria-hidden': 'true' }, icon('bell')), h('span.lbl', null, bell.label), h('span.keyhint', { 'aria-hidden': 'true' }, key ? `${key} · Space` : 'Space'));
       jettyBell.hidden = false;
-      spots.push({ id: 'bell', el: jettyBell, pin: null, index: bell.index });
+      spots.push({ id: 'bell', el: jettyBell, pin: null, stem: null, at: 0, index: bell.index });
     }
     spotList.hidden = people.length === 0;
     jettyBar.hidden = false;
@@ -223,7 +275,7 @@ export function createPlayView(ctx: UiContext): PlayView {
   const bottom = h('div.lf-bottom', null, side, captions, dlg, choices, spotList, jettyBar, prompt);
   const slip = h('div.lf-slip', { hidden: true, role: 'status' });
 
-  const element = h('div.lf-play', { hidden: true }, pins, top, slip, bottom);
+  const element = h('div.lf-play', { hidden: true }, stems, pins, top, slip, bottom);
   // The controls of the play screen never take focus from a click or a tap, so Space stays
   // the bell and Tab stays the ledger. Focus comes to them from the keyboard only.
   element.addEventListener('mousedown', (e) => {
@@ -358,10 +410,16 @@ export function createPlayView(ctx: UiContext): PlayView {
       hideLine();
       showHotspots(set);
       const bell = set.choices.some((c) => c.id === 'bell');
-      const people = set.choices.filter((c) => c.id !== 'bell').length;
-      const words = people > 0 ? (bell ? 'Look at who is waiting. Ring the bell to cast off.' : 'Look at who is waiting.') : 'Ring the bell to cast off.';
+      const things = set.choices.filter((c) => c.id !== 'bell');
+      const people = things.length;
+      // Only people are counted as people: the shop, the queue and the boat are things to look at.
+      const persons = things.filter((c) => PERSON_IDS.has(c.id)).length;
+      const count = persons === people ? `${people} people are waiting.` : persons > 0 ? `${persons} people are waiting, and ${people - persons === 1 ? 'one more thing' : `${people - persons} more things`} to look at.` : `${people} things to look at.`;
+      // With nobody there (an empty jetty, the far landing) there are still things to look at.
+      const look = persons > 0 ? 'Look at who is waiting.' : 'Look around.';
+      const words = people > 0 ? (bell ? `${look} Ring the bell to cast off.` : look) : 'Ring the bell to cast off.';
       // The bell has its own button beside these words, so they need not repeat it.
-      hint.textContent = people > 0 ? (spotList.classList.contains('more') ? `${people} people are waiting. Scroll the list.` : 'Look at who is waiting.') : words;
+      hint.textContent = people > 0 ? (spotList.classList.contains('more') ? `${count} Scroll the list.` : look) : words;
       ctx.announce(`${words} ${spots.map((sp, i) => `${keyOf(i) ? `${keyOf(i)}, ` : ''}${sp.el.querySelector('.lbl')?.textContent ?? ''}`).join('. ')}.`);
       return;
     }

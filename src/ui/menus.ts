@@ -3,7 +3,7 @@ import { SAVE_TEXT, SLOTS, downloadFile, formatPlaytime, nightLabel, nightLabelI
 import type { UiContext } from './context';
 import { append, clear, h, icon } from './dom';
 import { saveUiPrefs } from './prefs';
-import { savePicture } from './start';
+import { savePicture, titleOf } from './start';
 
 // ------------------------------------------------------------------ settings
 
@@ -48,11 +48,12 @@ export function openSettings(ctx: UiContext): void {
   const s = (): Settings => game.settings;
   const preview = h('div.lf-preview', { 'aria-hidden': 'true' }, h('div.lf-name', null, 'Mama Risi'), h('p.lf-line', null, 'You see your mouth? No fish for you.'));
   const volume = (key: keyof Volumes, label: string): HTMLElement => {
-    const out = h('output', null, `${Math.round(s().volume[key] * 100)}`);
+    const shown = (v: number): string => (v <= 0 ? 'Off' : String(v));
+    const out = h('output', null, shown(Math.round(s().volume[key] * 100)));
     const input = h('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(s().volume[key] * 100)), 'aria-label': `${label} volume`, 'data-volume': key });
     input.addEventListener('input', () => {
       game.applySettings({ volume: { [key]: Number(input.value) / 100 } });
-      out.textContent = input.value;
+      out.textContent = shown(Number(input.value));
     });
     return h('label.lf-vol', null, h('span', null, label), input, out);
   };
@@ -113,7 +114,7 @@ export function openSettings(ctx: UiContext): void {
         },
         'reducedMotion',
       ),
-      h('fieldset.lf-field', null, h('legend', null, 'Volume'), volume('master', 'Everything'), volume('voices', 'Voices'), volume('music', 'Music'), volume('ambience', 'Water and air'), volume('effects', 'Other sounds')),
+      h('fieldset.lf-field', null, h('legend', null, 'Volume'), h('span.help', null, 'Voices are the people on the boat and the radio, apart from music and other sounds; all the way down turns them off. Every line is always shown as text, whatever the volume.'), volume('master', 'Everything'), volume('voices', 'Voices'), volume('music', 'Music'), volume('ambience', 'Water and air'), volume('effects', 'Other sounds')),
       h('p', null, SAVE_TEXT.autosave),
     ],
   });
@@ -240,7 +241,7 @@ export function openSaves(ctx: UiContext, notice?: string): void {
             const m = s.main;
             append(
               slot,
-              h('div.lf-slot-head', null, savePicture(ctx, m), h('div.t', null, h('small', null, SAVE_TEXT.slotName(s.slot)), h('strong', null, nightLabel(m.night, m.nightTitle)), h('span', null, metaLine(m)))),
+              h('div.lf-slot-head', null, savePicture(ctx, m), h('div.t', null, h('small', null, SAVE_TEXT.slotName(s.slot)), h('strong', null, nightLabel(m.night, titleOf(m))), h('span', null, metaLine(m)))),
               h(
                 'div.lf-row',
                 null,
@@ -263,7 +264,7 @@ export function openSaves(ctx: UiContext, notice?: string): void {
                 h(
                   'div.lf-branch',
                   null,
-                  h('div.who', null, b.label || 'Replay', h('small', null, `Now on ${nightLabelInline(b.night, b.nightTitle)} · a separate copy; the original is untouched`)),
+                  h('div.who', null, b.label || 'Replay', h('small', null, `Now on ${nightLabelInline(b.night, titleOf(b))} · a separate copy; the original is untouched`)),
                   h(
                     'div.lf-row',
                     null,
@@ -317,7 +318,7 @@ export function openReplay(ctx: UiContext): void {
         const nights = saves.listReplayableNights(main.id);
         if (nights.length === 0) continue;
         any = true;
-        out.push(h('p.lf-page-sub', { style: 'color:var(--lf-gold);margin:0' }, `${SAVE_TEXT.slotName(s.slot)} · ${nightLabel(main.night, main.nightTitle)}`));
+        out.push(h('p.lf-page-sub', { style: 'color:var(--lf-gold);margin:0' }, `${SAVE_TEXT.slotName(s.slot)} · ${nightLabel(main.night, titleOf(main))}`));
         const list = h('div.lf-stack');
         for (const n of nights) {
           list.append(
@@ -394,7 +395,7 @@ export function openTransfer(ctx: UiContext): void {
         const area = h('textarea', { readonly: true, rows: '4', 'aria-label': 'Your code', 'data-code': 'out' });
         const copy = h('button.lf-btn.primary', { type: 'button', disabled: true }, 'Copy the code');
         const file = h('button.lf-btn', { type: 'button' }, 'Save as a file');
-        append(pane, h('p.strong', null, SAVE_TEXT.exportExplanation), h('p', null, `This is ${nightLabelInline(cont.night, cont.nightTitle)}, from ${SAVE_TEXT.slotName(cont.slot).toLowerCase()}.`), area, h('p.lf-note-line', null, SAVE_TEXT.exportCodeNote), h('div.lf-row', null, copy, file), h('p.lf-note-line', null, SAVE_TEXT.exportFileNote), status);
+        append(pane, h('p.strong', null, SAVE_TEXT.exportExplanation), h('p', null, `This is ${nightLabelInline(cont.night, titleOf(cont))}, from ${SAVE_TEXT.slotName(cont.slot).toLowerCase()}.`), area, h('p.lf-note-line', null, SAVE_TEXT.exportCodeNote), h('div.lf-row', null, copy, file), h('p.lf-note-line', null, SAVE_TEXT.exportFileNote), status);
         void saves.exportCode(cont.id).then((r) => {
           if (!r.ok) {
             status.className = 'lf-error';
@@ -437,7 +438,7 @@ export function openTransfer(ctx: UiContext): void {
         const select = h('select', { 'aria-label': 'Which save to put it in' });
         for (const s of SLOTS) {
           const state = slots[s];
-          const opt = h('option', { value: String(s) }, `${SAVE_TEXT.slotName(s)}: ${state?.main ? nightLabel(state.main.night, state.main.nightTitle) : SAVE_TEXT.emptySlot.toLowerCase()}`);
+          const opt = h('option', { value: String(s) }, `${SAVE_TEXT.slotName(s)}: ${state?.main ? nightLabel(state.main.night, titleOf(state.main)) : SAVE_TEXT.emptySlot.toLowerCase()}`);
           if (s === firstEmpty) opt.selected = true;
           select.append(opt);
         }

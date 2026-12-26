@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ACTS, BONES, GESTURES, STAGE_MOVES, resolveAct, type ActDef } from './acts';
+import { ACTS, BONES, GESTURES, LAP_RULES, STAGE_MOVES, resolveAct, type ActDef } from './acts';
 
 /** Every `# act:<who>:<action>` in the story, with how often it is used. */
 function storyActs(): Map<string, number> {
@@ -70,6 +70,24 @@ describe('the gesture vocabulary', () => {
       for (const w of wob) expect(BONES).toContain(w.bone);
       if (d.move) expect(d.move.dist).toBeGreaterThan(0);
       expect(d.dur).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps the face up after the brim is lifted (night 11, the two faces)', () => {
+    const d = resolveAct('lift_brim').def;
+    expect(d.hold).toBe(true);
+    expect(d.bones?.head?.[0]).toBeLessThan(-15);
+    // The hand lets go of the brim long before the head comes down.
+    expect(d.reachFor).toBeGreaterThan(1);
+    expect(d.reachFor).toBeLessThan(d.dur / 2);
+  });
+
+  it('hands on only things the story really takes away', () => {
+    for (const key of LAP_RULES.carried) {
+      expect(LAP_RULES.takes[key]).toBeDefined();
+      expect(acts.has(key)).toBe(true);
+      // Somebody else's thing: the one who acts is not the one who had it.
+      expect(key.split(':')[0]).not.toBe(LAP_RULES.takes[key]);
     }
   });
 });

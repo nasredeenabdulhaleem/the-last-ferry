@@ -268,6 +268,11 @@ export function freshBlob(night: number, ledger: LedgerEntry[] = []): ResumeBlob
 
 // ------------------------------------------------------------------ the game
 
+/** After `enterFog`: how deep in the bank (0..1) the boat must be before the fog's lines begin, how long to wait for that at most, and how often to ask. */
+const FOG_HOLD_DEPTH = 0.5;
+const FOG_HOLD_MS = 14_000;
+const FOG_POLL_MS = 200;
+
 export class Game {
   readonly events = new Emitter<GameEvents>();
   private readonly world: WorldPort;
@@ -288,6 +293,8 @@ export class Game {
   private pending: Pending | null = null;
   private readonly holds = new Set<string>();
   private jumpTo: string | null = null;
+  /** The jump waiting in `jumpTo` came from the debug panel: no title card; `hold` keeps the first thing it lands on up until a tap. */
+  private jumpDebug: { hold: boolean } | null = null;
 
   private _scene: SceneState = freshScene(1, emptyTown());
   private _title = '';
@@ -538,6 +545,7 @@ export class Game {
   private cancelRun(): void {
     this.run++;
     this.jumpTo = null;
+    this.jumpDebug = null;
     this.finish({ how: 'cancel' });
   }
 
@@ -827,7 +835,8 @@ export class Game {
     this.pushSettings(this.settings);
     await this.world.restoreScene(clone(this._scene));
     if (run !== this.run) return false;
-    this.loader.preload(night + 1);
+    // The night after, fetched ahead. Nothing follows the last scene: asking for it would be a 404 in the console.
+    if (night < EPILOGUE) this.loader.preload(night + 1);
 
     this.setScreen('playing');
     this.events.emit('night', { night, title: this._title, resumed });
@@ -863,17 +872,23 @@ export class Game {
   }
 
   private async play(run: number): Promise<void> {
+    /** After a debug jump that asked for it: the first line is kept until a tap, so a scene of one line does not run on into the next. */
+    let holdFirst = false;
     for (;;) {
       if (run !== this.run) return;
       const r = this.runner;
       if (!r || r.disposed) return;
       if (this.jumpTo) {
         const path = this.jumpTo;
+        const debug = this.jumpDebug;
         this.jumpTo = null;
-        const skippingRecap = this.phase === 'recap' && path === 'jetty';
+        this.jumpDebug = null;
+        // A debug jump lands on its scene at once: the card would leave the old phase standing for seconds.
+        const skippingRecap = !debug && this.phase === 'recap' && path === 'jetty';
         if (!r.jump(path)) continue;
         this.audio.stopSpeech();
         this.setLine(null);
+        holdFirst = debug?.hold === true;
         if (skippingRecap) {
           // The recap prints the night's title card last; keep that when it is skipped.
           await this.showCard(this._title, run);
@@ -886,7 +901,13 @@ export class Game {
       this.syncFromVars();
       if (step.type === 'line') {
         await this.onLine(step.line, run);
+        if (holdFirst && run === this.run && !this.jumpTo) {
+          holdFirst = false;
+          this.events.emit('notice', { text: `Debug: jumped to ${this._scene.phase}. Tap or press Enter to go on.`, kind: 'info' });
+          await this.wait(null, { skippable: true });
+        }
       } else if (step.type === 'choices') {
+        holdFirst = false;
         const picked = await this.onChoices({ kind: step.setKind, choices: step.choices }, run);
         if (run !== this.run) return;
         if (picked === null) continue; // a jump was asked for
@@ -962,6 +983,7 @@ export class Game {
         break;
       case 'enter_fog':
         await this.action(this.world.enterFog());
+        await this.untilInFog();
         s.place = 'fog';
         break;
       case 'leave_fog':
@@ -981,6 +1003,20 @@ export class Game {
     }
   }
 
+  /**
+   * The lines of the fog are not shown over a clear sky. `enterFog` should
+   * resolve inside the bank, but a quick reader's boat can still be short of
+   * it when the wait for the action runs out: hold a little longer, until the
+   * world says the fog has closed in. Never more than FOG_HOLD_MS of story time.
+   */
+  private async untilInFog(): Promise<void> {
+    for (let left = FOG_HOLD_MS; left > 0 && !(this.world.ride().fogDepth > FOG_HOLD_DEPTH); left -= FOG_POLL_MS) {
+      // Timed in story time and asked again each step, so a change of speed or a pause cannot stretch or cut it.
+      const r = await this.wait(this.scaled(FOG_POLL_MS));
+      if (r.how !== 'time') return;
+    }
+  }
+
   private async onLine(line: StoryLine, run: number): Promise<void> {
     const t = line.tags;
     const s = this._scene;
@@ -992,6 +1028,11 @@ export class Game {
       s.clock = t.clock;
       this.world.setClock(t.clock);
       this.events.emit('clock', { clock: t.clock });
+    } else if (t.phase === 'dawn' && s.clock) {
+      // A dawn the story gives no time for (the last scene): the 11:58 of the fog must not stand through it.
+      s.clock = '';
+      this.world.setClock('');
+      this.events.emit('clock', { clock: '' });
     }
     if (t.route !== null) {
       s.route = t.route;
@@ -1316,22 +1357,23 @@ export class Game {
   // ---------------------------------------------------------------- debug
 
   /** Debug: jump to a knot or knot.stitch of the current night. */
-  debugJump(path: string): boolean {
+  debugJump(path: string, options: { hold?: boolean } = {}): boolean {
     if (!this.runner || this._screen !== 'playing') return false;
     this.jumpTo = path;
+    this.jumpDebug = { hold: options.hold === true };
     if (this.pending) this.finish({ how: 'skip' });
     return true;
   }
 
   /** Debug: open any night, keeping the current story values, optionally at a knot. */
-  async debugNight(night: number, path?: string): Promise<boolean> {
+  async debugNight(night: number, path?: string, options: { hold?: boolean } = {}): Promise<boolean> {
     const base = this.save;
     if (!base) return false;
     this.cancelRun();
     const blob = freshBlob(night, this.ledger.slice());
     const save: SaveGame = { ...base, night, nightTitle: bibleTitle(night), scene: 'recap', story: { ...base.story, globals: this.globals() }, resume: { inkState: JSON.stringify(blob), marker: '' } };
     const ok = await this.open(save);
-    if (ok && path) this.debugJump(path);
+    if (ok && path) this.debugJump(path, options);
     return ok;
   }
 

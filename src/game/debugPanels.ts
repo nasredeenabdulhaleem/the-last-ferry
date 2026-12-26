@@ -85,13 +85,21 @@ export function registerGameDebugPanels(game: Game, register: (panel: Panel) => 
         const n = Number(night.value);
         const target = path.value.trim() || scene.value;
         note.textContent = '';
+        // The jump has been asked for: the box follows the game again from here.
+        picked = null;
+        // `hold`: the scene's first line stays up until a tap, so a scene of one line is still there to be seen.
         if (game.screen === 'playing' && n === game.night && target) {
-          if (!game.debugJump(target)) note.textContent = 'could not jump';
+          if (!game.debugJump(target, { hold: true })) note.textContent = 'could not jump';
           return;
         }
-        void game.debugNight(n, target || undefined).then((ok) => {
+        void game.debugNight(n, target || undefined, { hold: true }).then((ok) => {
           if (!ok) note.textContent = game.currentSave ? 'that night is not available' : 'start or continue a game first';
         });
+      });
+      // A night picked by hand stays picked while the scene is chosen and until Go; only then does the box follow the game.
+      let picked: string | null = null;
+      night.addEventListener('change', () => {
+        picked = night.value;
       });
       const a = el('label');
       a.className = 'row';
@@ -101,6 +109,10 @@ export function registerGameDebugPanels(game: Game, register: (panel: Panel) => 
       b.append(el('span', 'scene'), scene);
       body.append(a, b, path, go, note);
       this.update = () => {
+        if (picked !== null) {
+          if (night.value !== picked) night.value = picked;
+          return;
+        }
         if (document.activeElement !== night && game.screen === 'playing') night.value = String(game.night);
       };
     },

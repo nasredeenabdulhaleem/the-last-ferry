@@ -115,7 +115,7 @@ export const LAMP = {
   champagne: 0xfff0cf,
   resortWhite: 0xe6f0ff,
   balcony: 0xffcf9a,
-  sodium: 0xff7a1e,
+  sodium: 0xff963c,
   headlight: 0xf2f6ff,
   tail: 0xff2a1a,
   jettyLamp: 0xffd9a0,

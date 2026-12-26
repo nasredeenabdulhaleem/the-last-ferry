@@ -28,7 +28,7 @@
  *
  * Where people are (seats, the jetty, walking aboard) is src/world/stage.ts.
  */
-import { Group, Matrix4, Quaternion, Vector3, type Material, type Mesh, type Object3D } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D, type SkinnedMesh } from 'three';
 import { ACTS, BONES, LAP_RULES, resolveAct, type ActDef, type Bone, type Deg3, type Gait, type Grip, type Reach, type Wobble } from './acts';
 import type { Boat } from './boat';
 import { extrasOf, loadGlb } from './gltf';
@@ -269,6 +269,13 @@ export class Person {
   private lapTarget = 1;
   private wheelJerk = 0;
   private readonly bodyQ = new Quaternion();
+  private carried: Mesh | null = null;
+  /**
+   * Metres beside the way the stage walks them: two people sent up the same path at the
+   * same moment go side by side, not one inside the other. People sets it and takes it back.
+   */
+  abreast = 0;
+  private readonly aside = new Vector3();
 
   constructor(
     readonly id: string,
@@ -390,6 +397,86 @@ export class Person {
     if (now) this.lap = this.lapTarget;
   }
 
+  /**
+   * A copy of the thing on this person's lap as a mesh of its own, in the frame of the `prop` bone:
+   * the part of the body's mesh that hangs on that bone. null when there is nothing there.
+   */
+  lapThing(): Mesh | null {
+    const bone = this.bones.prop;
+    if (!bone) return null;
+    let out: Mesh | null = null;
+    this.model.traverse((o) => {
+      const body = o as SkinnedMesh;
+      if (out || !body.isSkinnedMesh || !body.visible) return;
+      const bi = body.skeleton.bones.indexOf(bone as SkinnedMesh['skeleton']['bones'][number]);
+      const src = body.geometry;
+      const si = src.getAttribute('skinIndex');
+      const sw = src.getAttribute('skinWeight');
+      const inverse = body.skeleton.boneInverses[bi];
+      if (bi < 0 || !si || !sw || !inverse) return;
+      const on = (v: number): boolean => {
+        for (let c = 0; c < 4; c++) if (si.getComponent(v, c) === bi && sw.getComponent(v, c) > 0.5) return true;
+        return false;
+      };
+      const index = src.getIndex();
+      const count = index ? index.count : si.count;
+      const at = new Map<number, number>();
+      const tris: number[] = [];
+      for (let i = 0; i + 2 < count; i += 3) {
+        const a = index ? index.getX(i) : i;
+        const b = index ? index.getX(i + 1) : i + 1;
+        const c = index ? index.getX(i + 2) : i + 2;
+        if (!on(a) || !on(b) || !on(c)) continue;
+        for (const v of [a, b, c]) {
+          if (!at.has(v)) at.set(v, at.size);
+          tris.push(at.get(v) as number);
+        }
+      }
+      if (tris.length === 0) return;
+      const g = new BufferGeometry();
+      for (const [name, attr] of Object.entries(src.attributes)) {
+        if (name === 'skinIndex' || name === 'skinWeight') continue;
+        const size = attr.itemSize;
+        const arr = new Float32Array(at.size * size);
+        for (const [from, to] of at) for (let c = 0; c < size; c++) arr[to * size + c] = attr.getComponent(from, c);
+        g.setAttribute(name, new BufferAttribute(arr, size));
+      }
+      g.setIndex(tris);
+      const toBone = new Matrix4().multiplyMatrices(inverse, body.bindMatrix);
+      g.applyMatrix4(toBone);
+      out = new Mesh(g, materialForPeople());
+      out.name = `${this.id}:lap`;
+      out.frustumCulled = false;
+    });
+    return out;
+  }
+
+  /**
+   * Carry a thing in front of the body, where the lap is (null: put it away). The stage and People
+   * decide what happens to the person's own thing meanwhile.
+   */
+  carry(thing: Mesh | null): void {
+    if (this.carried) {
+      this.carried.removeFromParent();
+      this.carried.geometry.dispose();
+      this.carried = null;
+    }
+    const lap = this.bones.prop;
+    const body = lap?.parent;
+    if (!thing || !lap || !body) return;
+    // Clear of the belly, its middle a little under the hands.
+    const box = new Box3().setFromBufferAttribute(thing.geometry.getAttribute('position') as BufferAttribute);
+    thing.position.copy(lap.position);
+    thing.position.x -= (box.min.x + box.max.x) / 2;
+    thing.position.y -= (box.min.y + box.max.y) / 2 + 0.03 * this.size;
+    thing.position.z += -box.min.z - 0.13 * this.size;
+    body.add(thing);
+    this.carried = thing;
+  }
+  get carrying(): boolean {
+    return this.carried !== null;
+  }
+
   private nameOf(look: string): string {
     if (look === 'listener') return this.lastOther && this.lastOther !== this.id ? this.lastOther : this.id === 'tari' ? 'seats' : 'tari';
     return look;
@@ -419,6 +506,7 @@ export class Person {
 
   /** Back where the stage put them, in the picture. */
   private comeBack(): void {
+    if (this.abreast === 0) this.aside.set(0, 0, 0);
     if (!this.walkedOff && this.offset.lengthSq() === 0 && this.faceYaw === 0) return;
     this.walkedOff = false;
     this.walk = null;
@@ -582,8 +670,10 @@ export class Person {
     const tn = t.multiplyScalar(1 / Math.max(reach, 1e-5));
     const a = (arm.lu * arm.lu - arm.lf * arm.lf + d * d) / (2 * d);
     const h = Math.sqrt(Math.max(arm.lu * arm.lu - a * a, 0));
-    // Elbows go down, out and a little back; for a hand above the shoulder, out.
-    const pole = v2.set(arm.side * (0.55 + 0.6 * clamp(tn.y, 0, 1)), -1, -0.35);
+    // Elbows go down, out and a little back. For a hand above the shoulder they come forward and stay low:
+    // an upper arm lifted out sideways past the shoulder shows the open top of its sleeve.
+    const up = clamp(tn.y, 0, 1);
+    const pole = v2.set(arm.side * (0.55 - 0.3 * up), -1, -0.35 + 0.7 * up);
     pole.addScaledVector(tn, -pole.dot(tn));
     if (pole.lengthSq() < 1e-6) pole.set(arm.side, 0, 0);
     pole.normalize();
@@ -663,6 +753,15 @@ export class Person {
       this.comeBack();
       moved = 0;
     }
+    if (dt > 0 && (this.abreast !== 0 || this.aside.lengthSq() > 0)) {
+      // Beside the path, on the side where the middle of the pier is; it eases in over the first steps.
+      if (top && moved > 1e-4 && this.abreast !== 0) {
+        v2.set(v1.z - this.lastRoot.z, 0, this.lastRoot.x - v1.x).multiplyScalar(this.abreast / moved);
+        if (Math.abs(v1.x + v2.x - JX - 0.2) > Math.abs(v1.x - v2.x - JX - 0.2)) v2.negate();
+        this.aside.lerp(v2, ease(2.5, dt));
+      } else if (this.abreast === 0) this.aside.multiplyScalar(Math.exp(-dt * 4));
+      if (this.abreast === 0 && this.aside.lengthSq() < 1e-6) this.aside.set(0, 0, 0);
+    }
     this.lastParent = parent;
     this.lastRoot.copy(v1);
     this.hadRoot = true;
@@ -720,7 +819,7 @@ export class Person {
     const g = this.gait * st * (calm ? 0.75 : 1);
     const sw = Math.sin(this.phase);
     const cw = Math.cos(this.phase);
-    if (this.offset.lengthSq() > 0 || this.faceYaw !== 0) {
+    if (this.offset.lengthSq() > 0 || this.faceYaw !== 0 || this.aside.lengthSq() > 0) {
       if (!this.walk && top && moved > 1e-4 && dt > 0) {
         // The stage is taking them somewhere: let our own offset go.
         this.offset.multiplyScalar(Math.exp(-dt * 6));
@@ -729,7 +828,7 @@ export class Person {
       }
       this.root.updateWorldMatrix(true, false);
       this.root.getWorldQuaternion(q1).invert();
-      this.model.position.copy(this.offset).applyQuaternion(q1);
+      this.model.position.copy(this.offset).add(this.aside).applyQuaternion(q1);
       this.model.rotation.set(0, this.faceYaw, 0);
     }
 
@@ -779,7 +878,9 @@ export class Person {
       const dx = lt.x - le.x;
       const dy = lt.y - le.y;
       const dz = lt.z - le.z;
-      yaw = clamp(Math.atan2(dx, dz), -1.35, 1.35);
+      // Reduced motion: no looking right over the shoulder (that swings the whole upper body round).
+      const far = calm ? 1 : 1.35;
+      yaw = clamp(Math.atan2(dx, dz), -far, far);
       pitch = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -0.5, 0.7);
       rate = glancing ? (calm ? 2.4 : this.jolt > 0.1 ? 7 : 4) : 3.4;
     }
@@ -791,7 +892,7 @@ export class Person {
       this.headPitch = pitch;
     }
     // A far turn takes the shoulders with it.
-    const twist = this.headYaw * (0.18 + 0.2 * smooth(clamp((Math.abs(this.headYaw) - 0.5) / 0.7, 0, 1)));
+    const twist = this.headYaw * (0.18 + 0.2 * smooth(clamp((Math.abs(this.headYaw) - 0.5) / 0.7, 0, 1))) * (calm ? 0.6 : 1);
 
     // --- put it all on the bones
     const breath = Math.sin(t * 1.25 + this.seed * 6) * idleK;
@@ -895,6 +996,7 @@ export class Person {
       torso?.updateWorldMatrix(true, false);
       const bodyQ = this.model.getWorldQuaternion(this.bodyQ);
       const brace = smooth(clamp(this.brace * 1.4, 0, 1)) * (1 - st) * (tr.carries ? 0.35 : 1) * (calm ? 0.45 : 1);
+      const wAct = w;
       for (const arm of this.arms) {
         const s = arm.side > 0 ? 'l' : 'r';
         let weight = 0;
@@ -909,6 +1011,8 @@ export class Person {
           weight = brace;
         }
         const r = a?.def.hands?.[s];
+        // A reach that lets go before the rest of the gesture does (a brim lifted, the head stays up).
+        const w = a?.def.reachFor !== undefined ? wAct * smooth(clamp((a.def.reachFor - a.t) / 0.5, 0, 1)) : wAct;
         if (r && w > 0 && this.reachPoint(arm, r, v1)) {
           if (weight > 0) arm.target.lerp(v1, w);
           else arm.target.copy(v1);
@@ -976,6 +1080,8 @@ export class People {
   private readonly loaded = new Map<string, Person>();
   private readonly loading = new Map<string, Promise<Person | null>>();
   private readonly lapGone = new Set<string>();
+  /** Who is carrying whose thing, and for how many seconds more at most (a walk out of the picture). */
+  private readonly carriers = new Map<string, { from: string; left: number }>();
   private wheel: Object3D | null = null;
   private disposed = false;
 
@@ -1051,6 +1157,7 @@ export class People {
   setNight(night: number): void {
     this.night = night;
     this.lapGone.clear();
+    for (const id of [...this.carriers.keys()]) this.endCarry(id);
     for (const [id, p] of this.loaded) p.setLap(!this.lapEmpty(id), true);
   }
 
@@ -1059,8 +1166,19 @@ export class People {
     const key = `${who}:${action}`;
     const taken = LAP_RULES.takes[key];
     if (taken) {
+      // Handed on: the one who takes it carries a copy of it, in place of their own thing.
+      const from = this.loaded.get(taken);
+      const to = taken !== who && LAP_RULES.carried.includes(key) ? this.loaded.get(who) : undefined;
+      const thing = from && to && !this.lapEmpty(taken) ? from.lapThing() : null;
+      if (to && thing) {
+        to.carry(thing);
+        to.setLap(false, true);
+        this.carriers.set(who, { from: taken, left: 30 });
+        // They leave together (stage.ts LEAVES_WITH): the one who gave it walks beside, not through.
+        if (from) from.abreast = 0.55;
+      }
       this.lapGone.add(taken);
-      this.loaded.get(taken)?.setLap(false);
+      from?.setLap(false, thing !== null);
     }
     const given = LAP_RULES.gives[key];
     if (given) {
@@ -1088,12 +1206,30 @@ export class People {
 
   private free(person: Person): void {
     person.stopAct();
+    this.endCarry(person.id);
     person.root.removeFromParent();
     freeTree(person.root);
   }
 
   update(dt: number, calm: boolean): void {
     for (const p of this.loaded.values()) if (p.root.parent && p.root.visible) p.update(dt, calm);
+    // Out of the picture with it: the thing is gone, and their own is back for the next time they are seen.
+    for (const [id, c] of [...this.carriers]) {
+      const p = this.loaded.get(id);
+      c.left -= dt;
+      if (!p || !p.root.parent || p.gone || c.left <= 0) this.endCarry(id);
+    }
+  }
+
+  private endCarry(id: string): void {
+    const c = this.carriers.get(id);
+    if (!c) return;
+    this.carriers.delete(id);
+    const p = this.loaded.get(id);
+    p?.carry(null);
+    p?.setLap(!this.lapEmpty(id), true);
+    const from = this.loaded.get(c.from);
+    if (from) from.abreast = 0;
   }
 
   dispose(): void {

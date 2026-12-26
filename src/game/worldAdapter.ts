@@ -205,6 +205,11 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
   let hotspots: Hotspot[] = [];
   let weatherOverride: Weather | null = null;
   let wantSteer = false;
+  /** Night 12, alone: Tari ties up at the Far Shore in the last scene (`# do:dock` in the shore phase). */
+  let shoreDock = false;
+  /** Who the small hours are about: the last person the story looked at or heard there, the pilot aside. */
+  let dawnWho: string | null = null;
+  let dawnDauda = false;
   const picks = new Set<(id: string) => void>();
   const bumps = new Set<(severity: number) => void>();
   const waiters: Waiter[] = [];
@@ -397,10 +402,12 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
   const HELM: CameraCue = { offset: [3.4, 2.3, -4.6], look: [-0.2, 1.0, 2.2], fov: 50, inside: true };
   /** With somebody on the engine box: a step further aft and out, so the box and who sits on it are in the picture. */
   const HELM_BOX: CameraCue = { offset: [3.7, 2.35, -6.6], look: [-0.3, 1.0, 0.6], fov: 52, inside: true };
-  /** Tied up: from off the port bow, the benches with the steps and the pier behind them. */
-  const BOARDING: CameraCue = { offset: [4.6, 2.5, 2.5], look: [-1.6, 1.3, -1.8], fov: 46, inside: true };
   /** The benches, from over the port rail. */
   const SEATS: CameraCue = { offset: [4.2, 2.6, -2.5], look: [-0.4, 0.9, 2.6], fov: 48, inside: true };
+  /** Tied up: from the port quarter. People in their seats face the wheel, so this shows their faces, with the steps and the pier behind them. */
+  const SEATED: CameraCue = { offset: [3.9, 2.3, -3.2], look: [-0.8, 1.0, 0.3], fov: 48, inside: true };
+  // With somebody on the engine box, the view that has the box in it as well as the benches.
+  const seats = (): CameraCue => (stage.engineTaken ? HELM_BOX : moored() ? SEATED : SEATS);
   const helm = (): CameraCue => (stage.engineTaken ? HELM_BOX : HELM);
   /** The book in the pilot's hands: close on Tari from the bow side of the wheel. */
   const LEDGER_CLOSE: CameraCue = { offset: [0.7, 1.55, 0.4], look: [0, 1.3, -3.2], fov: 34, inside: true };
@@ -413,11 +420,59 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     if (stage.seats.some((id) => id !== null && stage.whereIs(id) === 'boat')) return pierShot([4.9, 4.4, 10.5], [-5.4, 2.3, -9], 46);
     return pierShot([-1.9, 4.2, 4.4], [-6.9, 2.75, -11.5], 46);
   };
+  /** Night 12, "the Far Shore, without Tari": Patience has gone back into the fog and the picture stays with the people on the landing. */
+  const ashore12 = (): boolean => night === 12 && phase === 'shore' && !moored() && !shoreDock;
   const landing = (): CameraCue => {
     // Nobody alongside (the epilogue's dawn): the landing itself, the post and the lamp.
     if (!moored() && (phase === 'dawn' || phase === 'lastbeat')) return eye([JX + 6.5, DECK + 2.3, FZ - 13], [JX + 1.2, DECK + 1.3, FZ - 5], 40);
+    // The people Patience carried, on the landing by the steps, seen from the water.
+    if (ashore12()) return narrow() ? eye([JX + 7.4, DECK + 2.6, FZ - 9.5], [JX + 0.6, DECK + 1.2, FZ + 3.2], 40) : eye([JX + 8.2, DECK + 2.2, FZ - 6.5], [JX + 0.4, DECK + 1.25, FZ + 3.4], 40);
     return CAMERA_CUES.arrival;
   };
+  /** Out over the lagoon from the landing: the fog, and whatever lamp is in it. */
+  const lampIntoFog = (): CameraCue => eye([JX + 3.2, DECK + 2.4, FZ - 2], [14, 2.5, FZ - 320], 30);
+  /** The town across the water. From the boat it is the view astern; with the boat gone, from behind the people on the landing, out over the lagoon. */
+  const townFar = (): CameraCue => (ashore12() ? eye([JX - 0.6, DECK + 2.9, FZ + 10.5], [JX + 1.5, DECK + 1.0, FZ - 30], 44) : CAMERA_CUES.astern);
+
+  /**
+   * Two people in one picture: `near` large to one side, `far` beyond them. The lens stands past the near one, on the line
+   * from the far one, a step to the side so neither hides the other; upright on a phone it stands closer to that line.
+   */
+  const twoShot = (near: string, far: string): CameraCue | null => {
+    if (!stage.pointOf(near, v)) return null;
+    const a = v.clone();
+    if (!stage.pointOf(far, v)) return null;
+    const b = v.clone();
+    const dir = new Vector3(a.x - b.x, 0, a.z - b.z);
+    const gap = dir.length();
+    if (gap < 1) return null;
+    dir.multiplyScalar(1 / gap);
+    const tall = narrow();
+    const back = tall ? 3.6 : 3.1;
+    const aside = tall ? 0.34 : 0.8;
+    const c = a.clone().addScaledVector(dir, back);
+    c.x += dir.z * aside;
+    c.z -= dir.x * aside;
+    const look = a.clone().lerp(b, tall ? 0.1 : 0.16);
+    return worldShot(c.x, a.y + 0.3, c.z, look.x, a.y - (tall ? 0.45 : 0.2), look.z, tall ? 26 : 34);
+  };
+
+  /**
+   * The gate road at the head of the Far Shore pier. The road itself has no lamps ("No lamps on it"), so the lens stands on it
+   * west of whoever is there and looks back at them: faces toward it, and the lit landing and its lamp behind them.
+   */
+  const gateRoad = (): CameraCue => {
+    const z = A.gate_road[2];
+    const y = GROUND.far;
+    // Somebody is walking away up it: from behind them, the dark road ahead.
+    if (phase === 'lastbeat' || (stage.moving && stage.goalOf('nengi', v2))) return eye([-10.6, y + 1.9, z + 2.6], [-24, y + 0.9, z - 0.3], 40);
+    return narrow() ? eye([-19.6, y + 1.3, z - 0.6], [-12.6, y + 1.05, z + 0.5], 30) : eye([-18.4, y + 1.35, z - 1.5], [-12.4, y + 1.1, z + 0.5], 36);
+  };
+  /**
+   * The road out of the Far Shore. In the epilogue it is what lies behind the child on the mooring post: over her, from
+   * the water's end of the landing, the road climbing behind.
+   */
+  const roadOut = (): CameraCue => eye(A.road_cam, A.road_look, 44);
 
   const weddingWho = (): Record<string, SpotName> => {
     const t = town?.wedding ?? 0;
@@ -436,12 +491,14 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     // Looking back from the boat as she leaves: the end of the jetty and whoever stands under its lamp.
     jetty_far: { cue: () => (moored() ? pierShot([9, 5, 30], [-6.2, 2.2, -9], 40) : tele(up(A.old_lamp, -2.4), 30, 5, 40)), glance: true },
     jetty_steps: { cue: () => CAMERA_CUES.steps },
-    steps: { cue: () => CAMERA_CUES.steps },
+    // With the boat away (night 12's shore) the same view of the landing steps, from where she would lie.
+    steps: { cue: () => (ashore12() ? { offset: [-1.6, 2.4, FZ + 13.6], look: [-3.3, 0.55, FZ], fov: 34, fixed: true, world: true } : CAMERA_CUES.steps) },
     // "Wariso at the top of the jetty steps, looking down at the water."
     steps_dawn: { cue: () => pierShot([3.6, 3.3, 8.5], [-4.7, 2.7, 0.4], 36), who: () => (night === 8 ? { wariso: 'steps' } : {}) },
     'close:steps': { cue: () => pierShot([-0.6, 2.2, 7.4], [-3.1, env.waterLevel + 0.45, 0.6], 30), region: 'same' },
     // Upright on a phone: from further down the pier, so the bench and the booth window are both in the narrow frame.
-    booth: { cue: () => (narrow() ? pierShot([-3.4, 4.1, -14.8], [-6.5, 2.7, -22.6], 34) : pierShot([-1.4, 3.75, -17.6], [-6.0, 3.35, -23.6], 36)) },
+    // Low enough that the edge of the booth's roof slab does not cross its lamp.
+    booth: { cue: () => (narrow() ? pierShot([-3.4, 3.3, -14.8], [-6.5, 2.75, -22.6], 34) : pierShot([-1.4, 3.05, -17.6], [-6.0, 3.3, -23.6], 36)) },
     'close:booth': { cue: () => pierShot([-4.4, 3.45, -19.6], [-7.2, 3.3, -23.7], 34) },
     bench: { cue: () => pierShot([-1.7, 3.5, -17.6], [-7.2, 2.75, -21.9], 34) },
     'close:bench': { cue: () => pierShot([-3.6, 3.2, -19.2], [-7.2, 2.55, -21.5], 32) },
@@ -453,12 +510,12 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     lamp: { cue: () => pierShot([-1.2, 4.6, 0.6], [JX + 1.5, DECK + 3.9, 5.6], 30) },
     mooring_post: { cue: () => pierShot([-7.4, 3.5, 1.4], [JX + 1.65, DECK + 1.05, 6.4], 38) },
     // Both of them: the one at the wheel and the one on the post.
-    two_faces: { cue: () => (stage.whereIs('tari2') === 'pier' ? pierShot([-1.3, 3.15, 11.8], [-2.7, 2.6, 0.5], narrow() ? 40 : 38) : SEATS) },
+    two_faces: { cue: () => (stage.whereIs('tari2') === 'pier' ? (twoShot('tari2', 'tari') ?? pierShot([-1.3, 3.15, 11.8], [-2.7, 2.6, 0.5], narrow() ? 40 : 38)) : SEATS) },
     up_bank: { cue: () => eye([JX + 4, DECK + 3.4, 6], [-14, 6.5, -62], 48) },
     town_morning: { cue: () => eye([16, 7.5, 34], [-12, 6, -52], 50) },
     // --- aboard
-    seats: { cue: () => (moored() ? BOARDING : SEATS), region: 'same' },
-    third_seat: { cue: () => (moored() ? BOARDING : SEATS), region: 'same' },
+    seats: { cue: seats, region: 'same' },
+    third_seat: { cue: seats, region: 'same' },
     helm: { cue: helm },
     helm_storm: { cue: () => ({ offset: [2.9, 2.05, -5.6], look: [-0.25, 1.15, 1.4], fov: 54, inside: true }) },
     // First light: the pilot alone at the wheel, seen from the port side, the pier and the booth behind.
@@ -486,7 +543,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     clock: { cue: helm },
     fuel_gauge: { cue: () => ({ offset: [0.9, 1.55, -1.55], look: [0.46, 0.85, -2.9], fov: 36, inside: true }) },
     fuel_can: { cue: () => ({ offset: [1.6, 1.75, -2.4], look: [-0.55, 0.55, -4.5], fov: 40, inside: true }) },
-    wide_fog: { cue: () => ({ offset: [15, 5.2, -11], look: [0, 1.3, 0.5], fov: 36 }), glance: true },
+    wide_fog: { cue: () => (ashore12() ? lampIntoFog() : { offset: [15, 5.2, -11], look: [0, 1.3, 0.5], fov: 36 }), glance: true },
     // "A log slides past": the water to starboard, from over the pilot's shoulder.
     log: { cue: () => ({ offset: [1.4, 2.5, -4.4], look: [-8, 0, 3.5], fov: 46 }), glance: true },
     // Tari holding a thing up against the bank: the hand, and what is behind it.
@@ -497,8 +554,8 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     landing_road: { cue: landing },
     shore_back: { cue: () => CAMERA_CUES.astern },
     town_lights: { cue: () => CAMERA_CUES.astern },
-    town_far: { cue: () => CAMERA_CUES.astern },
-    lamp_into_fog: { cue: () => eye([JX + 3.2, DECK + 2.4, FZ - 2], [14, 2.5, FZ - 320], 30) },
+    town_far: { cue: townFar },
+    lamp_into_fog: { cue: lampIntoFog },
     upstream: { cue: () => (moored() ? { offset: [6, 3.4, -9], look: [-30, 3, 6], fov: 40 } : tele(A.gate_lamp, 260, 9, 40)), glance: true },
     // --- the old shore
     shop_long: { cue: () => eye(near('mama-risi', 9, 2.3, 23), up(A.shop, 0.2), 30), region: 'shop' },
@@ -539,7 +596,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     road: { cue: () => eye([JX + 3.4, DECK + 2.7, FZ - 2.5], A.staff_gate, 38) },
     staff_gate: { cue: () => eye([A.staff_gate[0] + 4.2, A.staff_gate[1] + 0.7, A.staff_gate[2] - 7], A.staff_gate, 40), region: 'staff', free: ['staff.guard', 'staff.a'] },
     gate_road: {
-      cue: () => eye([-8.2, GROUND.far + 2.2, A.gate_road[2] + 4.4], [-22, GROUND.far + 1.1, A.gate_road[2] - 0.4], 42),
+      cue: gateRoad,
       region: 'staff',
       free: ['gateroad.b'],
       tari: 'gateroad.tari',
@@ -555,7 +612,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       who: () => (night === 8 ? { wariso_tonight: 'balcony.rail' } : {}),
       town: { 'x-flood': 0 },
     },
-    road_out: { cue: () => eye(A.road_cam, A.road_look, 44), region: 'road', free: ['roadout.step', 'roadout.a', 'roadout.b', 'roadout.c'] },
+    road_out: { cue: roadOut, region: 'road', free: ['roadout.step', 'roadout.a', 'roadout.b', 'roadout.c'] },
     road_morning: { cue: () => eye(A.road_cam, A.road_look, 44), region: 'road', free: ['roadout.a', 'roadout.b', 'roadout.c', 'roadout.step'], town: { 'x-buses': 1 } },
     'close:landing_lamp': { cue: () => pierShot([2.6, 3.5, -4.5], [JX + 1.5, DECK + 2.5, 5.6], 40), region: 'same' },
     // --- Gate Nine
@@ -586,6 +643,12 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       if (v.length === 7 && v.every((n) => Number.isFinite(n))) return { cue: () => worldShot(v[0]!, v[1]!, v[2]!, v[3]!, v[4]!, v[5]!, v[6]!), region: 'same' };
     }
     if (name === 'over_tari' && night !== 1 && night !== 13 && phase === 'jetty') return SHOTS['hub'] as Shot;
+    if (name === 'ledger' && phase === 'dawn' && region === 'pier' && moored()) {
+      // Before dawn the book is opened for the one choice of the night: the picture is of whoever that choice is about
+      // (the boat's benches are empty at that hour), or of the pilot with the book.
+      const who = dawnWho && stage.whereIs(dawnWho) !== 'none' ? dawnWho : dawnDauda && stage.whereIs('dauda') !== 'none' ? 'dauda' : null;
+      return { cue: () => (who ? standBack(closeOn(who), 1.55) : null) ?? LEDGER_CLOSE, region: 'same' };
+    }
     return SHOTS[name] ?? null;
   };
 
@@ -621,6 +684,11 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       } else if (person) dir.set(0.75, 0, 0.66); // the pilot: from the port bow quarter, the wheel between
       if (person && where === 'boat' && local.z < -3.9) dir.set(0.82, 0, 0.57); // on the engine box: from the port side, forward of her
       else if (local.z < -3.9) dir.set(0.8, 0, 0.6); // things on the after deck: from the port side, forward of them
+      // A seat and what lies on it: from above, a step inboard and aft, looking down at the boards (level with it the lens would be inside the bench).
+      if (!person && (head === 'seat' || head === 'seats' || head === 'third_seat')) {
+        const inboard = local.x >= 0 ? -1 : 1;
+        return { offset: [local.x + inboard * 1.0, local.y + 0.95, local.z - 0.8], look: [local.x, local.y + 0.02, local.z], fov: 42, inside: true };
+      }
       const pilot = person?.id === 'tari' && !part;
       const dist = part ? 0.95 : pilot ? 1.7 : Math.min(1.5, Math.max(1.15, far * 0.62));
       // Nobody else between the lens and the face (the pilot at the wheel above all): step round until the line is clear.
@@ -686,11 +754,27 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       // Somewhere ashore: square on, a touch to one side (people there face the open ground).
       d = front.lengthSq() > 0.0001 ? front.clone().applyAxisAngle(new Vector3(0, 1, 0), 0.32) : new Vector3(0, 0, 1);
     }
-    if (part === 'boots') return worldShot(p.x + d.x * 1.9, p.y + 0.75, p.z + d.z * 1.9, p.x, p.y + 0.1, p.z, 30);
+    if (part === 'boots') {
+      // The boots, and whose they are: the whole figure from low down, boots nearest the lens, the face above them.
+      const top = stage.pointOf(person.id, v2) ? v2.y + 0.22 : p.y + 1.3;
+      const span = Math.max(1.1, top - p.y + 0.25);
+      const fov = 34;
+      const back = Math.min(4.6, (span / 2 / Math.tan((fov * Math.PI) / 360)) * (narrow() ? 0.86 : 1.04));
+      const mid = p.y - 0.12 + span / 2;
+      return worldShot(p.x + d.x * back, p.y + 0.42, p.z + d.z * back, p.x, mid, p.z, fov);
+    }
     if (part) return worldShot(p.x + d.x * 1.5, p.y + 0.35, p.z + d.z * 1.5, p.x, p.y, p.z, 34);
     const tall = narrow();
     const back = tall ? 2.5 : 2.8;
     return worldShot(p.x + d.x * back, p.y + 0.12, p.z + d.z * back, p.x, p.y - (tall ? 0.36 : 0.24), p.z, 32);
+  };
+
+  /** The same shot from further off (a close-up becomes head and shoulders with room over the head). */
+  const standBack = (cue: CameraCue | null, k: number): CameraCue | null => {
+    if (!cue) return null;
+    const o = cue.offset;
+    const l = cue.look;
+    return { ...cue, offset: [l[0] + (o[0] - l[0]) * k, l[1] + (o[1] - l[1]) * k + 0.1, l[2] + (o[2] - l[2]) * k], look: [l[0], l[1] + 0.12, l[2]] };
   };
 
   /** Dauda at the edge of the pier and the boots on the engine box, in one picture. */
@@ -698,20 +782,13 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     const who = stage.pointOf('nengi.boots', v) ? 'nengi' : stage.pointOf('girl.boots', v) ? 'girl' : null;
     if (!who) return null;
     const boots = v.clone();
-    if (!stage.pointOf('dauda', v2) || stage.whereIs('dauda') !== 'pier') return closeOn(`${who}.boots`);
-    // "Dauda comes to the edge": if he is still up by his booth, the cut finds him at the head of the steps.
-    if (Math.hypot(v2.x - boots.x, v2.z - boots.z) > 7 && moored()) {
-      stage.placeAt('dauda', 'steps');
-      stage.pointOf('dauda', v2);
-    }
-    // From out over the water on the boat's far side: the boots near, the man above them on the pier.
-    // Over his shoulder from the pier: the man near, and below him the boots on the engine box.
-    const to = new Vector3(boots.x - v2.x, 0, boots.z - v2.z);
-    const far = to.length();
-    if (far > 0.01) to.multiplyScalar(1 / far);
-    else to.set(1, 0, 0);
-    const tall = narrow();
-    return worldShot(v2.x - to.x * 2.4 - to.z * 0.6, v2.y + 0.45, v2.z - to.z * 2.4 + to.x * 0.6, boots.x, boots.y + (tall ? 1.1 : 0.8), boots.z, tall ? 26 : 28);
+    if (!stage.pointOf('dauda', v2) || stage.whereIs('dauda') !== 'pier' || stage.whereIs(who) !== 'boat') return closeOn(`${who}.boots`);
+    // "Dauda comes to the edge": the cut finds him there, abeam of her.
+    // From off the boat's open side, looking across her: the yellow boots on the deck, the child above them, and beyond
+    // and above her the man at the edge of the pier. (Over his shoulder from the pier the gunwale hides the boots.)
+    if (moored()) stage.standAtEdge('dauda', boots.z);
+    const bl = world.boat.group.worldToLocal(boots.clone());
+    return { offset: [bl.x + 3.4, bl.y + 1.75, bl.z - 0.75], look: [bl.x - 1.2, bl.y + 1.25, bl.z + (narrow() ? 0.2 : -0.1)], fov: 50, inside: true };
   };
 
   /** Somebody in close-up has got up and is walking ashore: stand where they are going and let them walk into the picture. */
@@ -749,6 +826,12 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     syncSteer();
   };
 
+  const noteSubject = (id: string | null): void => {
+    if (!id || phase !== 'dawn' || id === 'tari' || !hasModel(id)) return;
+    if (id === 'dauda') dawnDauda = true;
+    else dawnWho = id;
+  };
+
   /** Who a close-up is of, if it is of somebody. */
   const personOf = (name: string): string | null => {
     if (!name.startsWith('close:')) return null;
@@ -773,6 +856,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       showCurtain();
     }
     showing = name;
+    noteSubject(personOf(name));
     const def = shotFor(name);
     if (def) {
       // The place first (who is there, what is lit), then the camera.
@@ -782,6 +866,8 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       for (const [id, val] of Object.entries(def.town ?? {})) cueSet(id, typeof val === 'number' ? { lit: val } : { state: val });
       for (const [id, where] of Object.entries(def.who?.() ?? {})) if (where) stage.placeAt(id, where);
       if (def.tari) stage.placeAt('tari', def.tari);
+      // Night 12: at the Far Shore landing everybody in a seat climbs out (the child on the engine box does not).
+      if (night === 12 && phase === 'crossing' && name === 'landing') stage.landSeats();
     } else {
       const who = personOf(name);
       if (who && !steering()) stage.present(who);
@@ -1119,6 +1205,21 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     world.setCameraCue(helm(), 0);
     world.snapCamera();
   };
+  /**
+   * Once she is clear of the bank on the way in, she keeps coming to within sight of the steps while the last lines of the
+   * crossing are read: the story's marks stop a long way short of the jetty, and the docking would otherwise begin with a cut.
+   */
+  const runIn = (): void => {
+    if (night === 12 || !steering() || world.crossing.mooredAt !== null || world.crossing.inFog || world.drive.mode !== 'cruise') return;
+    const short = 280 / CROSSING.length;
+    const p = world.crossing.progress;
+    if (world.crossing.destination === 'far') {
+      if (p > FOG_PROGRESS.exit) world.drive.target = Math.max(world.drive.target, 1 - short);
+    } else if (p < FOG_PROGRESS.enter) world.drive.target = Math.min(world.drive.target, short);
+  };
+  /** When she came to be deep in the bank (-1: she is not). While the fares are marked she sails slowly on through it. */
+  let fogSince = -1;
+  let seatsAgain = 0;
   /** The epilogue's dawn: the Far Shore landing, a child on the mooring post, and the boat still somewhere in the fog. */
   const epilogueDawn = (): void => {
     stage.clearBoat();
@@ -1127,6 +1228,11 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     world.drive.mode = 'hold';
     stage.placeAt('girl', 'post');
   };
+  /**
+   * The epilogue is told through the child, so the story never lists her among those who wait; but she is on the jetty
+   * ("She is standing at the very end of it"), and the picture needs her there.
+   */
+  const withChild = (people: readonly string[]): readonly string[] => (night === 13 && phase === 'jetty' && !people.includes('girl') ? [...people, 'girl'] : people);
   const timeless = (): boolean => phase === 'dawn' || phase === 'lastbeat' || phase === 'jetty' || phase === 'recap';
 
   /**
@@ -1193,6 +1299,9 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       town = { ...scene.town };
       clock = scene.clock;
       weatherOverride = null;
+      shoreDock = false;
+      dawnWho = null;
+      dawnDauda = false;
       cueTown.clear();
       ramps.clear();
       blinkFrom = -1;
@@ -1221,7 +1330,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       else if (phase === 'boarding') {
         stage.setWaiting(wanted.filter((id) => !scene.seats.includes(id)));
         stage.seatAll();
-      } else if (phase === 'jetty' || phase === 'recap') stage.setWaiting(scene.waiting);
+      } else if (phase === 'jetty' || phase === 'recap') stage.setWaiting(withChild(scene.waiting));
       else stage.dawnAtJetty();
       for (const thing of scene.shown) showThing(thing, true, false);
       wantSteer = false;
@@ -1248,7 +1357,24 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     setPhase(next) {
       const before = phase;
       phase = next;
+      if (next !== before) {
+        shoreDock = false;
+        dawnWho = null;
+        dawnDauda = false;
+      }
       stage.setPhase(next);
+      if (night === 12 && next === 'shore' && before !== 'shore' && stage.engineTaken) {
+        // "Everybody Patience carried, standing on the steps": the child she carried all night is among them.
+        stage.landSeats();
+        stage.placeAt('nengi', 'landing');
+      }
+      if (night === 12 && next === 'shore' && before === 'fog') {
+        // The last scene is on the Far Shore landing, and Patience is out on the lagoon: one lamp at the edge of the bank.
+        // (Wherever the crossing left her. Left inside the bank, the whole picture would be drained as it is for those aboard.)
+        world.teleport(FOG_PROGRESS.exit + 0.035, 0, world.crossing.destination);
+        world.drive.target = world.crossing.progress;
+        world.drive.mode = 'hold';
+      }
       if (night === 13 && (next === 'crossing' || next === 'fog') && stage.seats.every((id) => id === null)) {
         // Opened in the middle of the last crossing: the three are in their seats.
         EPILOGUE_SEATS.forEach((id, i) => stage.setSeat(i, id));
@@ -1289,7 +1415,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
 
     // ---------------------------------------------------------- the jetty
     setWaiting(people) {
-      stage.setWaiting(people);
+      stage.setWaiting(withChild(people));
     },
     setHotspots(list) {
       const had = hotspots.length > 0;
@@ -1302,6 +1428,9 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       }
       // The hub: the player chooses among the people who wait, so the picture shows all of them.
       if (list.length > 0 && phase === 'jetty' && night !== 1 && night !== 13 && moored() && (!had || showing !== 'hub')) applyShot('hub', false);
+      // The epilogue's jetty is night 1's, seen by the child: the choice among the bench, the booth, the boat and the pilot is
+      // made over the whole jetty, not over the close-up the last line left.
+      if (list.length > 0 && phase === 'jetty' && night === 13 && moored() && showing.startsWith('close:')) applyShot('over_tari', false);
       // The epilogue's last wait: after a look at the boots or the road, the landing and the child on the post again.
       if (list.length > 0 && phase === 'dawn' && night === 13 && showing !== 'landing') applyShot('landing', true);
     },
@@ -1330,12 +1459,23 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
         showCut = '';
         applyShot(shot, false);
       }
+      if (night === 12 && cue.action === 'board' && cue.who !== 'tari' && hasModel(cue.who) && !stage.seats.includes(cue.who)) {
+        // Night 12 carries load after load and keeps no seat list: whoever comes aboard takes the next free seat.
+        const free = stage.seats.indexOf(null);
+        if (free >= 0) stage.setSeat(free, cue.who);
+      }
+      if (night === 12 && (key === 'nengi:let_go' || key === 'ese:lift_nengi' || key === 'ese:hold_nengi')) {
+        // The last landing: the child is put ashore, and stays there when Patience turns back.
+        stage.placeAt('nengi', 'landing');
+      }
       if (night === 13 && cue.action === 'board' && EPILOGUE_SEATS.includes(cue.who) && !stage.seats.includes(cue.who)) {
         // The epilogue keeps no seat list of its own: the same three seats as the first night.
         stage.setSeat(EPILOGUE_SEATS.indexOf(cue.who), cue.who);
       }
       stage.act(cue.who, cue.action);
       if (showing.startsWith('close:')) reaim = now + 0.35;
+      // Somebody takes the engine box while the picture is of the seats: the view that has the box in it.
+      if (cue.action === 'sit_engine_box' && (showing === 'seats' || showing === 'third_seat')) seatsAgain = now + 0.5;
     },
     look(cue: LookCue) {
       if (cue.who !== 'tari') {
@@ -1403,11 +1543,14 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
         return;
       }
       route = r;
+      // Night 12's last scene is on the landing, without the boat: she stays out in the fog unless Tari docks there (alone).
+      if (night === 12 && phase === 'shore' && !shoreDock && world.crossing.mooredAt === null) return;
       if (scriptJump(r)) {
         world.drive.target = routeToProgress(r);
         return;
       }
       world.drive.target = routeToProgress(r);
+      runIn();
     },
     async castOff() {
       // Before dawn the story only says where she is next; there is no leaving to watch.
@@ -1433,6 +1576,7 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
     },
     async dock() {
       if (timeless()) return;
+      if (phase === 'shore') shoreDock = true;
       const outbound = world.crossing.destination === 'far';
       const jetty = outbound ? FAR_JETTY : OLD_JETTY;
       if (world.crossing.mooredAt !== null) return;
@@ -1454,16 +1598,30 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
       const deep = FOG_PROGRESS.enter + (FOG_PROGRESS.exit - FOG_PROGRESS.enter) * (outbound ? 0.42 : 0.58);
       world.drive.target = outbound ? Math.max(world.drive.target, deep) : Math.min(world.drive.target, deep);
       if (!world.crossing.inFog) {
-        // She sails into the bank. Only a boat a long way behind the story is brought up to it, and then with room to sail the rest.
+        // She sails into the bank. A boat that is behind the story (a quick reader) is put inside it, behind a dip to black:
+        // the lines of the fog are never read under a clear sky.
         const gap = Math.abs(world.crossing.progress - edge) * CROSSING.length;
-        const room = 150 / CROSSING.length;
-        if (gap > 240) {
-          await cut(() => world.teleport(edge + (outbound ? -room : room), 4, outbound ? 'far' : 'old'));
-          afterJump();
+        if (gap > 70) {
+          const inside = edge + (deep - edge) * 0.45;
+          const jump = (): void => {
+            world.teleport(inside, 4, outbound ? 'far' : 'old');
+            afterJump();
+          };
+          // A tap can end the wait for this action at once: the boat must be in the bank now, not after the dip.
+          if (gap > 240 && !reduced && sp() <= 4) {
+            cutting++;
+            showCurtain();
+            jump();
+            void sleep(260).then(() => {
+              cutting--;
+              showCurtain();
+            });
+          } else await cut(jump);
         }
       }
       await until(() => world.crossing.inFog, 14);
       await until(() => world.crossing.fogDepth > 0.8, 12);
+      fogSince = now;
     },
     async leaveFog() {
       if (world.drive.mode !== 'cruise') world.drive.mode = 'cruise';
@@ -1479,6 +1637,8 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
         }
       }
       await until(() => !world.crossing.inFog, 14);
+      fogSince = -1;
+      runIn();
     },
     ringBell() {
       world.ringBell();
@@ -1556,6 +1716,23 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
         } else townSet('gate-lamp', { lit: gateSignalAt(t % 2.6) });
       }
       easeWeather();
+      if (fogSince >= 0) {
+        // Deep in the bank she goes on at a walk toward its far side (never nearer than 300 m to the edge, where it thins),
+        // so that leaving it is sailed and not a cut.
+        const c = world.crossing;
+        if (phase !== 'fog' || night === 12 || night === 13 || !c.inFog || world.drive.mode !== 'cruise') fogSince = -1;
+        else {
+          const out = c.destination === 'far';
+          const stop = (out ? FOG_PROGRESS.exit : FOG_PROGRESS.enter) + ((out ? -300 : 300) / CROSSING.length);
+          const step = (3.2 * dt) / CROSSING.length;
+          if (out && world.drive.target < stop) world.drive.target = Math.min(stop, world.drive.target + step);
+          else if (!out && world.drive.target > stop) world.drive.target = Math.max(stop, world.drive.target - step);
+        }
+      }
+      if (seatsAgain > 0 && now > seatsAgain) {
+        seatsAgain = stage.engineTaken || now > seatsAgain + 4 ? 0 : seatsAgain;
+        if (seatsAgain === 0 && stage.engineTaken && (showing === 'seats' || showing === 'third_seat')) applyShot(showing, false);
+      }
       if (closeUntil > 0 && now > closeUntil && steering()) {
         closeUntil = 0;
         showing = 'helm';
@@ -1644,6 +1821,17 @@ export function createRealWorld(deps: RealWorldDeps): RealWorld {
         applyShot(shot, false);
       }
       stage.speak(id, radio);
+      if (id && !radio) noteSubject(id);
+      if (id && !radio && steering() && region === 'pier' && shot === `close:${id}`) {
+        // Under way a close-up is a glance that goes back to the helm. If its subject then speaks, the glance is theirs again
+        // for the length of the line (a phone's helm view is too far off to show who is talking).
+        if (showing === shot && closeUntil > 0) closeUntil = Math.max(closeUntil, now + 7);
+        else if (showing === 'helm' && stage.whereIs(id) === 'boat') applyShot(shot, false);
+      }
+      if (id && !radio && ashore12() && id !== 'tari' && !showing.startsWith('close:') && showing !== 'steps' && showing !== 'landing') {
+        // Night 12, the people on the landing: a line said over a look across the water is a cut to whoever says it.
+        applyShot(`close:${id}`, false);
+      }
       // Somebody speaks in a close-up of somebody else who has just moved: the picture catches up.
       if (id && showing.startsWith('close:')) reaim = now + 0.3;
     },

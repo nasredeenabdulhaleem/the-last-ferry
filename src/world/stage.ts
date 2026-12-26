@@ -564,7 +564,9 @@ export class Stage {
   present(id: string): void {
     if (id === 'tari' || !hasModel(id)) return;
     const at = this.placeOf(id);
-    if (at.kind !== 'none') return;
+    // Night 12's last scene: those who climbed out at the landing earlier are standing on it.
+    const back = at.kind === 'gone' && this.night === 12 && this.phase === 'shore' && !this.moves.some((m) => m.person.id === id);
+    if (at.kind !== 'none' && !back) return;
     this.places.set(id, { kind: 'gone' }); // claimed, until the model is here
     const gen = this.generation;
     void this.ensure(id).then((p) => {
@@ -572,7 +574,13 @@ export class Stage {
       const seat = this.seats.indexOf(id);
       const aboard = this.phase === 'boarding' || this.phase === 'crossing' || this.phase === 'fog' || this.phase === 'shore';
       if (seat >= 0 && aboard) this.attach(id, { kind: 'seat', index: seat });
-      else if (aboard && this.phase !== 'boarding') this.places.delete(id);
+      else if (aboard && this.phase !== 'boarding' && this.night === 12 && (this.freeSpots !== null || this.moored || this.phase === 'shore')) {
+        // Night 12 goes from place to place and keeps no seat list: whoever speaks or acts is where the story is,
+        // at the place it has cut to, or on the landing the boat lies at (in its last scene, the Far Shore landing).
+        let n = 0;
+        for (const [, pl] of this.places) if (pl.kind === 'spot') n++;
+        this.attach(id, { kind: 'spot', spot: this.freeSpots !== null ? this.waitingSpot(id, n) : this.landingSpot(), side: this.side });
+      } else if (aboard && this.phase !== 'boarding') this.places.delete(id);
       else {
         let n = 0;
         for (const [, pl] of this.places) if (pl.kind === 'spot') n++;
@@ -627,6 +635,25 @@ export class Stage {
     for (const [id, place] of [...this.places]) if (id !== 'tari' && (place.kind === 'seat' || place.kind === 'engine')) this.remove(id);
     this.seats.fill(null);
     this.whenMoored.length = 0;
+  }
+
+  /** Stand somebody who is on the pier at its edge, abeam of a point in the world (`z`), facing the boat. */
+  standAtEdge(id: string, z: number): void {
+    const here = this.placeOf(id);
+    if (!this.people.get(id) || here.kind !== 'spot' || here.spot.abs || this.moves.some((m) => m.person.id === id)) return;
+    const side = this.side;
+    const along = side === 'old' ? z : FAR_JETTY.z - z;
+    if (Math.abs(here.spot.z - along) < 0.5 && Math.abs(here.spot.x - (JX + 1.85)) < 0.5) return;
+    this.attach(id, { kind: 'spot', spot: { x: JX + 1.85, z: along, yaw: TO_BOAT }, side });
+  }
+
+  /** Everybody in a seat climbs out and goes up the landing (night 12 sets down load after load). Whoever is on the engine box stays. */
+  landSeats(): void {
+    this.seats.forEach((id, index) => {
+      if (!id) return;
+      this.seats[index] = null;
+      if (this.placeOf(id).kind === 'seat') this.goAshore(id, true);
+    });
   }
 
   /** Everybody who was somewhere away from the pier leaves the picture; the pilot goes back to the wheel. */

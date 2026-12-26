@@ -234,6 +234,9 @@ export const FOG_BANK = {
   top: 46,
 } as const;
 
+/** Below this `env.rain` counts as dry: no rings on the water, no streaks in the air. */
+export const RAIN_FLOOR = 0.03;
+
 /** 0 outside the bank, rising to 1 at its centre. */
 export function bankProfile(x: number, z: number): number {
   const dx = (x - FOG_BANK.x) / FOG_BANK.radiusX;
@@ -351,7 +354,9 @@ export function syncEnvUniforms(): void {
   u.uWaterDeep.value.setHex(env.waterDeep);
   u.uWaterScatter.value.setHex(env.waterScatter);
   u.uLanternColor.value.setHex(env.lanternColor).multiplyScalar(env.lanternIntensity);
-  u.uRain.value = env.rain;
+  // A trace of rain is no rain: the water still drew a fifth of its rings and the air a few streaks
+  // at 0.002, which is what "still raining inside the fog" was (night 9).
+  u.uRain.value = env.rain < RAIN_FLOOR ? 0 : env.rain;
   u.uExposure.value = env.exposure;
   u.uDawn.value = env.timeOfNight;
   u.uHaze.value = env.haze;
