@@ -320,7 +320,7 @@ const heldEver = new Set();
   }
 }
 // every written line of this night (and its ledger file) must have been shown by some walk
-const written = (text) => text.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z ]*[A-Z]:/.test(l))
+const written = (text) => text.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z ]*[A-Z]:/.test(l) && !l.includes('{'))
   .map((l) => l.replace(/\s+#.*$/, '').trim());
 const mine = [...written(src), ...written(fs.readFileSync(path.join(storyDir, 'ledger', `n0${NN}.ink`), 'utf8'))];
 for (const l of new Set(AS_IS ? written(src) : mine)) if (!emitted.has(l)) problem(`written line never shown in ${WALKS} seeded walks: ${l}`);

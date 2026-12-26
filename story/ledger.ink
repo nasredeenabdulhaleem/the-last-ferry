@@ -50,9 +50,14 @@ LEDGER: Printer's mistake? It does not feel like a mistake.
 // Night 12. The writer of night 12 may reshape these lines, but the knot
 // must keep setting looked_again_note.
 = banknote_again
+{ looked_again_note:
+    DIR: The note. The year in the corner has not changed. # cam:note_year
+    -> DONE
+}
 ~ looked_again_note = true
 ~ clue_note_date = true
-DIR: The note from the first night. Still stiff. Still next year's. # cam:note_year # sfx:paper_crisp
+DIR: The note from the first night. Still stiff. It still smells of ink. # cam:ledger_close # sfx:paper_crisp
+DIR: Small print in the corner: the year it was printed. Not this year. # cam:note_year # beat
 LEDGER: Somebody lives to see next year. # sfx:pencil
 -> DONE
 
