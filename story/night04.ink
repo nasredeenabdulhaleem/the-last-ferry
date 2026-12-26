@@ -65,7 +65,6 @@ TITLE: Yellow Boots # card:night
 // ---------------------------------------------------------------------
 === jetty ===
 DIR: The Old Jetty. The lagoon has taken two steps and is resting on the third. # phase:jetty # save:jetty # cam:jetty_wide # clock:2335 # route:0
-DIR: Four people on the bench. Dauda at his window. Tari checks the fuel and looks them over. # cam:over_tari
 { kunle_waits():
     DIR: At the top of the steps, a man in a muddy suit works at his shoe with a stick. # cam:jetty_steps
 }
@@ -96,8 +95,7 @@ SOUND: Up the bank, a tin whistle. Two notes, the second one wrong. # sfx:tin_wh
 -> ask_ese
 
 = seen_ese
-DIR: Nurse Ese, upright at the end of the bench, bag on her knees. She has not noticed Tari. # look:tari:ese # cam:close:ese
-DIR: Her sleeves are dark to the elbow. A drop falls from one cuff onto the dry boards. # look:tari:ese.sleeves # sfx:drip
+DIR: Nurse Ese, upright on the bench. Her sleeves are wet to the elbow. One cuff drips on dry boards. # look:tari:ese # look:tari:ese.sleeves # cam:close:ese # sfx:drip
 * [Your sleeves are wet, Nurse.]
     TARI: Your sleeves are wet, Nurse.
     ESE: Are they? # act:ese:look_at_sleeves
@@ -131,19 +129,8 @@ DIR: Up the bank, the clinic window is lit. A shadow crosses the blind. # look:t
 
 = seen_zainab
 DIR: Corper Zainab, exercise books tied with string. On one foot a rubber slipper, on the other a sandal. # look:tari:zainab # cam:close:zainab
-ZAINAB: Don't look at my feet. There was no light when I dressed.
-* [What are the books?]
-    TARI: What are the books?
-    ZAINAB: Compositions. "What I Will Be." Thirty-one children, thirty doctors.
-    TARI: And the last one?
-    ZAINAB: A gate operator. She has drawn the gate. It has teeth.
-* [You're going home late.]
-    TARI: You're going home late.
-    ZAINAB: The headmaster likes meetings. He calls one whenever he is lonely.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the feet anyway. # look:tari:zainab.feet # beat
-    ZAINAB: I said don't look. One is mine. The other is my roommate's. We will settle it.
-- -> ask_zainab
+ZAINAB: "What I Will Be." Forty children, thirty-nine doctors. One gate operator. Her gate has teeth.
+-> ask_zainab
 
 = ask_zainab
 + {not on_board(ZAINAB) && seats_taken() < 3} [Give her a seat # seat:zainab]
@@ -162,17 +149,8 @@ ZAINAB: Don't look at my feet. There was no light when I dressed.
 
 = seen_felix
 DIR: Felix in his guard's uniform, trousers wet to the knee, boots hung round his neck by the laces. # look:tari:felix # cam:close:felix
-FELIX: Third step, Tari! I came down like every night and the lagoon collected my legs.
-* [The water came up today.]
-    TARI: The water came up today.
-    FELIX: Today today. Yesterday I sat on that same step and ate groundnut.
-* [Boots round your neck?]
-    TARI: Boots round your neck?
-    FELIX: Oga will forgive wet trousers. Wet boots, never. Uniform is uniform.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the dripping trouser legs. # look:tari:felix.trousers # beat
-    FELIX: Don't write it in your book. It will dry before the resort gate.
-- -> ask_felix
+FELIX: Third step, Tari! Yesterday I sat on that step and ate groundnut. Today it collected my legs.
+-> ask_felix
 
 = ask_felix
 + {not on_board(FELIX) && seats_taken() < 3} [Give him a seat # seat:felix]
@@ -191,18 +169,8 @@ FELIX: Third step, Tari! I came down like every night and the lagoon collected m
 
 = seen_ebi
 DIR: Papa Ebi on an upturned crate, a cooler between his feet. Water runs from one corner of it. # look:tari:ebi # cam:close:ebi # sfx:drip
-PAPA EBI: Tari. Six croaker and one barracuda that fought me. The resort cook is waiting.
-* [Your cooler is leaking.]
-    TARI: Your cooler is leaking.
-    PAPA EBI: Ice. I buy it as stone. This heat returns it as water.
-    PAPA EBI: Rain is not the only way a thing gets wet, my child.
-* [The water is high, Papa.]
-    TARI: The water is high, Papa.
-    PAPA EBI: High and warm. The fish are standing far out, like guests outside a bad party.
-* [(Say nothing.) # silence]
-    DIR: Tari tests the mooring rope with one hand. # act:tari:test_rope # beat
-    PAPA EBI: Your father also greeted with rope. "Good evening" was extra.
-- -> ask_ebi
+PAPA EBI: Six croaker, and ice going home as water. Rain is not the only way a thing gets wet.
+-> ask_ebi
 
 = ask_ebi
 + {not on_board(EBI) && seats_taken() < 3} [Give him a seat # seat:ebi]
@@ -219,20 +187,15 @@ DAUDA: Look at this tin. Tonight I am a rich man.
 ~ bond_dauda()
 * [Third step, Dauda.]
     TARI: Third step, Dauda.
-    DAUDA: I have eyes. # beat
-    DAUDA: The last time it sat on that step, I still had hair.
-    TARI: Which year?
-    DAUDA: A year with hair. Go and ring your bell.
+    DAUDA: I have eyes. The last time it sat on that step, I still had hair. # beat
 * [Rich enough to buy me tea?]
     TARI: Rich enough to buy me tea?
     DAUDA: With this? I can buy you the smell.
-    TARI: Mama Risi says smelling is free.
-    DAUDA: Then it is already yours. Take it and go.
 * [(Say nothing.) # silence]
     DIR: Tari leans on the booth beside him. They watch the water sit on the step. # beat:long
     DAUDA: Mm. Don't say it. I have also seen it.
 -
-DAUDA: And tell me. The nurse is here, and the clinic lamp is on. So who is holding the clinic? # look:dauda:clinic
+DAUDA: The nurse is here, and the clinic lamp is on. So who is holding the clinic? # look:dauda:clinic
 -> hub
 
 // ---- Kunle: only if Ifeoma took the road out. The picture and his first
@@ -245,10 +208,10 @@ DAUDA: And tell me. The nurse is here, and the clinic lamp is on. So who is hold
 
 = seen_kunle
 DIR: At the top of the jetty steps, a man in a suit scrapes mud off his shoe with a stick. # look:tari:kunle # cam:close:kunle # sfx:mud_scrape # music:kunle
-KUNLE: Tari. Good. You are still running. I need the Far Shore tonight.
+KUNLE: Tari. Thank God. I need the Far Shore tonight.
 * [You said that last night.]
     TARI: You said that last night. Those same words.
-    KUNLE: Last night I was ironing this suit. # beat
+    KUNLE: Last night I was at the tailor's. # beat
     KUNLE: Don't play with me today, Tari. Please.
 * [The water. Third step.]
     TARI: The water is at the third step.
@@ -279,8 +242,7 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 }
 { on_board(ZAINAB):
     ZAINAB: Is there a seat where a person can mark books? # act:zainab:board
-    TARI: There is a seat.
-    LEDGER: Corper Zainab. One ticket. Thirty-one compositions. # fare:zainab # sfx:pencil
+    LEDGER: Corper Zainab. One ticket. Forty compositions. # fare:zainab # sfx:pencil
 - else:
     ZAINAB: It's fine. I will mark on the bench. Dauda has a lamp and no conversation.
 }
@@ -289,7 +251,6 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
     LEDGER: Felix, resort guard. One ticket. Wet to the knee. Boots dry. # fare:felix # sfx:pencil
 - else:
     FELIX: Tari! My shift!
-    DAUDA: Your trousers needed the rest. Sit down.
 }
 {
 - on_board(KUNLE):
@@ -304,8 +265,7 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 - else:
     DIR: Ese has not moved from the bench. She did not hear the bell. # look:tari:ese
 }
-DIR: Tari lifts the rope off the post. # act:tari:lift_rope
-SOUND: Boots on the planks. Squeaking. Fast. # sfx:boots_squeak # music:nengi
+SOUND: Tari lifts the rope off the post. Boots on the planks. Squeaking. Fast. # act:tari:lift_rope # sfx:boots_squeak # music:nengi
 NENGI: Wait! Wait wait wait! # act:nengi:run # cam:jetty_run
 DIR: A girl of nine, a food flask hugged to her chest. Stiff rubber boots, a size too big. # look:tari:nengi.boots # sfx:boots_squeak
 DAUDA: Ticket! Small madam! Ticket!
@@ -313,7 +273,6 @@ NENGI: I'll pay the pilot! Mummy says pay the person doing the work!
 * [Hold the boat.]
     DIR: Tari drops the rope back over the post. # act:tari:hold_rope
     NENGI: Thank you. Sunny said you don't wait. # act:nengi:jump_aboard
-    TARI: Sunny talks.
 * [We're full. Three seats.]
     TARI: We're full. Three seats.
     NENGI: I'm not a seat. I'm small.
@@ -322,12 +281,10 @@ NENGI: I'll pay the pilot! Mummy says pay the person doing the work!
     DIR: Tari stands with the rope in one hand. Not casting off. Not tying up. # beat
     NENGI: You're waiting. I can see you waiting. # act:nengi:jump_aboard
 -
-DIR: She lands on the engine box and sits there as if it has her name on it. # act:nengi:sit_engine_box # sfx:boots_squeak
-DIR: Dauda has come to the edge with his ticket roll. He looks at her boots. He stops. # look:dauda:nengi.boots # cam:dauda_to_boots # beat
+DIR: She lands on the engine box. Dauda comes to the edge, looks at her boots, and stops. # act:nengi:sit_engine_box # sfx:boots_squeak # look:dauda:nengi.boots # cam:dauda_to_boots # beat
 DAUDA: Those boots are too big for you.
 NENGI: They're next year's size. Mummy says feet are not loyal.
 DIR: Dauda does not laugh. He looks at Tari, then at the water. # look:dauda:tari # look:dauda:water # beat
-DAUDA: Engine box. She weighs like bread. Go.
 LEDGER: Child, rubber boots, too big. Engine box. Says she will pay the pilot. # fare:nengi # sfx:pencil
 { n04_carried:
     DIR: In the bow seat Ese sleeps on, chin on her chest. # cam:close:ese # sfx:engine_start
@@ -345,7 +302,6 @@ LEDGER: Child, rubber boots, too big. Engine box. Says she will pay the pilot. #
 === crossing ===
 DIR: Patience leaves the jetty. Dauda stands at the edge longer than he needs to. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm
 SUNNY: Eleven forty. One lamp on the water. And tonight, Kelewe, Patience waited for somebody. # radio # music:sunny
-SUNNY: Tari, I saw that. Don't spoil your name. # radio
 NENGI: He saw me! I'm on the radio! # act:nengi:point_radio
 { rough():
     NENGI: Driver! The stew is leaning! Hold the boat! # act:nengi:hug_flask
@@ -353,29 +309,10 @@ NENGI: He saw me! I'm on the radio! # act:nengi:point_radio
 { not n04_carried:
     NENGI: Why was Nurse Ese shouting at my boots?
     TARI: I didn't hear all of it.
-    NENGI: She gave me injection last year. Maybe she remembered that I kicked her.
 }
-NENGI: Are you the captain? # route:12
-TARI: Pilot.
-NENGI: What's the difference?
-* [Captains have caps.]
-    TARI: Captains have caps.
-    NENGI: Where's yours?
-    TARI: It went with the last captain. # beat
-    NENGI: I'll help you look. I find things. I found a crab in my boot once.
-* [A captain shouts more.]
-    TARI: A captain shouts more.
-    NENGI: I can shout for you. I'm loud. Ask anybody at school.
-    { on_board(ZAINAB):
-        ZAINAB: Ask me. # losable
-    }
-* [(Say nothing.) # silence]
-    DIR: Tari steers. # beat
-    NENGI: You don't know. It's fine. I'll ask Sunny. He knows everything.
--
-NENGI: What are you always writing in that book?
-TARI: Who is on the boat.
-NENGI: Am I on the boat?
+NENGI: Are you the captain? Where's your cap? # route:12
+TARI: Pilot. The cap went with the last captain. # beat
+NENGI: I'll help you look. I find things. Am I in your book?
 DIR: Tari turns the ledger so the child can read it. # act:tari:show_ledger # cam:ledger
 NENGI: "Child." That is not a name. Write Nengi. N, E, N, G, I.
 LEDGER: Nengi. Not "child". She spelled it for me. # sfx:pencil
@@ -390,18 +327,9 @@ ZAINAB: Nengi. Since you are here. "When I am big I will work Gate Nine like my 
 NENGI: Aunty! Don't read it!
 ZAINAB: "And I will open it when I like, not when they say." Who is "they"? # losable
 NENGI: It's a composition. You said compositions don't have to be true. # losable
-ZAINAB: I said they have to be spelled. # losable
 -> others
 
 = others
-{ on_board(FELIX):
-    FELIX: Small madam, that box is hot o. You will cook before your rice. # route:24 # losable
-    NENGI: It's warm, not hot. I checked with my hand first. I'm not a baby.
-}
-{ on_board(EBI):
-    NENGI: Papa, your box is crying. # look:nengi:cooler # sfx:drip # route:26
-    PAPA EBI: It is ice, small one. It misses the factory. # losable
-}
 { on_board(KUNLE):
     NENGI: Uncle, why is your fine suit dirty? # look:nengi:kunle # route:28
     KUNLE: I walked a road.
@@ -411,20 +339,10 @@ ZAINAB: I said they have to be spelled. # losable
 -> dinner
 
 = dinner
-DIR: She keeps both arms round the flask. Steam leaks at the lid. # look:tari:flask # cam:close:nengi # route:30 # clock:2346
-NENGI: It's Mummy's dinner. She is on the gate till morning. I cooked the rice.
+NENGI: It's Mummy's dinner. She is on the gate till morning. I cooked the rice. # act:nengi:hug_flask # look:tari:flask # cam:close:nengi # route:30 # clock:2346
 NENGI: I used to walk round by the low road. It is under water since Monday.
-* [You cooked it yourself?]
-    TARI: You cooked it yourself?
-    NENGI: Rice is easy. You just don't forget it. Stew is harder. Stew, you have to believe.
-* [Every night? Alone?]
-    TARI: Every night? Alone?
-    NENGI: Not alone. With the food.
-    NENGI: Mummy can't leave the board. If she leaves it, the river will know.
-* [(Say nothing.) # silence]
-    DIR: Tari eases the throttle so the box shakes less. # act:tari:ease_throttle # beat
-    NENGI: You slowed down for the stew. I felt it. Thank you.
--
+TARI: Every night? Alone?
+NENGI: With the food. Mummy can't leave the board. If she leaves it, the river will know.
 { smooth():
     -> nengi_opens
 - else:
@@ -453,8 +371,7 @@ DIR: She presses her cheek to the lid and shuts her mouth tight. # beat
 
 = whistle
 DIR: Upstream, far off, a row of small lamps across the dark. Gate Nine. # cam:upstream # route:42 # clock:2350
-NENGI: That's the gate. Watch. # act:nengi:lift_whistle
-SOUND: The tin whistle. Two notes, loud. The second one is nearly right. # sfx:tin_whistle
+SOUND: The tin whistle. Two notes, loud. The second one is nearly right. # act:nengi:lift_whistle # sfx:tin_whistle
 {
 - on_board(EBI):
     PAPA EBI: Ah! Nobody whistles on water at night. You want to call something?
@@ -465,19 +382,9 @@ SOUND: The tin whistle. Two notes, loud. The second one is nearly right. # sfx:t
 }
 NENGI: I'm not calling something. I'm calling Mummy.
 DIR: At the gate, one lamp goes dark. Then on. Dark. Then on. # cam:upstream # show:gate_lamp_blink # beat
-NENGI: She heard me.
-* [From here?]
-    TARI: From here?
-    NENGI: She blinks it at ten to twelve anyway. But today she heard me. I know.
-* [What do two blinks mean?]
-    TARI: What do two blinks mean?
-    NENGI: Two means come. One means go back. She has never done one.
-* [(Say nothing.) # silence]
-    DIR: Tari watches the lamp until it is steady again. # beat
-    NENGI: You can wave. She can't see you, but you can wave.
--
-DIR: The engine box is warm. Her questions come slower. # route:50 # cam:close:nengi
-NENGI: I'm not sleeping. I'm only resting my— # act:nengi:nod_off
+NENGI: She heard me. She blinks it at ten to twelve anyway.
+NENGI: Two means come. One means go back. She has never done one.
+NENGI: I'm not sleeping. I'm only resting my— # act:nengi:nod_off # route:50 # cam:close:nengi
 DIR: Tari takes the blanket from the seat locker and lays it over the child. One boot sticks out. # act:tari:blanket # sfx:locker # show:boot_out
 { n04_carried:
     -> ese_wakes
@@ -487,18 +394,16 @@ DIR: Tari takes the blanket from the seat locker and lays it over the child. One
 // ---- Ese aboard: what she saw tomorrow. None of the clue is losable. ----
 = ese_wakes
 DIR: In the bow seat Ese sits up as if somebody has called her name. Her cuffs drip. # act:ese:wake # sfx:drip # cam:close:ese # route:55
-ESE: Sorry. Did I sleep? I only closed my eyes at the jetty.
 {
 - town_wedding == WED_MARRIED:
-    ESE: Since that wedding yesterday I have not sat down once.
+    ESE: Did I sleep? Since that wedding yesterday I have not sat down once.
 - town_wedding == WED_POSTPONED:
-    ESE: Since they shifted that wedding yesterday I have not sat down once.
+    ESE: Did I sleep? Since they shifted that wedding yesterday I have not sat down once.
 - else:
-    ESE: Since that bride took the bus yesterday I have not sat down once.
+    ESE: Did I sleep? Since that bride took the bus yesterday I have not sat down once.
 }
 TARI: That was today.
-ESE: Today? # beat
-ESE: Then it is the longest today God ever made.
+ESE: Today? Then it is the longest today God ever made. # beat
 { not clue_wet_sleeves:
     ESE: Water and cloth since morning, to bring a fever down. These sleeves refuse to dry. # act:ese:look_at_sleeves
     ~ clue_wet_sleeves = true
@@ -537,9 +442,6 @@ DIR: She talks to the water ahead. Behind her, one boot sticks out of the blanke
 { on_board(FELIX):
     FELIX: And her sleeves. Wet like a washerwoman. Where did she see rain?
 }
-{ on_board(EBI):
-    PAPA EBI: She walked past my cooler like a person asleep.
-}
 * {not clue_wet_sleeves} [Her sleeves were wet.]
     TARI: Her sleeves were wet. To the elbow. And no rain for two weeks.
     ~ clue_wet_sleeves = true
@@ -572,9 +474,6 @@ SUNNY: Water report. Gate Nine says normal. I have said it. Don't quote me. # ra
     }
 }
 DIR: Ahead, the fog. The same wall in the same place. # cam:bow # route:68 # sfx:engine_muffle
-{ on_board(FELIX):
-    FELIX: Every night I enter this thing, I check my pockets after. # losable
-}
 SUNNY: The time is eleven fifty-eight, and if you are just joining u— # radio # clock:2358
 -> fog
 
@@ -586,7 +485,6 @@ NENGI: Who switched off Sunny?
 { n04_carried:
     DIR: At the child's voice the nurse's hands go still. She does not turn round. # act:ese:freeze # beat
 }
-NENGI: I've never been inside it. From the low road it is only a wall.
 * [Count. It ends by a hundred.]
     TARI: Count. It ends by a hundred.
     NENGI: Who told you?
@@ -600,9 +498,6 @@ NENGI: I've never been inside it. From the low road it is only a wall.
     NENGI: I'm not afraid. I'm counting. One. Two. Three. # act:nengi:count
 -
 DIR: The ledger, open on Tari's knee. Four fares tonight. The pencil. # do:open_ledger # cam:ledger
-{ on_board(EBI):
-    PAPA EBI: Like the father. Book open in the fog. # look:ebi:ledger
-}
 * {on_board(ESE)} [Nurse Ese # mark:ese]
     ~ n04_mark = ESE
     ~ n04_right = true
@@ -616,9 +511,7 @@ DIR: The ledger, open on Tari's knee. Four fares tonight. The pencil. # do:open_
 * {on_board(FELIX)} [Felix # mark:felix]
     ~ n04_mark = FELIX
     DIR: A small mark beside the guard. # sfx:pencil
-    FELIX: What is that? I paid o.
-    TARI: You paid.
-    FELIX: Then rub it. I don't like my name carrying a mark.
+    FELIX: What is that? I paid o. I don't like my name carrying a mark.
 * {on_board(EBI)} [Papa Ebi # mark:ebi]
     ~ n04_mark = EBI
     DIR: A small mark beside the old man. # sfx:pencil
@@ -631,8 +524,6 @@ DIR: The ledger, open on Tari's knee. Four fares tonight. The pencil. # do:open_
 * [Nengi # mark:nengi]
     ~ n04_mark = NENGI
     DIR: A small mark beside "Nengi". The counting stops. # sfx:pencil # look:nengi:ledger
-    NENGI: What did you put on my name?
-    TARI: A dot.
     NENGI: What is the dot for?
     TARI: I'm still finding out.
     NENGI: Okay. Where was I? I'll say forty. Forty.
@@ -640,8 +531,7 @@ DIR: The ledger, open on Tari's knee. Four fares tonight. The pencil. # do:open_
     DIR: Tari closes the book on the pencil. # sfx:book_close
     NENGI: Thirty-one. You didn't write anything. Thirty-two.
 -
-DIR: Nobody speaks. Only the child, counting under her breath. # cam:wide_fog # beat:long
-NENGI: Ninety-eight. Ninety-nine. One hun—
+NENGI: Ninety-eight. Ninety-nine. One hun— # cam:wide_fog # beat:long
 DIR: The fog ends like a curtain. The Far Shore lights are close. # do:leave_fog # route:88 # cam:bow
 NENGI: It listened!
 SUNNY: —so that is the time. Hold your people. Goodnight, Kelewe. # radio:on # radio
@@ -661,7 +551,6 @@ DIR: The Far Shore landing. Wet steps, the new lamp. To the left the gate road g
 }
 { on_board(ZAINAB):
     ZAINAB: Nengi. Spelling tomorrow. "Operator" has no K in it. # act:zainab:leave
-    NENGI: I know!
 }
 { n04_carried:
     -> ese_sees
@@ -669,30 +558,21 @@ DIR: The Far Shore landing. Wet steps, the new lamp. To the left the gate road g
 -> dawn
 
 = ese_sees
-DIR: Ese stands, turns to pick up her bag, and sees the engine box. # act:ese:stand # look:ese:nengi # cam:close:ese
-DIR: The child is swinging her legs. The boots knock on the wood. One, two. One, two. # sfx:boots_knock # look:ese:nengi.boots # beat:long
+DIR: Ese stands, and sees the engine box. The child swings her legs. The boots knock on the wood. # act:ese:stand # look:ese:nengi.boots # cam:close:ese # sfx:boots_knock # beat:long
 NENGI: Good evening, Nurse. You slept the whole way.
 DIR: Ese looks at the boots. At her own wet sleeves. At the boots. # act:ese:look_at_sleeves # beat
 ESE: Good evening.
 DIR: She goes up the steps fast, holding her cuffs. She does not look back. # act:ese:leave_fast # cam:landing
-NENGI: What did I do?
-* [Nothing. She's tired.]
-    TARI: Nothing. She's tired.
-    NENGI: She looked at my boots like they owe her money.
-* [I think she likes your boots.]
-    TARI: I think she likes your boots.
-    NENGI: Everybody likes them. They're loud.
-* [(Say nothing.) # silence]
-    DIR: Tari watches the nurse until the lamp loses her. # look:tari:ese # beat:long
-    NENGI: Grown-ups are strange at night. It's fine. I'm used to it.
-- -> dawn
+NENGI: What did I do? She looked at my boots like they owe her money.
+DIR: Tari watches the nurse until the lamp loses her. # look:tari:ese # beat
+-> dawn
 
 // ---------------------------------------------------------------------
 // One action, at the landing. All four are offered whatever was seated or
 // marked. Three of them keep her off the walkway and earn trust_gate.
 // ---------------------------------------------------------------------
 === dawn ===
-DIR: The landing empties. Nengi climbs down with the flask and faces the gate road. No lamps on it. # phase:dawn # save:dawn # clock:0045 # cam:gate_road
+DIR: The landing empties. Nengi climbs down with the flask and faces the gate road. No lamps on it. # phase:dawn # save:dawn # route:100 # clock:0045 # cam:gate_road
 NENGI: It's not far. The road finishes, then the gate, then Mummy.
 TARI: And how do you cross the gate?
 NENGI: On the iron. You hold the rail. One part has no rail, so you hold your breath.
@@ -714,9 +594,7 @@ NENGI: On the iron. You hold the rail. One part has no rail, so you hold your br
 ~ town_nengi = NENGI_FINE
 TARI: Give me the flask. I'm walking up with you.
 NENGI: It's my work.
-TARI: Tonight it's two people's work.
-DIR: Gate Nine. Nine iron shutters, one narrow walkway, the river leaning on all of it. # cam:gate_nine # sfx:river_press # clock:0110
-DIR: Tari crosses with the flask. In the middle the rail is gone and the iron is wet. # act:tari:cross_walkway # cam:walkway
+DIR: Gate Nine. Tari crosses the walkway with the flask. In the middle the rail is gone. # act:tari:cross_walkway # cam:walkway # sfx:river_press # clock:0110
 BOMA: Who is that? Where is my child? # act:boma:at_door # cam:gatehouse_door
 TARI: On the bank, guarding my torch. This is yours.
 DIR: Boma takes the flask. She looks at the gap in the rail, then at Tari's wet shoes. # look:boma:walkway # beat
@@ -729,10 +607,7 @@ DIR: On the bank Nengi holds the torch very straight and looks at neither of the
 ~ trust_gate = true
 ~ town_nengi = NENGI_FINE
 TARI: I'll walk you up. I want a word with your mother.
-NENGI: Did I do something?
-TARI: No. The rail did.
-DIR: Gate Nine. Nine iron shutters, one narrow walkway, the river leaning on all of it. # cam:gate_nine # sfx:river_press # clock:0110
-DIR: Tari keeps the child on the bank and beats the walkway bell. # act:tari:ring_gate_bell # sfx:gate_bell
+DIR: Gate Nine. Tari keeps the child on the bank and beats the walkway bell. # act:tari:ring_gate_bell # cam:gate_nine # sfx:river_press # sfx:gate_bell # clock:0110
 BOMA: Nengi? Who is that with you? # act:boma:cross_walkway # cam:walkway
 TARI: Tari, from the ferry. Your rail is gone in the middle. She says she holds her breath.
 BOMA: I reported that rail in March. And in June. # beat

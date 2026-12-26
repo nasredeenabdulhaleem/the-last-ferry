@@ -56,7 +56,7 @@ INCLUDE ledger.ink
 === recap ===
 DIR: Black. A radio set warming up. # phase:recap # save:recap # cam:black # radio:on
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. The time is eleven thirty-five. # radio
+    ANNOUNCER: This is Radio Kelewa. The time is eleven thirty-five. # radio
     ANNOUNCER: Last night the ferry Patients crossed as normal, with four passengers. # radio
     { n11_carried:
         ANNOUNCER: A relative of the operator rode in the third seat. A cousin, we understand. # radio
@@ -84,7 +84,6 @@ DIR: Black. A radio set warming up. # phase:recap # save:recap # cam:black # rad
     - else:
         SUNNY: Last night somebody with the pilot's own face was left standing on the jetty. # radio
     }
-    SUNNY: So people say. I only repeat. # radio
     { asked(Q_FATHER):
         SUNNY: Questions were asked on that boat. One was for a father. # radio
     }
@@ -187,8 +186,7 @@ TARI: No tickets all night. He should have been a pastor.
 -> hub
 
 = look_steps
-DIR: The jetty steps. Seven are under water. The eighth is wet. # look:tari:steps # cam:steps
-SOUND: Water, slapping the eighth step. # sfx:water_step
+DIR: The jetty steps. Seven are under water. The eighth is wet. # look:tari:steps # cam:steps # sfx:water_step
 TARI: Seven.
 -> hub
 
@@ -233,7 +231,6 @@ DIR: Tari turns the radio up. # act:tari:radio_knob # look:tari:radio
 - else:
     SUNNY: I have no record for tonight. I will just sit here with you, Kelewe. # radio
 }
-DIR: Tari turns it down again, but not off. # act:tari:radio_knob
 -> hub
 
 = look_book
@@ -252,9 +249,8 @@ DIR: Something stiff in the pocket inside the back cover. # show:note_in_pocket 
 { looked_again_note:
     -> understands
 }
-DIR: Tari rings the bell. Twice, the way it has always been rung. # sfx:bell_twice # cam:jetty_wide
-DIR: The sound goes up the bank and comes back. # beat:long
-SOUND: Somewhere up the bank, a dog. Then not even that. # sfx:dog_far # beat
+DIR: Tari rings the bell. Twice, the way it has always been rung. # sfx:bell_twice # cam:jetty_wide # beat
+SOUND: Somewhere up the bank, a dog. Then not even that. # sfx:dog_far # beat:long
 -> nobody
 
 // After the bell. Still no timer: the three choices wait for ever.
@@ -316,9 +312,8 @@ TARI: Said it when?
 = nengi
 ~ n12_stood = true
 SOUND: Boots on the planks. Running. A squeak at every step. # sfx:boots_squeak_run # cam:jetty_wide
-DIR: A child comes out of the dark. Stiff rubber boots, a size too big. # act:nengi:run # music:nengi
-NENGI: Tari! Tari!
-DIR: She runs straight into Tari's legs and holds on. # act:nengi:hold_tari # cam:close:nengi
+NENGI: Tari! Tari! # act:nengi:run # music:nengi
+DIR: A child out of the dark, in stiff rubber boots a size too big. She holds on to Tari's legs. # act:nengi:hold_tari # cam:close:nengi
 NENGI: The gate. It's singing. Mama says it's going. # beat
 { boma_at_gate():
     NENGI: She's on the wheel. She said run to the boat and don't look back.
@@ -392,7 +387,7 @@ DIR: A torch comes bouncing down the bank road. Dauda, running like a man who ne
     }
 - else:
     DAUDA: Tari! That bell! You want the whole town to hate you?
-    DIR: He sees the child. He sees the steps. He stops. # look:dauda:nengi # beat
+    DIR: He sees the child. He sees the steps. # look:dauda:nengi # beat
     DAUDA: ...Fine. What do you need?
 }
 { n11_dawn == N11_MEND:
@@ -412,9 +407,8 @@ DAUDA: So tonight I am the ticket in truth.
 - trust_sunny:
     SUNNY: Kelewe, that bell is Patience. Get up. Go to the jetty. Go now. # radio
 - else:
-    SUNNY: Somebody is ringing a bell at the jetty. # radio
-    SUNNY: Water report. Gate Nine says the river is normal. So we too say normal. # radio
-    DIR: Dauda looks at the radio as if it owes him money. # look:dauda:radio # beat
+    SUNNY: Somebody is ringing a bell at the jetty. Gate Nine says normal. So we too say normal. # radio
+    DIR: Dauda looks at the radio as if it owes him money. # look:dauda:radio
 }
 { risi_came():
     DIR: Mama Risi comes down the bank with her basket, four neighbours behind her. # act:risi:board
@@ -451,8 +445,7 @@ DAUDA: So tonight I am the ticket in truth.
     PAPA EBI: You are ringing like harmattan fire. For one old man and his fish?
     LEDGER: Papa Ebi. One cooler. Thinks I am early. # fare:ebi # sfx:pencil
 }
-DIR: A small boat bumps the jetty. Tonye, standing, an oar in one hand. # act:tonye:arrive # show:tonye_boat
-TONYE: Tari! My uncle's boat has fuel. Small, but it has. Where do I go?
+TONYE: Tari! My uncle's boat has fuel. Small, but it has. Where do I go? # act:tonye:arrive # show:tonye_boat
 TARI: Behind my lamp. Don't pass me.
 { trust() >= 3:
     DAUDA: Three seats, and half of Kelewe. God is not organised tonight.
@@ -478,7 +471,6 @@ LEDGER: Night twelve. Left at 11:41. Nobody aboard. # sfx:pencil
 DIR: Patience leaves the jetty, low in the water. Dauda's torch gets small behind her. # phase:crossing # save:crossing # do:cast_off # route:10 # cam:helm
 { town_boats:
     DIR: Nine lamps swing out after her in a line. # show:boats_follow # cam:shore_back
-    PAPA EBI: Slowly, Tari! These are old boats behind you! # losable
 - else:
     DIR: One small boat follows. Tonye, steering with his knee and bailing with a pot. # show:tonye_follows # cam:shore_back
 }
@@ -494,9 +486,7 @@ TARI: Nengi. Do something for me. Count everybody we carry tonight.
 }
 NENGI: One. That's me. # act:nengi:count_fingers
 DIR: Ahead, the fog. A wall across the water. It does not drift and it does not thin. # cam:bow # route:66 # sfx:engine_muffle
-NENGI: I have never been inside it.
-TARI: Count to a hundred. Slowly. When you finish, we are through.
-DIR: The fog closes over the lamp. # do:enter_fog # route:72 # cam:wide_fog
+TARI: Count to a hundred. Slowly. When you finish, we are through. # do:enter_fog # route:72 # cam:wide_fog
 NENGI: One. Two. Three. # act:nengi:count_lips
 {
 - town_radio == RADIO_STRANGER:
@@ -582,9 +572,9 @@ BLESSING: Good evening, Tari. Sorry for the trouble. # act:blessing:board
 { clue_only_light && not town_boats:
     BLESSING: One lamp on the water again. I knew it would be yours.
 }
-LEDGER: Blessing. Nurse Ese. One daughter, a day old. # fare:blessing # sfx:pencil
+LEDGER: Blessing. Nurse Ese. One son, a day old. # fare:blessing # sfx:pencil
 NENGI: Does the baby count?
-BLESSING: She counts double. Ask my back.
+BLESSING: He counts double. Ask my back.
 { town_nengi == NENGI_RECOVERED:
     ESE: This one. I pumped half the lagoon out of her. Now she is counting babies.
     NENGI: I said thank you already. # losable
@@ -620,21 +610,12 @@ BLESSING: She counts double. Ask my back.
     ESE: Tari! She has stitches! Find me one flat piece of water!
     BLESSING: I'm fine. Ese is the one shouting. # losable
 }
-BLESSING: She has no name yet. They say wait seven days. # act:blessing:rock_baby # music:blessing # route:40 # cam:helm
-* [Seven days is long, tonight.]
-    TARI: Seven days is long, tonight.
-    BLESSING: That's what I told her. She is thinking about it.
-* [Call her after the boat.]
-    TARI: Call her after the boat.
-    BLESSING: Patience? She came two weeks early.
-    ESE: Three. I counted. # losable
-* [(Say nothing.) # silence]
-    DIR: Tari keeps the bow into the current. # beat
-    BLESSING: It's fine. Drive. She can't hear a name over this engine anyway. # look:blessing:tari
--
+BLESSING: He has no name yet. They say wait seven days. # act:blessing:rock_baby # music:blessing # route:40 # cam:helm
+NENGI: Call him after the boat.
+BLESSING: Patience? He came two weeks early.
 DIR: The Far Shore again. Ese lifts Blessing out. Nengi hands the baby up last. # route:100 # cam:landing
 { ifeoma_outside():
-    IFEOMA: Front seat for the mother! Move, move, she is one day old!
+    IFEOMA: Front seat for the mother! Move, move, he is one day old!
 - else:
     ESE: Up the road. Slowly. I will carry the bag, you carry the child.
 }
@@ -644,8 +625,7 @@ DIR: The Far Shore again. Ese lifts Blessing out. Nengi hands the baby up last. 
 DIR: Upstream. The channel narrows. Gate Nine, a black wall across the river, one work light. # save:crossing.gate # route:0 # cam:gate_wide
 SOUND: Iron under strain. One long low note, and water talking through the cracks. # sfx:gate_groan
 NENGI: That's the singing. I told you.
-DIR: Felix, the resort guard, at the wheel-house door in a rain cape. A paper in a plastic sleeve. # act:felix:hold_order # show:gate_order
-FELIX: Evening, Tari. They moved me up here. The resort has nothing left to guard.
+FELIX: Evening, Tari. They moved me up here. The resort has nothing left to guard. # act:felix:hold_order # show:gate_order # cam:close:felix
 { boma_at_gate():
     {
     - boma_job == BOMA_KEYS:
@@ -692,7 +672,7 @@ BOMA: You brought my child up here. # look:boma:nengi
     DIR: Tari throws her the bow line. # act:tari:throw_line # beat
     BOMA: Hm. Preye's child. You people tie the boat first, then talk. # look:boma:tari
 -
-DIR: Tari opens the ledger on the rail, under Felix's torch. # do:open_ledger # cam:ledger
+DIR: Tari opens the ledger on the rail, under Felix's torch. # act:tari:open_ledger # cam:ledger
 { boma_evidence >= 2:
     DIR: Boma's photographs, crack by crack, each with a ruler in it. # show:proof_photos
 }
@@ -717,11 +697,11 @@ DIR: Tari opens the ledger on the rail, under Felix's torch. # do:open_ledger # 
     FELIX: Then I cannot. I am sorry. I am truly sorry.
 - else:
     { proof() < 3:
-        DIR: Felix reads what there is. He reads it twice. # act:felix:read # beat:long
+        DIR: Felix reads what there is. He reads it twice. # act:felix:read # beat
         FELIX: It is not enough, Tari. The order is signed three times.
         BOMA: He is not wrong. That is the worst of it.
     - else:
-        DIR: Felix reads all of it. Slowly. Then he takes a key from round his neck. # act:felix:read # beat:long
+        DIR: Felix reads all of it. Slowly. Then he takes a key from round his neck. # act:felix:read # beat
         FELIX: I can read. People forget.
         SOUND: A chain comes off the wheel and goes down through the gantry. # sfx:chain_off
         { trust() < 3:
@@ -729,8 +709,7 @@ DIR: Tari opens the ledger on the rail, under Felix's torch. # do:open_ledger # 
             BOMA: It needs twelve. Where is everybody?
             TARI: Asleep.
         - else:
-            DIR: Torches on the gate road. The people who got up when the bell rang. # show:torches_gate_road
-            DIR: Hands on the wheel, and more hands over those. # cam:close:wheel
+            DIR: Torches on the gate road: the people the bell woke. Hands on the wheel, and more hands over those. # show:torches_gate_road # cam:close:wheel
             SOUND: The wheel turns. The gate lifts a hand's width. The river starts to go through it. # sfx:gate_open
             BOMA: Slowly! Slowly, or we drown them ourselves!
         }
@@ -778,8 +757,8 @@ DIR: The Old Jetty. Water over the planks now. Dauda at the end, torch in his te
     }
 }
 { n11_dawn == N11_PREPARE:
-    DIR: Tari tips the last spare can into the tank. One more run: a man and three goats, off a roof. # act:tari:pour_fuel # sfx:fuel_pour # show:roof_goats
-    LEDGER: One man. Three goats. The goats did not pay. # fare:roof # sfx:pencil
+    DIR: Tari tips the last spare can into the tank. One more run, to a roof. # act:tari:pour_fuel # sfx:fuel_pour # show:roof_goats
+    LEDGER: One man. Three goats. The goats did not pay. # sfx:pencil
 - else:
     SOUND: The fuel needle is on its pin. The engine coughs, twice, and catches. # sfx:engine_cough # cam:fuel_gauge
     DAUDA: Listen to that. It still coughs like him. # losable
@@ -792,8 +771,7 @@ DIR: The Old Jetty. Water over the planks now. Dauda at the end, torch in his te
     TARI: I'll sleep next year.
 }
 DIR: Dauda hands down two old sisters, and a sewing machine between them. # act:dauda:hand_down # cam:seats
-LEDGER: Two sisters. One sewing machine, seated. # fare:sisters # sfx:pencil
-DAUDA: The machine is sitting. I am standing. This town.
+LEDGER: Two sisters. One sewing machine, seated. # sfx:pencil
 DAUDA: Take them. I will come with Tonye. Or the one after. # look:dauda:tari
 { n09_dawn == N09_TELL:
     TARI: You told me how this goes.
@@ -813,8 +791,8 @@ DAUDA: Take them. I will come with Tonye. Or the one after. # look:dauda:tari
     DAUDA: Mm. Quiet like him. # look:dauda:tari
 -
 DAUDA: Go. You'll be late. # act:dauda:push_off
-DIR: Patience pulls away. Dauda does not wave. He is already turning to the next one. # do:cast_off # route:20 # cam:shore_back
-TARI: You're asleep sitting up. Blanket, under the third seat. Lift the latch, don't pull.
+DIR: Patience pulls away. Dauda is already turning to the next one. # do:cast_off # route:20 # cam:shore_back
+TARI: Blanket, under the third seat. Lift the latch, don't pull.
 DIR: She pulls it. Then she lifts it, and goes under the blanket to the nose. # act:nengi:open_locker # sfx:locker
 { smooth():
     -> father_opens
@@ -847,8 +825,7 @@ NENGI: Ninety-nine. One hundred. # route:100 # cam:landing # do:dock
 TARI: Mind the step. It's slippery.
 DIR: She slips anyway. Tari catches her by the hood. # act:nengi:slip # act:tari:catch_hood # sfx:boots_squeak
 DIR: Tari folds the blanket in three and puts it back in the locker. She watches how. # act:tari:fold_blanket # look:nengi:tari.hands
-DIR: A small boat comes out of the fog. Tonye. Full to the gunwale. # show:tonye_arrives # cam:bow
-TONYE: He put two more in his own place! He said tell Tari: the next one!
+TONYE: He put two more in his own place! He said tell Tari: the next one! # show:tonye_arrives # cam:bow
 NENGI: You're going back. # look:nengi:tari
 TARI: Dauda is still on the jetty.
 NENGI: Then I'm coming. Mama said stay with Tari. # act:nengi:hold_rail
@@ -1114,7 +1091,7 @@ SOUND: Far upstream, Gate Nine lets go. A sound like a long wall lying down. # s
 -> lastbeat
 
 = alone
-DIR: Morning. Tari on the mooring post at the Far Shore, facing the fog. # phase:dawn # save:dawn # cam:landing # clock:0600
+DIR: Morning. Tari on the mooring post at the Far Shore, facing the fog. # phase:dawn # save:dawn # route:100 # cam:landing # clock:0600
 DIR: Behind the fog there is nothing to see. Tari looks anyway. # cam:wide_fog # beat:long
 -> lastbeat
 

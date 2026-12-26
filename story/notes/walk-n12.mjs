@@ -278,7 +278,7 @@ const V = (m) => viol.set(m, (viol.get(m) || 0) + 1);
 const sens12 = [], rand12 = [], sensEp = [], randEp = [];
 let epiRuns = 0, resumes = 0, fuzzed = 0;
 const gateOpen = { both: 0, noNote: 0, noPromise: 0, neither: 0 };
-const MAY_WRITE = new Set(['n12_stood', 'made_promise', 'left_alone', 'ending', 'looked_again_note', 'clue_note_date', 'item_banknote',
+const MAY_WRITE = new Set(['epilogue_past', 'n12_stood', 'made_promise', 'left_alone', 'ending', 'looked_again_note', 'clue_note_date', 'item_banknote',
   'night', 'ride', 'ride_overall', 'town_water', 'town_crowd', 'town_resort', 'town_nengi']);
 
 for (let w = 0; w < WALKS; w++) {
@@ -333,7 +333,7 @@ for (let w = 0; w < WALKS; w++) {
     if (!e) continue;
     epiRuns++; (sensible ? sensEp : randEp).push(e.st);
     if (e.last !== 'TITLE: The Last Ferry') V(`epilogue ended on "${e.last}"`);
-    for (const k of vars) if (!['night', 'ride', 'ride_overall', 'town_water', 'town_crowd', 'town_resort', 'town_nengi'].includes(k) && e.out[k] !== o[k]) V(`the epilogue changed ${k}`);
+    for (const k of vars) if (!['night', 'ride', 'ride_overall', 'town_water', 'town_crowd', 'town_resort', 'town_nengi', 'epilogue_past'].includes(k) && e.out[k] !== o[k]) V(`the epilogue changed ${k}`);
     if (w % 10 === 0 && e.st.saves.length) { const s = pick(e.st.saves); walk(epi, s.vars, { w, vars, resume: s.path }); resumes++; }
   }
 }

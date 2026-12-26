@@ -70,7 +70,7 @@ INCLUDE ledger.ink
 // ---------------------------------------------------------------------
 === recap ===
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. Here is the summary for yesterday. # phase:recap # save:recap # cam:black # radio:on # radio
+    ANNOUNCER: This is Radio Kelewa. Here is the summary for yesterday. # phase:recap # save:recap # cam:black # radio:on # radio
     ANNOUNCER: The ferry carried its normal three passengers. No other persons were at the jetty. # radio
     { n10_carried:
         ANNOUNCER: No infant travelled. Infants are not permitted on the night service. # radio
@@ -85,8 +85,7 @@ INCLUDE ledger.ink
     - else:
         ANNOUNCER: The clinic has four beds and four patients. This figure is final. # radio
     }
-    ANNOUNCER: Power was restored at four this afternoon. Residents in darkness should check their bulbs. # radio
-    ANNOUNCER: The time is eleven twenty-nine. Correction. Eleven thirty. # radio # beat
+    ANNOUNCER: Power was restored at four this afternoon. Residents in darkness should check their bulbs. # radio # beat
 - else:
     { town_radio == RADIO_PIRATE:
         SUNNY: Still me. Still under the bucket. Come closer to your radio. # phase:recap # save:recap # cam:black # radio:on # radio:static # radio
@@ -117,11 +116,10 @@ INCLUDE ledger.ink
         SUNNY: Mr Wariso went. One seat, full fare. He asked for it in writing. # radio
     }
     { n10_carried:
-        SUNNY: And they say Blessing crossed with a baby in her arms. # radio
+        SUNNY: They say Blessing crossed with a baby in her arms. Blessing delivered today at four. Today. # radio
     - else:
-        SUNNY: And they say Blessing sat on the jetty all night with a baby in her arms. # radio
+        SUNNY: They say Blessing sat on the jetty all night with a baby. Blessing delivered today at four. # radio
     }
-    SUNNY: Blessing delivered today at four. Today. Kelewe, learn to count your days. # radio
     {
     - n10_dawn == N10_BOATS:
         SUNNY: This morning, nine boats at the Old Jetty. Papa Ebi says a friend robbed him. # radio
@@ -185,8 +183,6 @@ DAUDA: I sold no ticket to that one. I turned my back to lock the tin. # look:da
 
 = seen_tari2
 DIR: Soaked to the skin. Both palms raw. An old captain's cap pulled low, the brim gone soft. # look:tari:tari2 # cam:close:tari2 # music:tari
-TARI: We have not boarded.
-OTHER TARI: I know. I am early. For once.
 TARI: That seat is—
 OTHER TARI: Damp on the left. And the locker under it sticks. I know.
 DIR: The passenger lifts the brim. Tari knows the face: the one in the wheelhouse glass, after a worse night. # act:tari2:lift_brim # cam:two_faces # beat:long
@@ -201,7 +197,7 @@ DIR: The passenger lifts the brim. Tari knows the face: the one in the wheelhous
 * [How did you get aboard?]
     TARI: How did you get aboard?
     OTHER TARI: Same as you. Left foot first. Mind the cleat.
-    DIR: Tari has stepped over that cleat every night for twelve years. # look:tari:cleat # beat
+    DIR: Tari steps over that cleat every night, without looking. # look:tari:cleat # beat
 * [(Say nothing.) # silence]
     DIR: Tari says nothing. Neither does the other one. They are both good at it. # beat:long
     OTHER TARI: Go and choose your two. I am not going anywhere. # look:tari2:tari
@@ -273,8 +269,7 @@ DIR: Nengi sits on the jetty rail, heels knocking. Stiff rubber boots, a tin whi
 - else:
     NENGI: Mummy says no boat for me tonight. I'm only looking. Looking is allowed.
 }
-NENGI: Who is that in the third seat? They sit like you. They even scratch like you.
-NENGI: I said good evening. No answer. You always answer.
+NENGI: Who is that in the third seat? They sit like you. I said good evening. No answer.
 { on_board(TARI2):
     DIR: In the boat, the passenger turns away from her and looks hard at the water. # act:tari2:turn_away # beat:long
 - else:
@@ -329,9 +324,8 @@ NENGI: I said good evening. No answer. You always answer.
     { town_boats:
         PAPA EBI: You took my boat. Now I am a passenger in my own lagoon.
     - else:
-        PAPA EBI: Two fish, all day. Two. I am carrying them across with respect.
+        PAPA EBI: Two fish, all day. They have gone deep. Fish do that. I am only saying.
     }
-    PAPA EBI: They have gone deep. Fish do that. I am only saying.
 }
 + {not on_board(EBI) && seats_taken() < 3} [Seat Papa Ebi # seat:ebi]
     ~ take_seat(n11_seat1, n11_seat2, n11_seat3, EBI)
@@ -349,8 +343,7 @@ NENGI: I said good evening. No answer. You always answer.
     { item_wristband:
         DIR: A paper band on his wrist, cut down to fit. The same band is in Tari's ledger. # cam:close:wristband # beat
     }
-    BLESSING: Tari. His father has not seen him. He is across, on the pump.
-    BLESSING: The whole road was dark. I followed your lamp down.
+    BLESSING: Tari. His father is across, on the pump. He has not seen him. I followed your lamp down.
 }
 + {not on_board(BLESSING) && seats_taken() < 3} [Seat her and the child # seat:blessing]
     ~ take_seat(n11_seat1, n11_seat2, n11_seat3, BLESSING)
@@ -387,8 +380,7 @@ DIR: Tari rings the bell. Twice. It sounds loud with the town dark. # phase:boar
 }
 DIR: On the mooring post, the passenger watches the boat load. Nobody else looks that way. # look:tari2:tari # cam:close:tari2
 TARI: I will be back before light.
-OTHER TARI: I know. Go. You'll be late. # beat
-DIR: The engine starts. # sfx:engine_start
+OTHER TARI: I know. Go. You'll be late. # beat # sfx:engine_start
 -> crossing
 
 = third_fare
@@ -415,20 +407,17 @@ DIR: The engine starts. The passenger's hand goes flat to the wood, to feel it r
 === crossing ===
 DIR: Patience leaves the jetty. Behind, one kerosene lamp. No other light on the shore. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. The time is eleven forty. Power supply is normal. # radio
-    ANNOUNCER: Gate Nine reports normal levels. Gate Nine has reported normal levels since records began. # radio
+    ANNOUNCER: This is Radio Kelewa. Power supply is normal. Gate Nine has reported normal levels since records began. # radio
 - else:
-    SUNNY: Midnight Sunny. Eleven forty. No power since four. If you hear me, greet your battery. # radio # music:sunny
     { town_boats:
-        SUNNY: One lamp is leaving the jetty. Nine more sit behind it, like chicks. # radio
+        SUNNY: No power since four. One lamp is leaving the jetty. Nine more sit behind it, like chicks. # radio # music:sunny
     - else:
-        SUNNY: One lamp is leaving the jetty. Tonight it is the only light on the water. # radio
+        SUNNY: No power since four. One lamp is leaving the jetty, the only light on the water. # radio # music:sunny
     }
 }
 { n11_carried:
     OTHER TARI: Log. Left side. Now. # act:tari2:point
-    DIR: Tari turns the wheel before thinking. A log slides past where the bow would have been. # sfx:log_scrape # cam:log
-    DIR: Nobody else had seen it. The passenger had not looked up. # look:tari:tari2 # beat
+    DIR: Tari turns the wheel before thinking. A log slides past. The passenger had not looked up. # sfx:log_scrape # cam:log # look:tari:tari2 # beat
 - else:
     SOUND: A log knocks along the hull, bow to stern. Nobody saw it coming. # sfx:log_knock
     DIR: Tari looks back. Under the jetty lamp, the figure on the post has not moved. # look:tari:astern # cam:jetty_far # beat
@@ -465,8 +454,7 @@ DIR: Nurse Ese does not sleep. # cam:close:ese # route:14 # music:ese
     ESE: Good. Don't ask me how I am. I might answer. # look:ese:tari
 -
 { smooth():
-    ESE: I delivered that boy by torch. He did not cry. # act:ese:soften
-    ESE: He looked at me as if I owed him money.
+    ESE: I delivered that boy by torch. He did not cry. He looked at me as if I owed him money. # act:ese:soften
 - else:
     DIR: Ese folds the carton flat and sits on it to keep it dry. # act:ese:sit_on_carton
 }
@@ -499,8 +487,7 @@ FELIX: Night guard hears things. The wall of that lobby is ticking. Like a clock
     FELIX: You hear it too. Good. My wife says it is in my head. # look:felix:tari
 -
 { smooth():
-    FELIX: I cannot swim, you know. I told them at the interview. # losable
-    FELIX: They said, "Felix, the resort is on land." # losable
+    FELIX: I cannot swim. At the interview they said, "Felix, the resort is on land." # losable
 - else:
     DIR: Felix switches the torch on, looks at the water, and switches it off again. # act:felix:torch
 }
@@ -551,7 +538,6 @@ FELIX: Night guard hears things. The wall of that lobby is ticking. Like a clock
 DIR: The child is awake. He does not cry. He looks at the lamp, and goes on looking. # cam:close:baby # route:42 # act:baby:watch_lamp # music:blessing
 { n11_carried:
     DIR: Then at the cap in the third seat. One small hand comes out. The passenger gives it a finger. # act:baby:hold_finger # look:tari2:baby
-    BLESSING: He does not go to strangers. He was born today. Everybody is a stranger.
     OTHER TARI: He has a strong grip.
     BLESSING: You sound like Tari. Has anybody told you?
     OTHER TARI: People say. # beat
@@ -567,8 +553,7 @@ DIR: The child is awake. He does not cry. He looks at the lamp, and goes on look
     BLESSING: You are quiet tonight, Tari. It is fine. He is also quiet. # look:blessing:tari
 -
 { smooth():
-    BLESSING: If his father agrees, I am calling him Patience. # act:blessing:rock
-    BLESSING: His father will not agree. So I have not asked him.
+    BLESSING: If his father agrees, I am calling him Patience. He will not agree. So I have not asked. # act:blessing:rock
 - else:
     DIR: She turns her back to the spray and makes a roof of herself. # act:blessing:shelter_child
 }
@@ -637,9 +622,7 @@ DIR: The others go still, the way people do in here. The engine sounds far off. 
     DIR: Tari counts, without meaning to. Somewhere near ninety, the fog begins to thin. # beat:long
     -> out_of_fog
 }
-OTHER TARI: Now. Ask. # act:tari2:lift_brim # cam:two_faces
-TARI: Ask what?
-OTHER TARI: You have a list in your head. It is my list. Three of them fit before the far side.
+OTHER TARI: Now. Ask. You have a list in your head. It is my list. Three fit before the far side. # act:tari2:lift_brim # cam:two_faces
 -> questions ->
 OTHER TARI: That is three. # act:tari2:lower_brim
 TARI: I have more.
@@ -741,7 +724,6 @@ TARI: Did Wariso say it?
 ~ note_q(Q_DAUDA)
 TARI: Where was Dauda?
 OTHER TARI: On the Old Jetty. Holding my rope. # beat
-TARI: He did not cross?
 { trust_dauda:
     OTHER TARI: He said somebody has to hold the rope. I did not argue. I always argue.
 - else:
@@ -763,7 +745,6 @@ OTHER TARI: She asked me for something. I said yes. I would say it again. # beat
 ~ note_q(Q_END)
 TARI: How does it end?
 OTHER TARI: If I tell you, you'll stop looking. # beat:long
-TARI: Looking for what?
 OTHER TARI: Ask me something I can carry.
 -> questions
 
@@ -863,7 +844,6 @@ TARI: Write it down.
 DIR: Dauda writes, with the biro in his fist. He underlines one word twice. # act:dauda:write_debt
 LEDGER: Owed to the booth: one drum of diesel. Tari. # sfx:pencil
 DIR: He shuts the booth. Neither of them has crossed the ten steps between. # sfx:shutter # beat
-OTHER TARI: I did that. But not the spare can. Good. # look:tari2:fuel_can
 -> after_action
 
 = do_rest

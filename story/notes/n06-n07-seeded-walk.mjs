@@ -212,7 +212,7 @@ const DEFAULT_ONLY = [
   'KUNLE: She is fine. I think. I will ask her.',
   'SUNNY: No dedications tonight. Sunny has something else on his mind.',
   'KUNLE: A hired suit is a serious thing. It knows it is going back.',
-  'SUNNY: Four steps under at the jetty, and the gate says normal. Normal for who?',
+  'SUNNY: My question. Four steps under at the jetty, and the gate says normal. Normal for who?',
 ];
 const never = [...new Set(written)].filter((l) => !shown.has(l));
 for (const l of never) { if (DEFAULT_ONLY.includes(l)) console.log(`  (default-only line, not reachable from a real save: ${l})`); else problem(`written line never shown: ${l}`); }

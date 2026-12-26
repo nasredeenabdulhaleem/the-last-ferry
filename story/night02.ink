@@ -53,14 +53,13 @@ SUNNY: Patience carried three. Mama Risi, Dauda, and one small somebody in a hoo
     SUNNY: One banknote, too clean for Kelewe, is sleeping in that ledger. Not in the tin. # radio
 }
 SUNNY: The small somebody stayed on the Far Shore. Nobody has come asking for her. Nobody. # radio # beat
-SUNNY: Tonight. Eleven thirty-five, dry sky, not one cloud. Patience is the last boat. # radio
+SUNNY: Tonight: dry sky, not one cloud. Patience is the last boat. # radio
 TITLE: Smoke # card:night
 -> jetty
 
 // ---------------------------------------------------------------------
 === jetty ===
 DIR: The Old Jetty. A dry night, no wind. Up the bank, Mama Risi's shop lamp burns as always. # phase:jetty # save:jetty # cam:jetty_wide # clock:2335 # route:0
-DIR: Four people are waiting. Dauda is in his booth with the ticket roll. # cam:over_tari
 -> hub
 
 = hub
@@ -125,17 +124,8 @@ MAMA RISI: Tari. You are still running? After everything?
 
 = seen_ebi
 DIR: Papa Ebi on an upturned crate, a cooler tied shut with rope between his feet. # look:tari:ebi # cam:close:ebi
-PAPA EBI: Pilot. Catfish, smoked this afternoon. The resort cook is waiting for it.
-* [At midnight?]
-    TARI: The cook buys fish at midnight?
-    PAPA EBI: Cook buys when Ebi comes. Ebi comes when the fish is ready.
-* [It smells like a bush fire.]
-    TARI: That cooler smells like a bush fire.
-    PAPA EBI: Mangrove wood. Sweet smoke. You young people cannot tell smoke from smoke.
-* [(Say nothing.) # silence]
-    DIR: Tari nods at the cooler and says nothing. # beat
-    PAPA EBI: Good. You don't talk. Fish also doesn't talk. We will travel well.
-- -> ask_ebi
+PAPA EBI: Pilot. Catfish, smoked this afternoon. Mangrove wood. Sweet smoke.
+-> ask_ebi
 
 = ask_ebi
 + {not on_board(EBI) && seats_taken() < 3} [Give him a seat # seat:ebi]
@@ -157,17 +147,9 @@ PAPA EBI: Pilot. Catfish, smoked this afternoon. The resort cook is waiting for 
 = seen_zainab
 DIR: Corper Zainab in khaki, a pile of exercise books on her knees. Beside her an umbrella drips on the planks. # look:tari:zainab # cam:close:zainab # sfx:drip
 ZAINAB: Good evening. Please, this is the last boat? I cannot miss it again.
-* [That umbrella is wet.]
-    TARI: That umbrella is wet. It has not rained in a week.
-    ZAINAB: Primary Four spilled palm oil on it. I washed it at the school tap.
-* [Again?]
-    TARI: Again?
-    ZAINAB: Last week I marked scripts till twelve. I slept on two desks.
-    ZAINAB: Two hundred and eleven days of service left. I am counting.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the pile of books. # look:tari:zainab.books # beat
-    ZAINAB: Forty compositions. "My Town." Thirty-eight of them are about this ferry.
-- -> ask_zainab
+TARI: That umbrella is wet. It has not rained in over a week.
+ZAINAB: Primary Four spilled palm oil on it. I washed it at the school tap.
+-> ask_zainab
 
 = ask_zainab
 + {not on_board(ZAINAB) && seats_taken() < 3} [Give her a seat # seat:zainab]
@@ -188,17 +170,8 @@ ZAINAB: Good evening. Please, this is the last boat? I cannot miss it again.
 
 = seen_felix
 DIR: Felix in his guard uniform, cap dead straight. He holds a fire extinguisher like a baby. # look:tari:felix # cam:close:felix
-FELIX: Evening, Pilot. This one is resort property. It travels on my lap.
-* [Where is the fire?]
-    TARI: Where is the fire?
-    FELIX: No fire. Inspection. Every wall must carry one before opening night.
-* [You filled it on this side?]
-    TARI: You came all this way to fill it?
-    FELIX: Old Jetty side is cheaper. Please, Oga Wariso must not hear that.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the extinguisher. Felix turns its gauge to the lamp. # act:felix:show_gauge # beat
-    FELIX: Full. I checked the needle. Twice.
-- -> ask_felix
+FELIX: Evening, Pilot. Resort property. Every wall must carry one before opening night.
+-> ask_felix
 
 = ask_felix
 + {not on_board(FELIX) && seats_taken() < 3} [Give him a seat # seat:felix]
@@ -213,24 +186,15 @@ FELIX: Evening, Pilot. This one is resort property. It travels on my lap.
 // ---- Dauda (not crossing tonight) ------------------------------------
 = look_dauda
 DIR: Dauda in the booth, the ticket roll hooked on his thumb. # look:tari:dauda # cam:close:dauda
-DAUDA: Three tickets. Ebi, the corper, the guard. Tonight I am a rich man.
-* [Three? Four are waiting.]
-    TARI: Three? Mama Risi is holding a ticket.
-    DAUDA: Not from this window. Maybe she fried one.
-    DIR: He looks along the jetty at her, and the joke leaves his face. # look:dauda:risi # beat
-    DAUDA: Why is she crying?
-* [You're not crossing tonight?]
-    TARI: You're not crossing tonight?
-    DAUDA: The resort paid half. I am half satisfied. I will sleep here, fully.
-* [(Say nothing.) # silence]
-    DIR: Tari leans on the booth. Dauda tears off one ticket and hands it over. # act:dauda:give_ticket # beat
-    DAUDA: Souvenir. Now stop thinking about that child. She is fine.
-- -> hub
+DAUDA: Three tickets. Ebi, the corper, the guard. The resort paid half. I sleep here tonight.
+TARI: Three? Mama Risi is holding a ticket.
+DAUDA: Not from this window. # look:dauda:risi # beat
+DAUDA: Why is she crying?
+-> hub
 
 // ---- The shop (tonight's Mama Risi is inside it) ----------------------
 = look_shop
-DIR: Up the bank, the shop. Shutter half down, lamp on, the same as every night. # look:tari:shop # cam:shop_long
-SOUND: Oil hissing in a pan. Somebody inside is singing along with a radio. # sfx:frying_far
+SOUND: Up the bank, the shop, lit as every night. Oil hissing. Somebody inside is singing. # look:tari:shop # cam:shop_long # sfx:frying_far
 { not clue_shop_lit:
     ~ clue_shop_lit = true
     LEDGER: Risi's shop is lit. Somebody is frying inside. # clue:shop_lit # sfx:pencil
@@ -247,12 +211,10 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 }
 { on_board(ZAINAB):
     ZAINAB: Please, where do I sit? I don't want to disturb the balance. # act:zainab:board
-    TARI: It's a ferry, not a canoe. Sit.
     LEDGER: Corper Zainab. One ticket. Forty exercise books. One wet umbrella. # fare:zainab # sfx:pencil
 }
 { on_board(FELIX):
     FELIX: Permission to board with equipment. # act:felix:board
-    TARI: Granted. If it goes off, you are swimming.
     LEDGER: Felix. One ticket. One fire extinguisher, resort property. # fare:felix # sfx:pencil
 }
 { on_board(RISI):
@@ -262,22 +224,20 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 
 = risi_boards
 { not on_board(EBI):
-    PAPA EBI: Go, go. The fish and I will sleep here. Smoked fish is patient. # act:ebi:wave
+    PAPA EBI: Go, go. Smoked fish is patient. # act:ebi:wave
 }
 { not on_board(ZAINAB):
-    ZAINAB: It's fine. I washed this umbrella for nothing. Two desks again. # act:zainab:wave
+    ZAINAB: It's fine. Two desks again. # act:zainab:wave
 }
 { not on_board(FELIX):
-    FELIX: No problem, Pilot. Tonight I will guard the jetty instead. # act:felix:salute
+    FELIX: No problem, Pilot. Tonight I guard the jetty. # act:felix:salute
 }
 DIR: Mama Risi comes down last and sits facing the bow, her back to the town. # act:risi:board # music:risi
 DIR: Tari tears her ticket. Dauda's paper, Dauda's stamp. The date is rubbed black with soot. # act:tari:tear_ticket # sfx:ticket_tear
 LEDGER: M. Risi. One ticket, sooty. No basket. # fare:risi # sfx:pencil
 { on_board(EBI):
-    PAPA EBI: Who is burning? That one is not my fish. # act:ebi:sniff
-    PAPA EBI: My fish is wood smoke. That is house smoke.
+    PAPA EBI: Who is burning? My fish is wood smoke. That is house smoke. # act:ebi:sniff
 - else:
-    FELIX: Please, is something burning? I am equipped. # act:felix:raise_extinguisher
     ZAINAB: It's not the boat. It's... sorry, Ma. # look:zainab:risi
 }
 { not clue_smoke_smell:
@@ -285,25 +245,13 @@ LEDGER: M. Risi. One ticket, sooty. No basket. # fare:risi # sfx:pencil
     LEDGER: Mama Risi smells of smoke. House smoke, not kitchen. # clue:smoke_smell # sfx:pencil
 }
 MAMA RISI: Smell me well. It is all I carried out.
-* [Sorry, Mama.]
-    TARI: Sorry, Mama.
-    MAMA RISI: Sorry for what? Did you light it? # beat
-* [Carried out of where?]
-    TARI: Carried out of where?
-    MAMA RISI: Of where. # look:risi:tari
-    MAMA RISI: Tari, I cannot explain my own life to you tonight.
-* [(Say nothing.) # silence]
-    DIR: Tari gives her a hand down to the seat instead. # act:tari:offer_hand # beat
-    MAMA RISI: Good. Talking will not build it back.
--
 { n01_fish:
     MAMA RISI: Two nights ago I gave you fish. The burnt one. Now look at the two of us.
 - else:
     MAMA RISI: Two nights ago I refused you fish. See how God has answered me.
 }
 TARI: That was last night, Mama.
-MAMA RISI: Last night I was carrying buckets. Don't teach me my nights. # beat
-DIR: The engine starts. # sfx:engine_start
+MAMA RISI: Last night I was carrying buckets. Don't teach me my nights. # beat # sfx:engine_start
 -> crossing
 
 = risi_stays
@@ -334,7 +282,6 @@ DIR: The engine starts. # sfx:engine_start
 === crossing ===
 DIR: Patience leaves the jetty. Flat water. Astern, the town lights and one shop lamp. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm
 SUNNY: Midnight Sunny on Radio Kelewe, keeping you company till the water sleeps. # radio # music:sunny
-SUNNY: Eleven forty. One lamp on the lagoon. Drive well, Tari. # radio
 { rough():
     { on_board(EBI):
         PAPA EBI: Easy, Pilot. This fish has died once already. # act:ebi:hold_cooler
@@ -405,12 +352,7 @@ SUNNY: Ifeoma has still not replied. Kunle, my brother, buy more credit. # radio
     - else:
         PAPA EBI: Day after tomorrow, Mama. I am supplying the fish.
     }
-    MAMA RISI: Is it? # beat
-    MAMA RISI: Since the fire my days are not standing in line.
-- else:
-    { on_board(ZAINAB):
-        ZAINAB: The whole school is invited. I have nothing to wear but khaki. # losable
-    }
+    MAMA RISI: Is it? Since the fire my days are not standing in line. # beat
 }
 { on_board(EBI):
     -> ebi_talk ->
@@ -424,54 +366,16 @@ SUNNY: Ifeoma has still not replied. Kunle, my brother, buy more credit. # radio
 -> risi_turn
 
 = ebi_talk
-DIR: Papa Ebi keeps one foot on the cooler, as if it might leave without him. # act:ebi:foot_on_cooler # route:34 # cam:close:ebi
-PAPA EBI: Forty years I have crossed this water. With your father, mostly.
-PAPA EBI: He charged me for the fish also. One fare for Ebi, one for the catch. # losable
-* [Fish is cargo.]
-    TARI: Fish is cargo. He was right.
-    PAPA EBI: You see? The blood does not lie. # losable
-    { risi_talks():
-        MAMA RISI: Charge him, Tari. That cooler is sitting better than me.
-    }
-* [Did he ever turn back?]
-    TARI: Did he ever turn back? For somebody?
-    PAPA EBI: Preye? Once. For a woman's slipper. Then he charged her double.
-* [(Say nothing.) # silence]
-    DIR: Tari watches the water ahead. # beat
-    PAPA EBI: Mm. He drove like that too. As if the water was reading to him.
-- ->->
+PAPA EBI: Forty years I have crossed this water. With your father, mostly. # act:ebi:foot_on_cooler # route:34 # cam:close:ebi
+PAPA EBI: He drove like you. As if the water was reading to him.
+->->
 
 = zainab_talk
-DIR: Zainab tilts an exercise book to the lamp, red pen ready. # act:zainab:mark_book # route:42 # cam:close:zainab
-ZAINAB: "My town is Kelewe. It has one ferry and the ferry has one Tari." Seven over ten.
-* [Only seven?]
-    TARI: Only seven?
-    ZAINAB: He spelled ferry with one R. I cannot reward that.
-* [What do they write about the fog?]
-    TARI: What do they write about the fog?
-    ZAINAB: One says God's curtain. One says it is where the boat goes to think.
-* [(Say nothing.) # silence]
-    DIR: She waits for an opinion, gets none, and marks it herself. # sfx:pen_tick # beat
-    ZAINAB: Seven. You are right. It must not enter the child's head.
--
-{ smooth():
-    ZAINAB: Where I come from there is no water. Only road. Here even my dreams are wet. # losable
-}
+ZAINAB: "My town is Kelewe. It has one ferry and the ferry has one Tari." Seven over ten. # act:zainab:mark_book # route:42 # cam:close:zainab # sfx:pen_tick
 ->->
 
 = felix_talk
-DIR: Felix polishes the extinguisher's gauge with his cuff. # act:felix:polish_gauge # route:50 # cam:close:felix
-FELIX: Opening night, even governors will come. Oga Wariso says everything must be dry and shining.
-* [Dry?]
-    TARI: Dry?
-    FELIX: The beach. The car park. He hates wet sand. Don't ask me why.
-* [Is the guard invited?]
-    TARI: And the night guard? Is he invited?
-    FELIX: I am invited to stand at the gate. In a new cap.
-* [(Say nothing.) # silence]
-    DIR: Tari says nothing. Felix sits up straighter, as if that was a question. # beat
-    FELIX: You don't believe me. Come and see the chandeliers. From outside.
--
+FELIX: Opening night, even governors will come. Oga Wariso says everything must be dry and shining. # act:felix:polish_gauge # route:50 # cam:close:felix
 { smooth():
     FELIX: Between us. Every morning we pump water out of that car park before he comes. # act:felix:lower_voice
     FELIX: It was not there last month.
@@ -498,19 +402,9 @@ FELIX: Opening night, even governors will come. Oga Wariso says everything must 
 
 = risi_opens
 MAMA RISI: The landlord has been begging me. A new shop, uphill, by the school. # act:risi:soften # music:risi # route:58
-MAMA RISI: I said never. I was on that corner before the jetty had a lamp.
-MAMA RISI: Now I am carrying him his key. Maybe God moves some people by fire.
-* [You would leave the corner?]
-    TARI: You would leave the corner?
-    MAMA RISI: The corner has left me. # beat
-    MAMA RISI: Uphill, customers will arrive tired. Tired people buy more.
-* [Uphill is far from the boats.]
-    TARI: Uphill is far from the boats.
-    MAMA RISI: And far from you. Who will insult your driving?
-* [(Say nothing.) # silence]
-    DIR: Tari keeps the boat level. # beat:long
-    MAMA RISI: You are carrying me like eggs tonight. I have noticed. Thank you.
-- -> radio_two
+MAMA RISI: I said never. Now I am carrying him his key.
+MAMA RISI: You are carrying me like eggs tonight. I have noticed. Thank you. # beat
+-> radio_two
 
 = risi_quiet
 MAMA RISI: Tari, abeg. I have been shaken enough since yesterday. # act:risi:grip_seat # route:58
@@ -539,11 +433,6 @@ SUNNY: Nothing else to report. No fight, no fire, no birth. Kelewe, you are bori
     FELIX: No fire. So this one is still decoration. # act:felix:pat_extinguisher # losable
 }
 DIR: Ahead, the fog. The same wall in the same place. # cam:bow # route:68 # sfx:engine_muffle
-{ on_board(ZAINAB):
-    ZAINAB: It is always there. Even at noon. I can see it from the school.
-- else:
-    PAPA EBI: There. In my whole life it has not moved one metre.
-}
 SUNNY: Eleven fifty-eight on the dot, and if you are just joining u— # radio # clock:2358
 -> fog
 
@@ -555,8 +444,7 @@ SOUND: The radio stops. No hiss. Nothing at all. # phase:fog # save:fog # radio:
 { n02_carried:
     MAMA RISI: The same spot as the last time. I told them: taller mast.
 - else:
-    ZAINAB: Every night? It just stops?
-    PAPA EBI: Every night. Since before you were posted anywhere.
+    PAPA EBI: Every night. Since before the corper was posted anywhere.
 }
 DIR: Dauda is not here to say it. Tari opens the book anyway. Three fares. The pencil. # do:open_ledger # cam:ledger
 * {on_board(RISI)} [Mama Risi # mark:risi]
@@ -591,8 +479,7 @@ DIR: Nobody speaks. The engine sounds as if it belongs to another boat. # cam:wi
 -> fog_bundle
 
 = fog_key
-DIR: Mama Risi has taken something from her wrapper. She turns it over and over. # act:risi:turn_key # cam:close:risi_hands # sfx:key_scrape
-DIR: A door key. The metal is blistered. Its plastic tag has melted to a bead. # cam:close:key
+DIR: Mama Risi turns a door key over and over. Blistered metal. Its plastic tag has melted to a bead. # act:risi:turn_key # cam:close:key # sfx:key_scrape
 MAMA RISI: I locked it. I know I locked it. No thief could enter. Only fire.
 * [Whose key is that?]
     TARI: Whose key is that?
@@ -631,13 +518,13 @@ SUNNY: —and that is Kelewe tonight. Nothing burning, nothing drowning. Sleep w
 === shore ===
 DIR: The Far Shore landing. Wet steps, one new lamp, the resort dark behind its fence. # phase:shore # save:shore # do:dock # route:100 # cam:landing
 { on_board(EBI):
-    PAPA EBI: The cook is at the fence already. You see? Fish keeps time. # act:ebi:leave
+    PAPA EBI: The cook is at the fence already. Fish keeps time. # act:ebi:leave
 }
 { on_board(FELIX):
-    FELIX: Thank you, Pilot. One wall is now safe. # act:felix:leave
+    FELIX: Thank you, Pilot. # act:felix:leave
 }
 { on_board(ZAINAB):
-    ZAINAB: Good night. I will tell Primary Four the ferry says hello. # act:zainab:leave
+    ZAINAB: Good night, Pilot. # act:zainab:leave
 }
 { n02_carried:
     -> shore_risi
@@ -645,19 +532,10 @@ DIR: The Far Shore landing. Wet steps, one new lamp, the resort dark behind its 
 -> shore_bundle
 
 = shore_risi
-DIR: Mama Risi stands last. She looks at the steps, the fence, anywhere but back across the water. # act:risi:stand # cam:close:risi
-DIR: Behind her, across the lagoon, the town lights. Hers is among them. # cam:risi_and_far_town # beat
+DIR: Mama Risi stands last. Behind her, across the lagoon, the town lights. Hers is among them. # act:risi:stand # cam:risi_and_far_town # beat
 MAMA RISI: My cousin's house tonight. The landlord in the morning.
-* [I'll go and look at the shop.]
-    TARI: When I get back, I will go and look at the shop.
-    MAMA RISI: Look at what? Don't step on the roofing sheets. They are still hot.
-* [Sleep, Mama.]
-    TARI: Sleep, Mama.
-    MAMA RISI: I will lie down. Sleep is another matter.
-* [(Say nothing.) # silence]
-    DIR: Tari holds out a hand. She takes it, climbing out. # act:tari:offer_hand # beat
-    MAMA RISI: Ehn. The hands still have manners.
--
+DIR: Tari holds out a hand. She takes it, climbing out. # act:tari:offer_hand
+MAMA RISI: Ehn. The hands still have manners.
 DIR: She goes up the steps slowly. She does not look back once. # act:risi:leave # beat
 -> shore_end
 
@@ -680,8 +558,6 @@ DIR: Patience turns for home. Ahead, the town, and one steady lamp up the bank. 
 // ---------------------------------------------------------------------
 === dawn ===
 DIR: The Old Jetty, ten past three. Dauda is asleep in the booth with the shutter open. # phase:dawn # save:dawn # route:0 # clock:0310 # cam:booth
-TARI: Dauda.
-DAUDA: I am awake. I am guarding. # act:dauda:wake
 { n02_carried:
     TARI: Mama Risi crossed with me. She says her shop burned down last night.
     DAUDA: I saw her enter your boat. Then at midnight I went up for bread. # beat
@@ -706,7 +582,6 @@ DAUDA: Your father came off that water with stories too. By the third one I stop
     DIR: Tari keeps looking at the lamp. # beat
     DAUDA: Don't look at me. I only sell tickets. You are the one that carries people.
 -
-DIR: Up the bank, the lamp does not flicker. # cam:shop_long # beat
 * [Knock, and tell her # dawn:warn]
     -> warn
 * [Go round the back to the stove # dawn:stove]
@@ -720,12 +595,10 @@ DIR: Up the bank, the lamp does not flicker. # cam:shop_long # beat
 ~ risi_by_water = true
 ~ trust_risi = true
 DIR: Tari climbs the bank and knocks on the shutter. # act:tari:knock # sfx:knock_shutter # cam:shop_front
-MAMA RISI: We are closed! Even God is closed!
+MAMA RISI: We are closed! Even God is closed! No credit after three.
 DIR: The shutter goes up a hand. Mama Risi, flour to the elbow, no wrapper on her head. # act:risi:open_shutter # music:risi
-MAMA RISI: Tari? No credit after three.
 TARI: Mama. Check your stove. Please.
 MAMA RISI: My stove has served me twenty-six years. Go and check your boat.
-TARI: Mama.
 DIR: She looks at Tari's face. Then she goes to look. # beat:long
 DIR: She comes back holding a rag by two fingers. It drips kerosene. # act:risi:hold_rag # sfx:drip
 MAMA RISI: Under the burner. One spark, and by morning... # beat

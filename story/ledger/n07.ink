@@ -11,7 +11,7 @@ LEDGER: 11:58. He wrote it down every night and never asked why.
 === examine_transmitter ===
 DIR: Under the stern boards, in a fish sack: a steel box, two dials, a coil of wire. # cam:stern_boards
 { town_radio == RADIO_PIRATE && night >= 8:
-    DIR: The case is warm. Somebody has been talking through it. # sfx:radio_hum
+    DIR: The case is warm. Each dusk somebody fetches it. Each dawn it is back. # sfx:radio_hum
 }
 LEDGER: The station's old transmitter. Not a fare. Not on any list.
 -> DONE

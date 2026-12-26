@@ -37,7 +37,10 @@ VAR ride = SMOOTH
 
 // How the whole crossing went. The engine sets it once, when it sees
 // "# phase:fog": SMOOTH if at least half the crossing was smooth.
-// set: engine | read: fog, shore, next night's recap (flavour only)
+// set: engine | read: fog, shore and dawn of the SAME night (flavour only).
+// begin_night() puts it back to SMOOTH, and no recap reads it: nothing in
+// the story needs last night's ride. (If one ever does, add ride_last
+// under ADDED LATER and copy it in begin_night() before the reset.)
 VAR ride_overall = SMOOTH
 
 // ---------------------------------------------------------------------
@@ -447,7 +450,9 @@ CONST N10_SCHOOL = 2    // town_school
 CONST N10_CLINIC = 3    // town_clinic
 VAR n10_dawn = 0
 
-// NIGHT 11: The Third Seat. From tomorrow: TARI2, always in seat 3.
+// NIGHT 11: The Third Seat. From tomorrow: TARI2, who STARTS in seat 3
+// (night 11's jetty sets n11_seat3 = TARI2) and, like every from-tomorrow
+// passenger, may be taken off and left behind (n11_carried = false).
 VAR n11_seat1 = NOBODY
 VAR n11_seat2 = NOBODY
 VAR n11_seat3 = NOBODY
@@ -470,7 +475,10 @@ CONST N11_REST = 3      // slept. Nothing changes. Tari is less tired on night 1
 VAR n11_dawn = 0
 
 // NIGHT 12: Nobody from Tomorrow. No seats to choose, no mark, no dawn.
-// The player stood on the empty jetty until Nengi came (always true after).
+// The player stood on the empty jetty until Nengi came. True on every
+// route where the bell is rung; it stays false only if Tari leaves alone
+// (left_alone) before she arrives.
+// set: night 12 jetty | read: nothing yet (kept for the engine and credits)
 VAR n12_stood = false
 
 // ---------------------------------------------------------------------
@@ -501,6 +509,15 @@ VAR ending = END_NONE
 // the night that added them. Defaults must mean "nothing yet".
 // ---------------------------------------------------------------------
 
+// Added by the story edit, for the epilogue. True from the moment Nengi
+// walks out of the fog into night 1 of a year ago. While it is true the
+// picture is NIGHT 1's town: every town_* value at its state.ink default
+// (water 1, shop standing, resort building, the usual few on the jetty),
+// whatever the save holds. The saved town_* values are not touched.
+// set: epilogue.ink (jetty.walk); begin_night() puts it back to false
+// read: engine (picture). No story line reads it.
+VAR epilogue_past = false
+
 
 // =====================================================================
 // FUNCTIONS (shared by every night; none of them prints text)
@@ -509,6 +526,7 @@ VAR ending = END_NONE
 // Call once at the very top of each night file, before "-> recap".
 === function begin_night(n) ===
 ~ night = n
+~ epilogue_past = false
 ~ ride = SMOOTH
 ~ ride_overall = SMOOTH
 ~ town_water = water_for(n)
@@ -528,6 +546,17 @@ VAR ending = END_NONE
 }
 { n >= 9:
     ~ town_resort = RESORT_FLOODED
+}
+// The epilogue opens a year on, on what is left of the jetty: nobody
+// waiting, and the water where the ending left it. (Its night-1 stretch
+// is drawn from epilogue_past, not from these.)
+{ n == 13:
+    ~ town_crowd = 0
+    { ending == END_MORNING:
+        ~ town_water = 1
+    - else:
+        ~ town_water = 7
+    }
 }
 
 // Jetty steps under water for each night. Night 3's Kunle (from night 4's

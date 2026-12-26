@@ -126,8 +126,7 @@ let src = fs.readFileSync(path.join(storyDir, 'check', 'walk.mjs'), 'utf8');
 const swap = (a, b) => { if (!src.includes(a)) throw new Error('walk.mjs changed; cannot patch: ' + a); src = src.replace(a, b); };
 swap(`import * as ink from 'inkjs/full';`, `import * as ink from ${JSON.stringify(import.meta.resolve('inkjs/full'))};`);
 swap(`const storyDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');`, `const storyDir = ${JSON.stringify(storyDir)};`);
-swap(`const ledgerSrc = fs.readFileSync(path.join(storyDir, 'ledger.ink'), 'utf8');`,
-  `const ledgerSrc = fs.readFileSync(path.join(storyDir, 'ledger.ink'), 'utf8') + '\\n' + fs.readdirSync(path.join(storyDir, 'ledger')).map((f) => fs.readFileSync(path.join(storyDir, 'ledger', f), 'utf8')).join('\\n');`);
+// (The story edit removed a patch here: check/walk.mjs now reads story/ledger/ itself.)
 // ledger.ink has its INCLUDE lines after its knots, and inkjs silently drops
 // includes placed there (no examine_ knot from ledger/nNN.ink exists in the
 // compiled story). Compile with them hoisted above the first knot, in memory,

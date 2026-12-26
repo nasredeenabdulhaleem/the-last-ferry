@@ -541,7 +541,7 @@ DIR: The Far Shore landing. Wet steps, the new lamp. To the left, the gate road.
 // whatever was seated or marked.
 // ---------------------------------------------------------------------
 === dawn ===
-DIR: Gate Nine, one in the morning. Tari crosses the iron walkway alone. Under it, the river leans. # phase:dawn # save:dawn # clock:0110 # cam:walkway # sfx:river_press
+DIR: Gate Nine, one in the morning. Tari crosses the iron walkway alone. Under it, the river leans. # phase:dawn # save:dawn # route:100 # clock:0110 # cam:walkway # sfx:river_press
 DIR: The gatehouse. A board of dials, a log book, a row of lockers. A woman in uniform at the desk. # cam:gatehouse
 DIR: The same woman. The uniform is on her back, not folded in a bag. # look:tari:boma # cam:close:boma # beat:long
 {

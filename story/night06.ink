@@ -64,17 +64,13 @@ INCLUDE ledger.ink
 // ---------------------------------------------------------------------
 === recap ===
 SUNNY: ...so the goat is found. The owner should come to the station, with apology. # phase:recap # save:recap # cam:black # radio:on # radio
-SUNNY: Eleven thirty-five. Kelewe yesterday, as Sunny heard it. # radio
 {
 - n05_dawn == N05_PHOTOS:
     SUNNY: Gate Nine has a new night operator from today. The gate office gave no reason. # radio
-    SUNNY: Sunny phoned to ask for one. Sunny is still holding the phone. # radio
 - n05_dawn == N05_LOG:
     SUNNY: Gate Nine says its log book is complete. Every page. Nobody asked them. # radio
-    SUNNY: When a place answers before you ask, Sunny writes it down. # radio
 - n05_dawn == N05_QUIET:
     SUNNY: Gate Nine thanks its night operator for loyal service. A whole announcement, for loyalty. # radio
-    SUNNY: Fourteen years in this chair. Nobody has announced me. # radio
 - else:
     SUNNY: Gate Nine says the river is normal. Gate Nine always says normal. # radio
 }
@@ -116,19 +112,9 @@ DIR: Four people tonight. Two of them stand the same way, a jetty's length apart
 = look_dauda
 DIR: Dauda at the window, the date stamp in his hand. He is not stamping anything. # look:tari:dauda # cam:close:dauda
 DAUDA: Tari. How many inspectors did the capital send us?
-* [One, I heard.]
-    TARI: One, I heard.
-    DAUDA: I sold her one ticket. One. Now look down my jetty and count.
-    TARI: Maybe she has a sister.
-    DAUDA: With the same broken bag? Sisters share, but not like that.
-* [You sold two tickets?]
-    TARI: You sold two tickets?
-    DAUDA: One. I stamped it myself. The other one never passed my window.
-    DAUDA: Like that child, the first night. # look:dauda:water # beat
-* [(Say nothing.) # silence]
-    DIR: Tari looks from the lamp to the dark end, and back. # look:tari:halima2 # beat
-    DAUDA: Good. You have seen it too. I am not going mad alone.
-- -> hub
+DAUDA: I sold one ticket. I stamped it myself. The other one never passed my window.
+DAUDA: Like that child, the first night. # look:dauda:water # beat
+-> hub
 
 // Whichever of the two the player looks at second.
 = twice
@@ -150,19 +136,8 @@ LEDGER: One file flat and new. One thick, stamped, swollen with damp. # clue:dry
 
 = seen_halima
 DIR: A woman under the lamp, counting her change twice. A bag with one wheel gone. A flat new file. # look:tari:halima # look:tari:halima.file # cam:close:halima
-HALIMA: Good evening. Inspector Sani, from the Ministry. You are the pilot?
-* [I am. Welcome to Kelewe.]
-    TARI: I am. Welcome to Kelewe.
-    HALIMA: Thank you. Eleven hours of road. Your town is far from everything.
-    TARI: We like it like that.
-* [Inspector of what?]
-    TARI: Inspector of what?
-    HALIMA: Gates. Dams. Anything that holds water back and asks to be trusted.
-    HALIMA: Tomorrow, your Gate Nine. Tonight, a bed across the water.
-* [(Say nothing.) # silence]
-    DIR: Tari nods. She looks the boat over, plank by plank. # look:halima:boat # beat
-    HALIMA: Three seats. No life jackets. I am not inspecting. Only looking.
--
+HALIMA: Good evening. Inspector Sani, from the Ministry. Gates, dams. Tomorrow, your Gate Nine.
+HALIMA: Three seats. No life jackets. I am not inspecting. Only looking. # look:halima:boat
 { seen_halima2:
     -> twice ->
 }
@@ -185,8 +160,7 @@ HALIMA: Good evening. Inspector Sani, from the Ministry. You are the pilot?
 -> ask_halima2
 
 = seen_halima2
-DIR: Past the lamp, a woman with her back to the jetty. Dried mud to the ankles. # look:tari:halima2 # cam:close:halima2
-DIR: A bag with one wheel gone. A thick file, its cover swollen and stamped. # look:tari:halima2.file
+DIR: Past the lamp, a woman with her back to the jetty. Dried mud to the ankles. A thick, swollen file. # look:tari:halima2 # look:tari:halima2.file # cam:close:halima2
 OTHER HALIMA: Pilot. Good evening. I am going to the road.
 * [The road, at this hour?]
     TARI: The road, at this hour?
@@ -224,17 +198,8 @@ OTHER HALIMA: Pilot. Good evening. I am going to the road.
 
 = seen_ebi
 DIR: Papa Ebi on the bench, a cooler between his feet. Water runs from under it across the planks. # look:tari:ebi # cam:close:ebi # sfx:drip
-PAPA EBI: Tari. Good evening. Don't look at my cooler like that.
-* [It's leaking, Papa.]
-    TARI: It's leaking, Papa.
-    PAPA EBI: It is crying. The fish inside were too handsome to die.
-* [What did you catch?]
-    TARI: What did you catch?
-    PAPA EBI: Croaker. Six. The resort cook will say four are small. He always says four.
-* [(Say nothing.) # silence]
-    DIR: Tari watches the water find its way between the planks. # beat
-    PAPA EBI: Is this how your father taught you to greet elders? With eyes?
-- -> ask_ebi
+PAPA EBI: Tari. Don't look at my cooler like that. It is crying. The fish were too handsome to die.
+-> ask_ebi
 
 = ask_ebi
 + {not on_board(EBI) && seats_taken() < 3} [Give him a seat # seat:ebi]
@@ -255,17 +220,8 @@ PAPA EBI: Tari. Good evening. Don't look at my cooler like that.
 = seen_felix
 DIR: Felix by the bell post in his guard uniform. The name stitched over the pocket says EMEKA. # look:tari:felix # look:tari:felix.shirt # cam:close:felix
 FELIX: Evening, Tari. If I'm late again, they will cut my pay again.
-* [Who is Emeka?]
-    TARI: Who is Emeka?
-    FELIX: Hm? # act:felix:look_at_pocket
-    FELIX: Ah. That one needs sitting down. I will explain on the water.
-* [Late for what? It's all fence.]
-    TARI: Late for what? It's all fence over there.
-    FELIX: A fence needs guarding more than a house. A house has people.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the pocket. Felix covers it with his cap. # act:felix:cover_pocket # beat
-    FELIX: You see? No talk. Just understanding. That is why I like this boat.
-- -> ask_felix
+DIR: Tari looks at the pocket. Felix covers it with his cap. # act:felix:cover_pocket # beat
+-> ask_felix
 
 = ask_felix
 + {not on_board(FELIX) && seats_taken() < 3} [Give him a seat # seat:felix]
@@ -304,8 +260,7 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 
 // Both women aboard. Who sits where is the first thing Tari can do about it.
 = board_both
-DIR: Two women lift two bags with one wheel gone. Neither has looked along the jetty yet. # cam:jetty_wide # beat
-DIR: Ten steps to the boat. Three seats in a row. # look:tari:seats
+DIR: Two women lift two bags with one wheel gone. Neither has looked along the jetty yet. # cam:jetty_wide # look:tari:seats # beat
 * [The middle seat for him.]
     ~ seat_between()
     { on_board(EBI):
@@ -332,8 +287,6 @@ DIR: Ten steps to the boat. Three seats in a row. # look:tari:seats
 = board_fares
 { on_board(HALIMA):
     DIR: The inspector steps down reading her own ticket. Tari tears it. # act:halima:board # sfx:ticket_tear
-    HALIMA: Half a ticket is not a receipt.
-    TARI: It's what the boat gives.
     LEDGER: H. Sani, inspector. One ticket. Wants a receipt. # fare:halima # sfx:pencil
 }
 { on_board(HALIMA2):
@@ -371,7 +324,6 @@ DIR: Patience leaves the jetty. Dark water, one lamp, the town lights sliding ba
     }
 }
 SUNNY: This is Midnight Sunny on Radio Kelewe, keeping you company till the water sleeps. # radio # music:sunny
-SUNNY: Eleven forty. One lamp leaving the jetty, riding high. The lagoon is fat tonight. # radio
 { rough():
     DIR: The bow slaps down. Everybody finds something to hold. # sfx:hull_slap
 }
@@ -382,7 +334,6 @@ SUNNY: Eleven forty. One lamp leaving the jetty, riding high. The lagoon is fat 
     -> felix_talk ->
 }
 SUNNY: News. Kelewe has a visitor. Inspector Halima Sani, from the capital, arrived this afternoon. # radio # route:30 # clock:2346
-SUNNY: Inspector, look well at our Gate Nine. Then come and tell Sunny. # radio
 { both():
     -> two_aboard
 }
@@ -392,49 +343,21 @@ SUNNY: Inspector, look well at our Gate Nine. Then come and tell Sunny. # radio
 -> tomorrows
 
 = ebi_talk
-DIR: Papa Ebi lifts the cooler lid and looks in, as if the fish might have left. # act:ebi:check_cooler # route:12 # music:ebi
-PAPA EBI: Ice. One block at noon. By midnight I am carrying the lagoon back to the lagoon.
-* [Then sell before noon.]
-    TARI: Then sell before noon.
-    PAPA EBI: The cook only buys at night. He says night fish is fresher. He went to school for that. # losable
-* [The water is high for fishing.]
-    TARI: The water is high for fishing.
-    PAPA EBI: High and sweet. River water. The croaker don't like it. They told me.
-    PAPA EBI: Twenty-two years since it tasted like this. # look:ebi:water # beat
-* [(Say nothing.) # silence]
-    DIR: Tari keeps the bow on the far lights. # beat
-    PAPA EBI: Your father also never laughed at my jokes. But he smiled with one side.
-- ->->
+PAPA EBI: Ice. One block at noon. By midnight I am carrying the lagoon back to the lagoon. # act:ebi:check_cooler # route:12 # music:ebi
+PAPA EBI: And the water is sweet. River water. Twenty-two years since it tasted like this. # look:ebi:water # beat
+->->
 
 = felix_talk
-DIR: Felix smooths the shirt pocket with the wrong name on it. # act:felix:touch_pocket # route:20 # music:felix
-FELIX: Emeka is day shift. My own shirt is on the line, still wet. So tonight I am Emeka.
-* [Does Emeka know?]
-    TARI: Does Emeka know?
-    FELIX: Emeka is wearing my slippers since March. We are balanced. # losable
-* [What do you guard, at night?]
-    TARI: What do you guard, at night?
-    FELIX: Sand. Oga Wariso says the sand must be dry for opening. I guard dry sand.
-    FELIX: This week the beach wall is sweating. I reported it. They said guard, don't report.
-* [(Say nothing.) # silence]
-    DIR: Tari glances at the pocket, then back at the water. # look:tari:felix.shirt # beat
-    FELIX: Don't write Emeka in your book o. Write Felix. Emeka did not pay.
-- ->->
+FELIX: Emeka is day shift. My own shirt is on the line, still wet. So tonight I am Emeka. # act:felix:touch_pocket # route:20 # music:felix
+FELIX: This week the beach wall is sweating. I reported it. They said guard, don't report.
+->->
 
 // --- Only tonight's Halima aboard. The other is still on the jetty. ------
 = tonights
-HALIMA: On the radio already. I have not even unpacked. # act:halima:look_at_radio
-HALIMA: Who told him? I informed the gate office and nobody else.
-* [In Kelewe, that is everybody.]
-    TARI: In Kelewe, that is everybody.
-    HALIMA: I am beginning to see that. # act:halima:almost_smile
-* [What will you look for?]
-    TARI: What will you look for, at the gate?
-    HALIMA: What they do not show me. They will walk me along the top. I shall ask for the stairs.
-* [(Say nothing.) # silence]
-    DIR: Tari steers. The inspector opens the flat file and squares a blank form on her knee. # act:halima:open_file # beat
-    HALIMA: Nine pages, all empty. By tomorrow night they will be full. You will see.
--
+HALIMA: On the radio already. I informed the gate office and nobody else. # act:halima:look_at_radio
+TARI: In Kelewe, that is everybody.
+DIR: The inspector opens the flat file and squares a blank form on her knee. # act:halima:open_file
+HALIMA: Nine pages, all empty. By tomorrow night they will be full. You will see.
 { smooth():
     -> tonights_opens
 - else:
@@ -447,7 +370,6 @@ HALIMA: Then he said: whatever you find, leave it with me. He is a careful man.
 * [Careful about what?]
     TARI: Careful about what?
     HALIMA: About paper. Where it goes. Who reads it first. # beat
-    HALIMA: I had not thought of that as a question until you asked it.
 * [And if you find something?]
     TARI: And if you find something?
     HALIMA: Then I write it down. That is the whole of my job. The rest is other people's.
@@ -468,17 +390,7 @@ HALIMA: My director. He has never been here. # beat
 = tomorrows
 OTHER HALIMA: This afternoon. # look:halima2:radio # beat
 OTHER HALIMA: Your radio is a day behind. I arrived yesterday. I have finished here.
-* [Finished? In one day?]
-    TARI: Finished? In one day?
-    OTHER HALIMA: They showed me very little. I looked at the rest.
-    OTHER HALIMA: Nine pages by six o'clock. Stamped received by ten past.
-* [Sunny usually has it right.]
-    TARI: Sunny usually has it right.
-    OTHER HALIMA: Then somebody sent him yesterday's paper. Paper goes where it is sent.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the radio, then at her. She is looking at the mud on her shoes. # look:tari:halima2 # beat
-    OTHER HALIMA: Gate mud. I went down the stairs. They did not want me on the stairs.
--
+OTHER HALIMA: I went down the gate stairs. They did not want me on the stairs.
 DIR: She keeps the thick file on her knee, one hand flat on the stamp. # act:halima2:hand_on_file # cam:close:halima2 # route:45
 OTHER HALIMA: They phoned my director before I had capped my pen. Leave it with me, he said.
 { smooth():
@@ -522,7 +434,6 @@ DIR: Said low, to herself. But it is the same voice, and the inspector's pen sto
 * [Sunny reads whatever they send.]
     TARI: Inspector. Sunny reads whatever the gate office sends him.
     HALIMA: Then the gate office talks too much. I shall note it. # act:halima:write
-    DIR: The pen moves again. She does not look round.
 * [Which of you is the inspector?]
     ~ slips = slips + 1
     TARI: Sorry. Which of you is the inspector?
@@ -576,7 +487,6 @@ DIR: At the other end of the row, a breath is drawn to answer. # act:halima2:dra
     TARI: Four steps. I counted when I tied up.
     HALIMA: Four. Thank you. # act:halima:write
     OTHER HALIMA: Four. # beat
-    DIR: Under the engine. Nobody hears it but Tari.
 * [Ask her. She measured it.]
     ~ slips = slips + 1
     TARI: Ask the lady with the file. She measured it.
@@ -609,8 +519,7 @@ DIR: At the other end of the row, a breath is drawn to answer. # act:halima2:dra
 ~ n06_saw_each_other = true
 DIR: The lamp swings on its hook. For one moment it lights both faces. # sfx:lamp_swing # cam:seats # beat
 DIR: The inspector looks at the woman. The woman looks at the inspector. # look:halima:halima2 # look:halima2:halima # music:none # beat:long
-HALIMA: That is my bag.
-DIR: Nobody answers her. # beat
+HALIMA: That is my bag. # beat
 HALIMA: That is my file. That is my handwriting on the label.
 DIR: The other woman shuts her eyes and keeps them shut. Her hand goes flat on the stamp. # act:halima2:close_eyes
 * [Inspector. Look at me.]
@@ -625,11 +534,6 @@ DIR: The other woman shuts her eyes and keeps them shut. Her hand goes flat on t
 -
 DIR: She takes a blank form and writes one line on it. The hand is steady. The pen is not. # act:halima:write
 HALIMA: I shall write down what I saw. Tomorrow I shall decide what it was.
-{ on_board(EBI):
-    PAPA EBI: I have seen twins. Twins greet each other. # losable
-- else:
-    FELIX: I saw nothing. I am Emeka tonight. Emeka saw nothing. # losable
-}
 -> radio_two
 
 = unseen
@@ -641,18 +545,10 @@ HALIMA: Hm. # act:halima:write
 
 = radio_two
 SUNNY: Water report. Gate Nine says the river is normal. Four steps under is the new normal. # radio # route:60 # clock:2354
-SUNNY: And Far Shore Resort says: dry sand, cold drinks, opening soon. Paid advert. Sunny only reads. # radio
-{ on_board(FELIX):
-    FELIX: Dry sand. I am the one keeping it dry. Let them put my name. # losable
-}
-{ on_board(EBI):
-    PAPA EBI: Normal. When I was a boy, normal was one step. # losable
-}
 DIR: Ahead, the fog. A wall across the water, in the same place as every night. # cam:bow # route:68 # sfx:engine_muffle
 { on_board(HALIMA):
     HALIMA: Is that weather? It is not moving.
     TARI: It doesn't.
-    HALIMA: Everything moves, pilot. I shall note that it is slow.
 }
 { on_board(HALIMA2) && not n06_saw_each_other:
     OTHER HALIMA: Last night I counted to a hundred in there. I wanted to know how wide it was.
@@ -673,8 +569,7 @@ SOUND: The radio stops. No hiss. Nothing at all. # phase:fog # save:fog # radio:
         DIR: At the other end of the row, a hand lies flat on a stamped file. # cam:close:halima2 # beat
     }
     { on_board(HALIMA2) && not on_board(HALIMA):
-        OTHER HALIMA: One. Two. Three. # act:halima2:count_lips
-        DIR: She goes on under her breath, as if the fog were a thing that could be measured. # beat
+        OTHER HALIMA: One. Two. Three. # act:halima2:count_lips # beat
     }
 }
 DIR: The ledger, open on Tari's knee. Three fares. The pencil. # do:open_ledger # cam:ledger
@@ -685,8 +580,6 @@ DIR: The ledger, open on Tari's knee. Three fares. The pencil. # do:open_ledger 
         HALIMA: Yes. Mark me. Tonight I would mark me too.
     - else:
         HALIMA: You are writing about me. I know the sound. I make it all day.
-        TARI: Only the fare.
-        HALIMA: It is never only the fare.
     }
 * {on_board(HALIMA2)} [H. Sani, with the stamped file # mark:halima2]
     ~ n06_mark = HALIMA2
@@ -704,8 +597,6 @@ DIR: The ledger, open on Tari's knee. Three fares. The pencil. # do:open_ledger 
     ~ n06_mark = EBI
     DIR: A small mark beside his name. # sfx:pencil
     PAPA EBI: What is that? If it is debt, I paid.
-    TARI: It's for the leaking.
-    PAPA EBI: Then mark the lagoon. It started it.
 * {on_board(FELIX)} [Felix # mark:felix]
     ~ n06_mark = FELIX
     DIR: A small mark beside his name. # sfx:pencil
@@ -728,13 +619,13 @@ SUNNY: —and that is all the news there is. Sleep well, if you can. # radio:on 
 === shore ===
 DIR: The Far Shore landing. Wet concrete steps, one lamp, the resort dark behind its fence. # phase:shore # save:shore # do:dock # route:100 # cam:landing
 { on_board(EBI):
-    PAPA EBI: Well done, Tari. If the cook says four are small, I will send him to you. # act:ebi:leave
+    PAPA EBI: Well done, Tari. Now the cook will say four are small. # act:ebi:leave
 }
 { on_board(FELIX):
     FELIX: Eleven minutes late. If they cut pay tonight, they are cutting Emeka. # act:felix:leave
 }
 { on_board(HALIMA):
-    HALIMA: The resort is giving me a room. Mr Wariso insisted. There is fruit, I am told. # act:halima:step_off
+    HALIMA: The resort is giving me a room. Mr Wariso insisted. # act:halima:step_off
     { n06_saw_each_other:
         DIR: On the steps she stops and looks back at the boat. At the other seat. # look:halima:halima2 # beat
         HALIMA: Tomorrow I inspect a gate. Then I shall come and ask you what I saw.
@@ -804,8 +695,7 @@ DIR: The Old Jetty again. Every window dark. Dauda dozes against the booth, the 
         DIR: Somewhere on the way back she began to speak again. Not about that. # beat
     }
 - else:
-    DIR: The woman from the dark end is on the bench where Tari left her. She has not slept. # cam:close:halima2
-    DIR: The file is squared on her knee.
+    DIR: The woman from the dark end is on the bench where Tari left her, the file on her knee. # cam:close:halima2
     OTHER HALIMA: No car came. I walked to the end of your jetty and back. Forty times.
 }
 { not on_board(HALIMA):
@@ -813,21 +703,10 @@ DIR: The Old Jetty again. Every window dark. Dauda dozes against the booth, the 
 }
 OTHER HALIMA: Nine pages on your gate. Stamped received in ten minutes.
 OTHER HALIMA: Then my director phoned. Leave it with me, he said. Come home.
-OTHER HALIMA: So it is with him. That is where reports go to rest. # beat
 OTHER HALIMA: I kept my copy. I always keep my copy. # act:halima2:open_file
-DIR: Dauda beckons Tari to the booth. Low, so that she will not hear. # act:dauda:beckon # cam:close:dauda
-DAUDA: Tonight I sold one ticket and counted two. I am not asking. I only counted. # look:dauda:halima2
+DAUDA: Tari. Tonight I sold one ticket and counted two. I am not asking. I only counted. # act:dauda:beckon # cam:close:dauda # look:dauda:halima2
 ~ bond_dauda()
-* [Thank you for not asking.]
-    TARI: Thank you for not asking.
-    DAUDA: Your father used to say that. I used to hate it.
-* [What would you do with her?]
-    TARI: What would you do with her?
-    DAUDA: Me? Give her tea. After tea, I don't know. Nobody knows after tea.
-* [(Say nothing.) # silence]
-    DIR: Tari leans on the booth beside him. They watch her square the file again. # beat:long
-    DAUDA: Mm. Go. That is not a woman you keep waiting.
--
+DAUDA: Go. That is not a woman you keep waiting.
 DIR: Tari sits down across from her. The ledger, and under it the older book. # cam:ledger
 OTHER HALIMA: You keep two registers.
 * [Show her the old ledger.]
@@ -910,8 +789,7 @@ OTHER HALIMA: Now. My receipt. The Ministry refunds nothing without paper.
 DIR: She reads it, as she reads everything. Then she stops. # look:halima2:ticket # beat
 OTHER HALIMA: Your stamp is wrong. This is yesterday's date.
 TARI: Dauda sets it every evening. He has never once been wrong.
-DIR: She takes her own ticket from the file and lays it beside the new one. # act:halima2:lay_ticket # cam:close:tickets
-DIR: The same booth. The same stamp. The dates one day apart. # beat:long
+DIR: She lays her own ticket beside it. The same booth, the same stamp. The dates one day apart. # act:halima2:lay_ticket # cam:close:tickets # beat:long
 ~ clue_ticket_date = true
 ~ item_ticket = true
 LEDGER: Two tickets, H. Sani. Hers is stamped tomorrow. She saw it before I did. # clue:ticket_date # item:ticket # sfx:pencil

@@ -67,7 +67,6 @@ SUNNY: Kelewe! Midnight Sunny, with last night's report. # phase:recap # save:re
 }
 SUNNY: Lost property. One key, found on Patience. Describe it to Dauda and it is yours. # radio
 SUNNY: Now. Tomorrow is the day. I have ironed my shirt. Kunle, I am coming to eat. # radio
-SUNNY: Eleven thirty-five, dry sky. Patience is the last boat. # radio
 TITLE: The Wrong Suit # card:night
 -> jetty
 
@@ -87,7 +86,6 @@ TITLE: The Wrong Suit # card:night
     SOUND: No oil hissing up the bank tonight. No radio. # sfx:bank_quiet # beat
 }
 DIR: The lagoon sits on the lowest jetty step, where it has sat all week. # cam:jetty_steps # sfx:water_lap
-DIR: Four people are waiting, none of them together. Dauda is in the booth. # cam:over_tari
 -> hub
 
 = hub
@@ -194,17 +192,8 @@ IFEOMA: Please. Don't say my name loud. This week everybody knows my name.
 
 = seen_ebi
 DIR: Papa Ebi on his crate, trousers wet to the knee. The cooler between his feet is scratching. # look:tari:ebi # cam:close:ebi # sfx:crabs_scratch
-PAPA EBI: Pilot. Tonight the cargo is alive. Don't put your hand.
-* [What is alive?]
-    TARI: What is alive?
-    PAPA EBI: Sixty crabs. The bride's mother wants pepper soup that can fight back.
-* [You are wet to the knee.]
-    TARI: You are wet to the knee.
-    PAPA EBI: Crab does not walk into a cooler. Somebody must enter the mangrove and beg.
-* [(Say nothing.) # silence]
-    DIR: Tari listens to the cooler. # beat
-    PAPA EBI: Yes, it is scratching. In their position you would also scratch.
-- -> ask_ebi
+PAPA EBI: Pilot. Sixty crabs, alive. The bride's mother wants pepper soup that can fight back.
+-> ask_ebi
 
 = ask_ebi
 + {not on_board(EBI) && seats_taken() < 3} [Give him a seat # seat:ebi]
@@ -225,17 +214,9 @@ PAPA EBI: Pilot. Tonight the cargo is alive. Don't put your hand.
 
 = seen_tonye
 DIR: Tonye, barefoot, shoes tied round his neck. He holds a suit jacket on a hanger, in tailor's plastic. # look:tari:tonye # cam:close:tonye # sfx:plastic_rustle
-TONYE: Pilot! Nobody should touch it. It is for tomorrow. I am ushering.
-* [Why are your shoes on your neck?]
-    TARI: Why are your shoes on your neck?
-    TONYE: They are also for tomorrow. Tonight the feet are free.
-* [Your uncle has a boat.]
-    TARI: Your uncle has a boat. Why pay me?
-    TONYE: Uncle measures the fuel with a stick. At night I am a passenger.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the jacket through the plastic. # look:tari:tonye.jacket # beat
-    TONYE: Brother Kunle paid for six. Same cloth as his own. His is at the tailor's till morning.
-- -> ask_tonye
+TONYE: Don't touch it, Pilot! I am ushering tomorrow.
+TONYE: Brother Kunle paid for six. Same cloth as his own. His is at the tailor's till morning. # look:tari:tonye.jacket
+-> ask_tonye
 
 = ask_tonye
 + {not on_board(TONYE) && seats_taken() < 3} [Give him a seat # seat:tonye]
@@ -262,17 +243,9 @@ DIR: Dauda at the booth window, the cash tin open in front of him. # look:tari:d
 - else:
     DAUDA: Four tickets. A wedding is good for business.
 }
-* [Have you seen Kunle tonight?]
-    TARI: Have you seen Kunle tonight?
-    DAUDA: At nine. Up a ladder at the hall, hanging bulbs. Clean as a new plate.
-* [Who bought tickets?]
-    TARI: Who bought tickets?
-    DAUDA: Ebi. Tonye. And one woman who paid double so that I forget her face.
-    DAUDA: I have forgotten it. It was Ifeoma.
-* [(Say nothing.) # silence]
-    DIR: Tari says nothing. Dauda shuts the cash tin. # sfx:tin_shut # beat
-    DAUDA: You have that look. The book look. I am not asking.
-- -> hub
+TARI: Have you seen Kunle tonight?
+DAUDA: At nine. Up a ladder at the hall, hanging bulbs. Clean as a new plate.
+-> hub
 
 // ---------------------------------------------------------------------
 === boarding ===
@@ -317,10 +290,9 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 }
 { on_board(TONYE):
     TONYE: Pilot, the jacket must hang. It must not fold. # act:tonye:board # sfx:plastic_rustle
-    TARI: Hang it on the lamp hook. If it falls in, you follow it.
     LEDGER: Tonye. One ticket. One usher's jacket, on a hanger. # fare:tonye # sfx:pencil
 - else:
-    TONYE: No wahala, Pilot. Uncle's boat goes at six. The jacket and I will sleep standing. # act:tonye:wave
+    TONYE: No wahala, Pilot. Uncle's boat goes at six. # act:tonye:wave
 }
 { on_board(KUNLE2):
     -> kunle_boards
@@ -328,8 +300,7 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 -> kunle_stays
 
 = kunle_boards
-DIR: Kunle comes down last and drops onto the stern seat, behind the engine box. # act:kunle2:board # music:kunle
-DIR: He leaves a print of mud on every step. # cam:close:steps # sfx:shoes_squelch
+DIR: Kunle comes down last, to the stern seat. He leaves a print of mud on every step. # act:kunle2:board # music:kunle # sfx:shoes_squelch
 LEDGER: Kunle. One ticket. The money is damp. # fare:kunle2 # sfx:pencil
 { on_board(TONYE):
     TONYE: Brother! Why are you wearing it today? It is for tomorrow! # look:tonye:kunle2
@@ -376,12 +347,8 @@ LEDGER: One letter, written on a wedding programme. For Ifeoma. # item:letter # 
 ->->
 
 = rope
-DIR: Dauda comes down to throw off the rope himself. # act:dauda:cast_rope # sfx:rope_drop
-DAUDA: Bring my boat back in one piece.
-TARI: Your boat?
-DAUDA: I sell the tickets. That is shares.
 ~ bond_dauda()
-DIR: The engine starts. # sfx:engine_start
+DAUDA: Bring my boat back in one piece. I sell the tickets. That is shares. # act:dauda:cast_rope # sfx:rope_drop # sfx:engine_start
 -> crossing
 
 // ---------------------------------------------------------------------
@@ -392,7 +359,6 @@ DIR: The engine starts. # sfx:engine_start
     DIR: Patience leaves the jetty. Astern, the hall lit for tomorrow, and Mama Risi's lamp below it. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm
 }
 SUNNY: Midnight Sunny on Radio Kelewe, keeping you company till the water sleeps. # radio # music:sunny
-SUNNY: Eleven forty. One lamp on the lagoon. Drive well, Tari. # radio
 { rough():
     { on_board(EBI):
         PAPA EBI: Pilot! If this lid opens, you will not have three passengers. You will have sixty-three. # act:ebi:hold_cooler
@@ -407,9 +373,7 @@ SUNNY: Eleven forty. One lamp on the lagoon. Drive well, Tari. # radio
 
 // He is aboard, in the stern.
 = kunle_talk
-DIR: Kunle sits bent over by the engine box, elbows on his knees. The mud is drying on the suit. # cam:close:kunle2 # route:14
-KUNLE: You carried her last night. You told me so yourself, this afternoon.
-KUNLE: Bow seat. One bag. She did not talk. That was all you had for me.
+KUNLE: You carried her last night. You told me yourself, this afternoon. Bow seat. One bag. She did not talk. # cam:close:kunle2 # route:14
 { on_board(IFEOMA):
     DIR: The bow seat. One bag. Ifeoma's back, very straight, in the dark. # cam:rack_to_bow # beat
 - else:
@@ -468,17 +432,10 @@ TONYE: It cannot be the suit. His is at the tailor's till morning. I saw it hang
 = ifeoma_asks
 DIR: In the bow, Ifeoma speaks without turning her head. Only Tari can hear her. # cam:close:ifeoma # route:24
 IFEOMA: The man at the back. Is he sick? He smells like the swamp.
-* [He has had a long day.]
-    TARI: He has had a long day.
-    IFEOMA: Then we are two. Tell him sorry from me. No. Don't tell him anything.
-* [He is looking for somebody.]
-    TARI: He is looking for somebody.
-    IFEOMA: I hope he finds her. # beat
-    IFEOMA: I hope she wants to be found.
-* [(Say nothing.) # silence]
-    DIR: Tari steers. # beat
-    IFEOMA: You are right. It is not my business. Tonight nothing is my business.
-- -> radio_one
+TARI: He is looking for somebody.
+IFEOMA: I hope he finds her. # beat
+IFEOMA: I hope she wants to be found.
+-> radio_one
 
 = ifeoma_alone
 DIR: In the bow, Ifeoma speaks without turning her head. Only Tari can hear her. # cam:close:ifeoma # route:24
@@ -499,17 +456,13 @@ SUNNY: Dedication time, and it is the last one. Kunle says: Ifeoma, tomorrow. # 
 SUNNY: Ifeoma has still not replied. Madam, the whole lagoon has sewn aso-ebi. # radio
 { on_board(KUNLE2):
     { kunle_talks():
-        KUNLE: Why is he playing that one? That was yesterday. Tari, switch it off.
-        DIR: Nobody switches it off. # beat
+        KUNLE: Why is he playing that one? That was yesterday. Tari, switch it off. # beat
     - else:
         DIR: In the stern, Kunle's shoulders move once. He does not lift his head. # act:kunle2:flinch # beat
     }
 }
 { on_board(IFEOMA):
     DIR: In the bow, Ifeoma puts both hands over her ears. # act:ifeoma:cover_ears # beat
-}
-{ on_board(TONYE):
-    TONYE: I am ushering table four. If the bride's side misbehaves, I am ready. # losable
 }
 { on_board(EBI):
     -> ebi_talk ->
@@ -520,37 +473,12 @@ SUNNY: Ifeoma has still not replied. Madam, the whole lagoon has sewn aso-ebi. #
 -> kunle_turn
 
 = ebi_talk
-SOUND: Scratching, from inside the cooler. # sfx:crabs_scratch # route:40
-PAPA EBI: They know where they are going. Crab is not a fool.
+PAPA EBI: Hear them scratching. They know where they are going. Crab is not a fool. # sfx:crabs_scratch # route:40
 DIR: The lid lifts a finger's width. One claw comes out and tests the air. # act:crab:claw_out # cam:close:cooler
-* [Papa. Your cargo is leaving.]
-    TARI: Papa. Your cargo is leaving.
-    PAPA EBI: Let it try. Water on that side, pepper soup on this side.
-* [Sixty crabs, for one wedding?]
-    TARI: Sixty crabs, for one wedding?
-    PAPA EBI: The mother counted the guests. Then she added the ones who will just come.
-* [(Say nothing.) # silence]
-    DIR: Tari watches the claw feel the air and go back in. # beat
-    PAPA EBI: You see? It has thought about it. That is more than most people do.
--
-{ smooth():
-    PAPA EBI: Your father ate crab with his hands only. He said a fork insults the crab. # losable
-}
 ->->
 
 = tonye_talk
-DIR: Tonye holds the hanger high, so the jacket swings clear of everything. # act:tonye:hold_jacket_high # route:46 # cam:close:tonye
-TONYE: Pilot, when will you let me drive this one? I drive Uncle's every day.
-* [When you can pay for what you hit.]
-    TARI: When you can pay for what you hit.
-    TONYE: I have never hit anything. The jetty moved.
-* [What did you carry today?]
-    TARI: What did your uncle's boat carry today?
-    TONYE: Chairs. Four hundred chairs for the hall. I counted them like money.
-* [(Say nothing.) # silence]
-    DIR: Tari shifts one hand on the wheel so he can see how it sits. # act:tari:show_grip # beat
-    TONYE: Like that? Loose? I have been holding ours like a cutlass.
--
+TONYE: Pilot, when will you let me drive this one? I drive Uncle's every day. # act:tonye:hold_jacket_high # route:46 # cam:close:tonye
 { smooth():
     TONYE: Uncle says the water is heavier this year. He feels it in the rope. I feel nothing. # losable
 }
@@ -594,17 +522,9 @@ DIR: Kunle has not lifted his head from his arms. # cam:close:kunle2 # route:52 
     -> ifeoma_turn
 }
 KUNLE: That woman in front. She is alone? She is holding that bag like a child. # look:kunle2:ifeoma # cam:stern_to_bow
-* [She is tired. Leave her.]
-    TARI: She is tired. Leave her.
-    KUNLE: I will leave her. I am no help to anybody tonight.
-* [Go and ask her yourself.]
-    TARI: Go and ask her yourself.
-    DIR: He half rises. The boat tips. He sits down again. # act:kunle2:half_rise # beat
-    KUNLE: No. Look at me. I would frighten her.
-* [(Say nothing.) # silence]
-    DIR: Tari keeps both hands on the wheel. # beat:long
-    KUNLE: Ifeoma would have gone to sit with her by now. She cannot see a person alone.
-- -> ifeoma_turn
+DIR: He half rises. The boat tips. He sits down again. # act:kunle2:half_rise # beat
+KUNLE: Ifeoma would have gone to sit with her by now. She cannot see a person alone.
+-> ifeoma_turn
 
 = ifeoma_turn
 { not on_board(IFEOMA):
@@ -626,13 +546,7 @@ DIR: Spray comes over the bow. Ifeoma pulls the bag onto her knees and shuts her
 
 = radio_two
 SUNNY: Water report. Gate Nine says normal. I have stopped arguing with Gate Nine. # radio # route:62 # clock:2354
-SUNNY: Sleep early, Kelewe. Tomorrow we dance. # radio
 DIR: Ahead, the fog. The same wall in the same place. # cam:bow # route:68 # sfx:engine_muffle
-{ on_board(TONYE):
-    TONYE: Uncle will not enter it. Not for double fare. He goes round by the mangrove.
-- else:
-    PAPA EBI: There it is. Preye never slowed for it. Not once.
-}
 SUNNY: Eleven fifty-eight. And to the bride, wherever you are liste— # radio # clock:2358
 -> fog
 
@@ -672,7 +586,6 @@ DIR: Tari opens the book. Three fares. The pencil. # do:open_ledger # cam:ledger
         TONYE: You opened it only to look? My teacher does that. Then somebody fails.
     }
 -
-DIR: Nobody speaks. The engine sounds as if it belongs to another boat. # cam:wide_fog # beat:long
 { on_board(KUNLE2) && on_board(IFEOMA):
     -> hum_both
 }
@@ -746,17 +659,14 @@ KUNLE: Tari. If you carry her back this way before I find her. # act:kunle2:give
 KUNLE: And report that jetty of yours. Water to the third step tonight. My good shoes.
 -> boarding.third_step ->
 DIR: He runs up the road toward the motor park. He does not once look at the boat. # act:kunle2:run_off # cam:road # beat
-{ on_board(IFEOMA):
-    DIR: In the bow, Ifeoma has not moved. She is waiting for everybody to be gone. # cam:close:ifeoma # beat
-}
 -> shore_rest
 
 = shore_rest
 { on_board(EBI):
-    PAPA EBI: Sixty crabs. Fifty-nine. One is under your seat, Pilot. It is yours now. # act:ebi:leave
+    PAPA EBI: Fifty-nine crabs. One is under your seat, Pilot. It is yours now. # act:ebi:leave
 }
 { on_board(TONYE):
-    TONYE: Good night, Pilot! Table four! Don't forget! # act:tonye:leave
+    TONYE: Good night, Pilot! # act:tonye:leave
 }
 { on_board(IFEOMA):
     -> shore_ifeoma
@@ -766,9 +676,7 @@ DIR: The landing empties. Tari turns Patience for home. # do:cast_off # cam:bow_
 
 = shore_ifeoma
 DIR: Ifeoma stands at last, the bag on her shoulder, and looks up the dark road. # act:ifeoma:stand # cam:close:ifeoma
-IFEOMA: The motor park is shut.
-TARI: It opens at half past four. The first bus is at five.
-IFEOMA: Then I will sit here under the lamp. You go home.
+IFEOMA: The motor park is shut till half past four. I will sit here under the lamp. You go home.
 * [The boat can sit a while.]
     TARI: The boat can sit a while.
     IFEOMA: You don't wait. Everybody knows that about you.
@@ -781,7 +689,6 @@ IFEOMA: Then I will sit here under the lamp. You go home.
     IFEOMA: Tari does not wait. Ask anybody.
     DIR: Tari waits. # beat
 -
-DIR: Patience stays tied up under the lamp. # cam:landing # beat
 -> dawn
 
 // ---------------------------------------------------------------------
@@ -798,8 +705,7 @@ DIR: Patience stays tied up under the lamp. # cam:landing # beat
 -> dawn_near
 
 = dawn_far
-DIR: Half past four. The Far Shore landing. Patience has not cast off. # phase:dawn # save:dawn # route:100 # clock:0430 # cam:landing
-DIR: Ifeoma sits on her bag on the top step. Up the road, the motor park gate scrapes open. # sfx:gate_scrape
+DIR: Half past four. The Far Shore landing. Patience has not cast off. # phase:dawn # save:dawn # route:100 # clock:0430 # cam:landing # sfx:gate_scrape
 IFEOMA: You did not have to stay.
 TARI: The engine was tired.
 IFEOMA: That engine was coughing before I was born. It does not get tired.
@@ -849,8 +755,6 @@ IFEOMA: The desk will find somebody else. Desks always do.
 ~ town_wedding = WED_POSTPONED
 ~ trust_couple = true
 TARI: Somebody will wait for you. Longer than is good for him.
-IFEOMA: Did he send you?
-TARI: No.
 DIR: She looks at Tari's face for a long time. # look:ifeoma:tari # beat:long
 IFEOMA: You are not a person who says things. So. # beat
 IFEOMA: Then I will not run, and I will not be carried. I will tell him myself.

@@ -37,7 +37,6 @@ INCLUDE ledger.ink
 // ---------------------------------------------------------------------
 === recap ===
 SUNNY: ...and that record was for the night nurses. Nurse Ese, drink water. # phase:recap # save:recap # cam:black # radio:on # radio
-SUNNY: Eleven thirty-five. Kelewe yesterday, as Sunny heard it. # radio
 { n06_both:
     SUNNY: Dauda says he sold the inspector one ticket and counted two inspectors. Dauda, sleep earlier. # radio
     { n06_saw_each_other:
@@ -47,20 +46,16 @@ SUNNY: Eleven thirty-five. Kelewe yesterday, as Sunny heard it. # radio
     { n06_carried:
         SUNNY: Our inspector missed the last boat on her first night. Madam, Tari does not wait. # radio
     - else:
-        SUNNY: A woman sat on the jetty bench till morning, a file on her knee. # radio
-        SUNNY: Some say she resembled the inspector. The inspector was across the water, asleep. # radio
+        SUNNY: A woman sat on the jetty bench till morning. They say she resembled the inspector. # radio
     }
 }
 {
 - n06_dawn == N06_HIDE:
     SUNNY: The inspector has been called back to the capital. One day in Kelewe. One. # radio
-    SUNNY: Her report is receiving attention. That is the phrase they gave me. # radio
 - n06_dawn == N06_WARN:
-    SUNNY: The inspector was called home today. She has not gone. # radio
-    SUNNY: She is sitting in Kelewe with a full file and no office. Greet her. # radio
+    SUNNY: The inspector was called home today. She has not gone. A full file and no office. # radio
 - n06_dawn == N06_SEND:
     SUNNY: The inspector was seen with our Boma, before the gate office opened its door. # radio
-    SUNNY: The gate office is not smiling. Sunny is only reporting the face. # radio
 - else:
     SUNNY: The inspector has been to Gate Nine. Nobody will say what she found. # radio
 }
@@ -73,8 +68,7 @@ TITLE: Dead Air # card:night
 DIR: The Old Jetty. Water over the fourth step. The booth radio is on, loud, the way Dauda likes it. # phase:jetty # save:jetty # cam:jetty_wide # clock:2335 # route:0
 SUNNY: ...so don't touch that dial, Kelewe. Midnight Sunny is going nowhere. # radio
 DIR: Four people waiting. One, a small man in a cardigan, is staring at the booth radio. # cam:over_tari # look:sunny:radio
-DAUDA: Tari. He said "good evening" and I knew. Midnight Sunny. In person. # act:dauda:beckon
-DIR: The small man lifts one hand, like somebody admitting to something. # act:sunny:raise_hand # music:sunny
+DAUDA: Tari. He said "good evening" and I knew. Midnight Sunny. In person. # act:dauda:beckon # act:sunny:raise_hand # music:sunny
 DAUDA: Then who is that in my radio?
 SUNNY: Tape. When they remove the man, they play the tape. I made plenty of tape.
 -> hub
@@ -95,21 +89,11 @@ SUNNY: Tape. When they remove the man, they play the tape. I made plenty of tape
 
 = look_dauda
 DIR: Dauda leans out of the booth window, chin on his fist, studying the small man. # look:tari:dauda # look:dauda:sunny # cam:close:dauda
-DAUDA: Fourteen years that voice has kept me awake. I thought he would be fat.
 { n06_dawn == N06_HIDE:
     DAUDA: And your inspector crossed at six with Tonye's uncle. She did not wait for night.
 }
-* [He says they rested him.]
-    TARI: He says they have rested him.
-    DAUDA: A voice that is resting does not come out of my radio at the same time.
-* [Did he buy a ticket?]
-    TARI: Did he buy a ticket?
-    DAUDA: He came with one in his hand. Not from my window. I let him. It is Sunny.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the radio, then at the man beside it. # look:tari:radio # look:tari:sunny # beat
-    DAUDA: Last night two of one inspector. Tonight a man and his own voice.
-    DAUDA: I am not counting, Tari. You count. It is your boat.
-- -> hub
+DAUDA: Last night two of one inspector. Tonight a man and his own voice. You count. It is your boat.
+-> hub
 
 = look_sunny
 { not seen_sunny:
@@ -160,25 +144,8 @@ DIR: Kunle, a suit bag over his shoulder, held high off the wet planks. # look:t
 - else:
     KUNLE: Evening, Tari.
 }
-* [What's in the bag?]
-    TARI: What's in the bag?
-    KUNLE: The suit. It is hired. The man at the Far Shore park wants it back by morning.
-* [How is Ifeoma?]
-    TARI: How is Ifeoma?
-    {
-    - town_wedding == WED_MARRIED:
-        KUNLE: Asleep. She said, return that suit before they charge another day. So.
-    - town_wedding == WED_POSTPONED:
-        KUNLE: Thinking. Still thinking. I am learning to like the sound of it.
-    - town_wedding == WED_LEFT:
-        KUNLE: Somewhere with network, I hope. She has not called. # beat
-    - else:
-        KUNLE: She is fine. I think. I will ask her.
-    }
-* [(Say nothing.) # silence]
-    DIR: Tari takes the bottom of the suit bag and lifts it clear of a wet post. # act:tari:lift_bag # beat
-    KUNLE: Thank you. If mud touches this thing, I have bought it.
-- -> ask_kunle
+KUNLE: The suit. I still owe on it. The tailor at the Far Shore park wants money or suit by morning.
+-> ask_kunle
 
 = ask_kunle
 + {not on_board(KUNLE) && seats_taken() < 3} [Give him a seat # seat:kunle]
@@ -199,16 +166,8 @@ DIR: Kunle, a suit bag over his shoulder, held high off the wet planks. # look:t
 = seen_zainab
 DIR: Corper Zainab on the bench in her khaki, exercise books on her knees. Her trouser hems are dark with water. # look:tari:zainab # look:tari:zainab.hems # cam:close:zainab
 ZAINAB: Good evening. Please don't shake the jetty. I'm marking.
-* [Marking, at midnight?]
-    TARI: Marking, at midnight?
-    ZAINAB: Primary Four. Forty-one compositions on "My Town". Thirty-eight begin with the lagoon.
-* [Your trousers are wet, Corper.]
-    TARI: Your trousers are wet, Corper.
-    ZAINAB: I know. Don't ask yet. I am still annoyed about it.
-* [(Say nothing.) # silence]
-    DIR: Tari reads the top composition upside down. # look:tari:zainab.books # beat
-    ZAINAB: "Kelewe is small but it has a ferry." You are in it. Seven out of ten.
-- -> ask_zainab
+ZAINAB: Forty compositions on "My Town", corrected. Thirty-eight begin with the lagoon.
+-> ask_zainab
 
 = ask_zainab
 + {not on_board(ZAINAB) && seats_taken() < 3} [Give her a seat # seat:zainab]
@@ -228,17 +187,9 @@ ZAINAB: Good evening. Please don't shake the jetty. I'm marking.
 
 = seen_tonye
 DIR: Tonye on the top step, an outboard propeller in his lap, wrapped in a wet sack. His hair is dripping. # look:tari:tonye # cam:close:tonye # sfx:drip
-TONYE: Evening, Tari. Before you ask: no.
-* [No what?]
-    TARI: No what?
-    TONYE: No, I'm not taking your passengers. Uncle's boat is day only. He said so twice.
-* [You've been swimming.]
-    TARI: You've been swimming.
-    TONYE: Diving. There's a difference. Swimming is when you want to.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the propeller. Tonye turns it over to hide the bent blade. # act:tonye:hide_blade # beat
-    TONYE: It fell. Things fall. Don't tell my uncle it fell twice.
-- -> ask_tonye
+TONYE: Evening, Tari. Before you ask: no. Uncle's boat is day only.
+DIR: Tari looks at the propeller. Tonye turns it over to hide the bent blade. # act:tonye:hide_blade # beat
+-> ask_tonye
 
 = ask_tonye
 + {not on_board(TONYE) && seats_taken() < 3} [Give him a seat # seat:tonye]
@@ -258,11 +209,10 @@ TONYE: Evening, Tari. Before you ask: no.
 }
 DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twice # cam:seats
 { not on_board(SUNNY):
-    SUNNY: Go well. I will listen from here. For once I can hear how it sounds outside.
-    DIR: He sits down on the bench, close to the booth radio. # act:sunny:sit_bench
+    SUNNY: Go well. I will listen from here. For once I can hear how it sounds outside. # act:sunny:sit_bench
 }
 { not on_board(KUNLE):
-    KUNLE: No wahala. The suit can sleep in Dauda's booth. I will pay the extra day. # act:kunle:wave_off
+    KUNLE: No wahala. The suit can sleep in Dauda's booth. The tailor can wait one day. # act:kunle:wave_off
 }
 { not on_board(ZAINAB):
     ZAINAB: The school tap burst and I mopped two classrooms. Now I walk round. Fine. # act:zainab:stand
@@ -277,11 +227,11 @@ DIR: Tari rings the bell. Twice. # phase:boarding # save:boarding # sfx:bell_twi
 }
 { on_board(KUNLE):
     KUNLE: The suit sits on my knee. It is not a passenger. Don't charge it. # act:kunle:board
-    LEDGER: Kunle. One ticket. One suit, hired, travelling free. # fare:kunle # sfx:pencil
+    LEDGER: Kunle. One ticket. One suit, not paid for, travelling free. # fare:kunle # sfx:pencil
 }
 { on_board(ZAINAB):
     ZAINAB: If these books enter the lagoon, Primary Four will celebrate. Hold my elbow. # act:zainab:board
-    LEDGER: Corper Zainab. One ticket. Forty-one compositions. Wet hems. # fare:zainab # sfx:pencil
+    LEDGER: Corper Zainab. One ticket. Forty compositions. Wet hems. # fare:zainab # sfx:pencil
 }
 { on_board(TONYE):
     TONYE: Don't write the propeller. If it is in a book, my uncle can find it. # act:tonye:board
@@ -299,7 +249,6 @@ SUNNY: Eleven forty. One lamp leaving the jetty. # radio
 { n07_carried:
     DIR: In his seat the small man says it with the radio, word for word, not quite aloud. # act:sunny:mouth_along # cam:close:sunny # beat
     LEDGER: Sunny is on the radio. Sunny is also in my boat, holding a flask. # clue:dead_air # sfx:pencil
-    SUNNY: Listen to him. Smooth. I should have paid that man more.
 - else:
     DIR: On the jetty the small man sits by the booth radio, lips moving with the voice. # cam:shore_back # act:sunny:mouth_along # beat
     LEDGER: Sunny is on the radio. Sunny is also on my jetty, listening to it. # clue:dead_air # sfx:pencil
@@ -338,24 +287,13 @@ SUNNY: Kelewe, greet my twin for me. Tell him to come and read the two o'clock n
 }
 ZAINAB: But he is at the jetty. We all greeted him.
 KUNLE: Then who is in the chair?
-TONYE: Radio people. They record everything. Even the phone calls.
 DIR: Nobody answers that. Behind them the jetty lamp is very small. # cam:shore_back # beat
 -> the_question
 
 = zainab_talk
-DIR: Zainab marks by the lamp, books sliding on her knees. # act:zainab:mark_books # route:12 # music:zainab
-ZAINAB: The school tap burst at closing. I mopped two classrooms. Hence the trousers.
-* [Nobody else could mop?]
-    TARI: Nobody else could mop?
-    ZAINAB: The headmaster supervised. He supervised very hard. # losable
-* [What do they write about us?]
-    TARI: What do they write, about the town?
-    ZAINAB: The lagoon. The ferry. Mama Risi's fish. One boy wrote only "the water is coming up".
-    ZAINAB: I gave him four out of ten. Too short. # beat
-* [(Say nothing.) # silence]
-    DIR: Tari holds the boat level, so the books stay on her knees. # beat
-    ZAINAB: Thank you. You are the first person today to make my work easier.
-- ->->
+ZAINAB: The school tap burst at closing. I mopped two classrooms. Hence the trousers. # act:zainab:mark_books # route:12 # music:zainab
+ZAINAB: One boy wrote only "the water is coming up". Four out of ten. Too short. # beat
+->->
 
 = kunle_talk
 DIR: Kunle sits with the suit bag across his knees, like a sleeping child. # act:kunle:hold_bag # route:30 # music:kunle
@@ -365,9 +303,9 @@ DIR: Kunle sits with the suit bag across his knees, like a sleeping child. # act
 - town_wedding == WED_POSTPONED:
     KUNLE: Somebody told her a person would wait for her. She won't say who. So I am waiting.
 - town_wedding == WED_LEFT:
-    KUNLE: I wore it one day. For nothing. The man will still charge me for the mud.
+    KUNLE: I wore it one day. For nothing. The tailor will still charge me for the mud.
 - else:
-    KUNLE: A hired suit is a serious thing. It knows it is going back.
+    KUNLE: I wore it one day. For nothing. The tailor will still charge me for the mud.
 }
 KUNLE: Tari. Four steps under. You see this water more than anybody. Should a person worry?
 * [I'd keep a bag by the door.]
@@ -382,24 +320,15 @@ KUNLE: Tari. Four steps under. You see this water more than anybody. Should a pe
 - ->->
 
 = tonye_talk
-DIR: Tonye unwraps the propeller and tries to bend the blade back with his hands. # act:tonye:bend_blade # route:38 # music:tonye
-TONYE: It came off by the channel marker at dusk. I dived four times before I found it.
-* [By the marker? At dusk?]
-    TARI: You dived by the marker? At dusk?
-    TONYE: It's deep there now. Deeper than last month. My ears told me. # beat
-* [Your uncle will see that blade.]
-    TARI: Your uncle will see that blade.
-    TONYE: Not if it is straight by morning. Don't watch. It bends better alone. # losable
-* [(Say nothing.) # silence]
-    DIR: Tari reaches back one-handed and holds the hub steady while he pulls. # act:tari:hold_propeller # beat
-    TONYE: Thanks. When I have my own boat I will do the night run. You can sleep.
-- ->->
+TONYE: It came off by the channel marker at dusk. I dived four times before I found it. # act:tonye:bend_blade # route:38 # music:tonye
+TONYE: It's deep there now. Deeper than last month. My ears told me. # beat
+->->
 
 // The radio has just answered something that happened tonight.
 = sunny_hears
 DIR: The small man has stopped mouthing the words. # act:sunny:stop_mouthing # cam:close:sunny # beat
 SUNNY: I never said that. That is not tape.
-SUNNY: Nobody phoned me about any twin. I remember every caller. It is all I have.
+SUNNY: Nobody phoned me about any twin. I remember every caller.
 ~ clue_spare_voice = true
 LEDGER: The radio took a phone call about tonight. He says he never said those words. # clue:spare_voice # sfx:pencil
 * [It sounds like you.]
@@ -422,8 +351,7 @@ LEDGER: The radio took a phone call about tonight. He says he never said those w
 = sunny_opens
 SUNNY: From the studio window I can see this lamp. Every night. # act:sunny:soften # music:sunny
 SUNNY: I say the time, and you go into that fog, and you are gone.
-SUNNY: Fourteen years I thought: Sunny, your voice is too strong. You are deleting boats.
-DIR: He laughs at that. Then he unscrews the flask and does not drink. # act:sunny:open_flask # beat
+SUNNY: Fourteen years I thought: Sunny, your voice is too strong. You are deleting boats. # act:sunny:open_flask # beat
 -> the_question
 
 = sunny_quiet
@@ -433,31 +361,19 @@ SUNNY: On radio the water is always calm. I see now that I was guessing.
 
 // Tonight's Sunny asks it, live. It is the question that costs him the chair.
 = the_question
-SUNNY: Now. Kelewe. I said I had a question. # radio # route:60 # clock:2355
 {
 - halima_state == HALIMA_RECALLED:
-    SUNNY: An inspector came for one day and was called home. What did she see at Gate Nine? # radio
+    SUNNY: My question. An inspector came for one day and was called home. What did she see at Gate Nine? # radio # route:60 # clock:2355
 - halima_state == HALIMA_IN_TOWN:
-    SUNNY: An inspector is sitting in this town with a full file. Why will nobody read it? # radio
+    SUNNY: My question. An inspector is sitting in this town with a full file. Why will nobody read it? # radio # route:60 # clock:2355
 - else:
-    SUNNY: Four steps under at the jetty, and the gate says normal. Normal for who? # radio
+    SUNNY: My question. Four steps under at the jetty, and the gate says normal. Normal for who? # radio # route:60 # clock:2355
 }
-SUNNY: Gate Nine, I am asking on air, so nobody can say I did not ask. # radio
 { n07_carried:
     DIR: The small man has shut his eyes. His lips move with every word of this one. # act:sunny:mouth_along # cam:close:sunny # beat
     SUNNY: That one. That is the one they rested me for.
-    SUNNY: It was a good question. Listen to how he asks it. No fear.
-}
-{ on_board(ZAINAB):
-    ZAINAB: Finally. Somebody with a microphone. # losable
-}
-{ on_board(KUNLE):
-    KUNLE: He should not say that on radio. They will remember it was him. # losable
 }
 DIR: Ahead, the fog. A wall across the water, in the same place as every night. # cam:bow # route:68 # sfx:engine_muffle
-{ n07_carried:
-    SUNNY: So that is it. From my window it looks like a wall. From here, also a wall.
-}
 SUNNY: The time is eleven fifty-eight, and Gate Nine, I am still wai— # radio # clock:2358
 -> fog
 
@@ -467,12 +383,10 @@ SOUND: The radio stops. No hiss. Nothing at all. # phase:fog # save:fog # radio:
 { n07_carried:
     SUNNY: So this is where I go. # beat
     DIR: He looks at his watch, takes the pencil from behind his ear, and writes in a small notebook. # act:sunny:write_notebook # cam:close:sunny
-    TARI: What are you writing?
     SUNNY: The time. I write it every night. Tonight I am writing it from the other side.
 - else:
     ZAINAB: Every night he stops there. In the middle of a word.
     TONYE: My uncle says the fog eats radio. He says it eats compass also.
-    KUNLE: Your uncle says many things.
 }
 DIR: The ledger, open on Tari's knee. Three fares. The pencil. # do:open_ledger # cam:ledger
 * {on_board(SUNNY)} [M. Sunny # mark:sunny]
@@ -523,7 +437,7 @@ DIR: The Far Shore landing. Wet concrete steps, one lamp, the resort dark behind
     TONYE: If my uncle asks, that blade was always like that. # act:tonye:leave
 }
 { on_board(KUNLE):
-    KUNLE: The suit man opens at six. I will sleep on his step. # act:kunle:leave
+    KUNLE: The tailor opens at six. I will sleep on his step. # act:kunle:leave
 }
 { n07_carried:
     -> sunny_stays
@@ -539,7 +453,6 @@ SUNNY: Is it allowed to go back? I only wanted to be on the lamp.
 * [Nowhere to be?]
     TARI: You have nowhere to be?
     SUNNY: At midnight I have always had exactly one place to be. # beat
-    SUNNY: I am discovering the others. So far there is this boat.
 * [(Say nothing.) # silence]
     DIR: Tari casts off without asking for a second fare. # act:tari:cast_off # beat
     SUNNY: Thank you. I will mention you on air. When there is air.
@@ -561,28 +474,13 @@ DIR: The Old Jetty. One window still lit, high on the bank: the station. Then th
 - else:
     DIR: Sunny is on the bench where Tari left him, the booth radio silent beside him. # cam:close:sunny # look:sunny:station
 }
-SUNNY: He signed off clean. No last word. I always wanted a last word.
 SUNNY: They took my pass at four o'clock. They forgot the generator-house key. # act:sunny:show_key
 DIR: Dauda has three cups out. He has given the small man the good one. # act:dauda:pour_tea # cam:close:dauda
 DAUDA: That voice was in my radio till two. The owner of the voice was not in the station.
-DAUDA: I sell tickets, Tari. Tell me something simple.
 ~ bond_dauda()
-* [He thinks it was a tape.]
-    TARI: He thinks it was a tape.
-    DAUDA: And you?
-    TARI: I think he needs it to be a tape.
-    DAUDA: Then it was a tape. I can also think.
-* [I have nothing simple.]
-    TARI: I have nothing simple.
-    DAUDA: Your father would have invented something, so I could sleep. You just say it.
-    DAUDA: I prefer it. Small.
-* [(Say nothing.) # silence]
-    DIR: Tari takes the tea and drinks it standing beside him. # beat:long
-    DAUDA: Fine. Drink. Tea does not need explaining.
--
+DAUDA: I sell tickets, Tari. Drink. Tea does not need explaining.
 DIR: Sunny lays his small notebook on the booth sill beside the ledger. Two books of small numbers. # act:sunny:notebook_on_sill # cam:ledger
-SUNNY: The painted post under my window. Each night the water takes one more mark.
-SUNNY: I write down the time. Habit. Look at it when you are alone.
+SUNNY: The post under my window. Each night the water takes one more mark. I write down the time.
 DIR: He tears the page out and tucks it under the ledger's cover. # act:sunny:leave_note # sfx:paper
 SUNNY: You also write things down at night. We are a dying people.
 * [Show him the old ledger.]
@@ -618,21 +516,16 @@ SUNNY: So. This key works until somebody remembers it. What do I do with tonight
     DIR: He goes up the bank fast, for a small man. A light comes on in the high window. # act:sunny:go_to_station # cam:station_window # beat:long
     SUNNY: Kelewe. Wake up. This is Midnight Sunny, at the wrong hour, with the right paper. # radio # radio:on
     SUNNY: Gate Nine is cracked. I am reading from an inspector's report. Page one. # radio
-    DIR: Along the shore one window lights. Then another. Not many. # cam:town_dark # beat
-    DAUDA: Half of them will think they dreamed it.
-    TARI: Half is something.
     SOUND: The voice stops in the middle of page four. A hum. Then somebody else. # radio:static # sfx:radio_hum
     ANNOUNCER: This is Radio Kelewa. Normal programmes resume at six. Kindly disregard the foregoing. # radio
     DAUDA: Kelewa. # beat
 * [Not yet. Wait for proof # dawn:wait]
     ~ n07_dawn = N07_WAIT
-    TARI: Not yet. One question got you rested. The next one will get you buried.
-    TARI: Go up and leave a letter on the manager's desk. You withdraw it. You were tired.
+    TARI: Not yet. Leave a letter on the manager's desk. You withdraw the question. You were tired.
     SUNNY: Withdraw. # beat
     SUNNY: You want Midnight Sunny to say sorry to a gate.
     TARI: I want you in that chair when I bring you paper.
     DIR: He turns the key over in his hand for a while. # act:sunny:turn_key # beat:long
-    SUNNY: I will write it in my good handwriting. They will frame it.
     SUNNY: And every night I will read "the river is normal", and you will hear my teeth.
     DIR: He goes up the bank slowly. In the high window, a small light, a short time. # act:sunny:go_to_station # cam:station_window # beat
     DAUDA: So the town sleeps well tonight. And tomorrow night. I hope you can count nights, Tari.
@@ -647,8 +540,6 @@ SUNNY: So. This key works until somebody remembers it. What do I do with tonight
     DIR: They carry it down between them in the dark. It is heavy, and it smells of dust. # act:sunny:carry_transmitter # act:tari:carry_transmitter # sfx:heavy_set_down
     ~ item_transmitter = true
     LEDGER: One transmitter, old. Not a fare. Under the stern boards, in a fish sack. # item:transmitter # sfx:pencil
-    DAUDA: I did not see this. I am telling you now, so that we agree.
-    SUNNY: It will reach the market. Maybe the clinic. Not the hill. And it hisses.
     SUNNY: If they find it on this boat, it is your licence they take. I have none left.
     DIR: He clips two wires to the boat's battery. The booth radio coughs. # act:sunny:clip_wires # sfx:radio_hum
     SUNNY: Testing. One lamp. One lamp. # radio # radio:static
@@ -662,7 +553,6 @@ DIR: First grey light. Tari alone on Patience, with the ledger and the page Sunn
 DIR: Small neat pencil. A column of dates. A column of times. # cam:ledger_close # sfx:paper
 ~ item_sunny_note = true
 LEDGER: Sunny's note. The time the water takes a new mark, each night. # item:sunny_note # sfx:pencil
-DIR: Tari reads down the column of times. # beat
 DIR: 11:58. 11:58. 11:58. To the bottom of the page. # cam:note_times # beat:long
 DIR: Tari turns back through the ledger. Night after night, the line where the fog is entered. # act:tari:turn_pages # beat
 ~ clue_sunny_times = true

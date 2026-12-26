@@ -42,7 +42,7 @@ INCLUDE ledger.ink
 // ---------------------------------------------------------------------
 === recap ===
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. The time is eleven thirty-five. # phase:recap # save:recap # cam:black # radio:on # radio
+    ANNOUNCER: This is Radio Kelewa. The time is eleven thirty-five. # phase:recap # save:recap # cam:black # radio:on # radio
     ANNOUNCER: Mr Sunny is on leave. Listeners will disregard last night's programme. # radio
     ANNOUNCER: Gate Nine is normal. The river is normal. # radio # beat
     { n07_carried:
@@ -56,16 +56,14 @@ INCLUDE ledger.ink
     { town_radio == RADIO_PIRATE:
         SOUND: Hiss. A dial turning. Then a voice, thin, very close to the microphone. # phase:recap # save:recap # cam:black # radio:on # radio:static # sfx:radio_tuning
         SUNNY: If you can hear me, you are on the wrong side of the dial. Stay there. # radio
-        SUNNY: Still Midnight Sunny. From a place I will not describe. # radio
     - else:
         SUNNY: Eleven thirty-five in Kelewe, and this is still Midnight Sunny. Still. # phase:recap # save:recap # cam:black # radio:on # radio
     }
     { n07_carried:
-        SUNNY: They say a man crossed on Patience last night with my exact voice. # radio
+        SUNNY: They say a man crossed on Patience last night with my exact voice. I was in my chair. # radio
     - else:
-        SUNNY: They say a man with my voice waited at the jetty. The boat left him. # radio
+        SUNNY: They say a man with my voice waited at the jetty. I was in my chair. # radio
     }
-    SUNNY: I was in my chair. Ask the chair. # radio
     { n07_mark == SUNNY:
         SUNNY: They say the pilot marked his name in the book. I am flattered. I think. # radio
     }
@@ -76,15 +74,13 @@ INCLUDE ledger.ink
         SUNNY: They say the pilot marked another name. Good. Leave mine. # radio
     }
     { town_radio == RADIO_PIRATE:
-        SUNNY: The big station has a new voice. Very clean. Ask him for the time. # radio
-        SUNNY: Ask me for the water. # radio # beat
+        SUNNY: The big station has a new voice. Ask him for the time. Ask me for the water. # radio # beat
         SUNNY: Tonight the resort opens. Lanterns, small chops, big men. # radio
     - else:
         { n07_dawn == N07_WAIT:
             SUNNY: Somebody told me: wait for paper. So tonight I read only paper. # radio
         }
-        SUNNY: On paper: Far Shore Resort opens tonight. Lanterns, small chops, big men. # radio
-        SUNNY: On paper: Gate Nine says normal. # radio # beat
+        SUNNY: On paper: Far Shore Resort opens tonight. On paper: Gate Nine says normal. # radio # beat
     }
     SUNNY: Patience leaves in five minutes. Tari, I am not on your boat. I checked. # radio
 }
@@ -93,8 +89,7 @@ TITLE: The Man Who Owned the Far Shore # card:night
 
 // ---------------------------------------------------------------------
 === jetty ===
-DIR: The Old Jetty. A dry night, no wind, every star out. Water at the fifth step. # phase:jetty # save:jetty # cam:jetty_wide # clock:2335 # route:0
-DIR: Across the lagoon the resort is lit from top to bottom. Music comes thin over the water. # cam:far_shore_lights # sfx:party_far
+DIR: The Old Jetty. A dry night, all stars. Water at the fifth step. Across the lagoon the resort is lit. # phase:jetty # save:jetty # cam:jetty_wide # clock:2335 # route:0 # sfx:party_far
 DIR: Dauda comes down from the booth and sets a small tape recorder on the ledger. One red button. # act:dauda:give_recorder # show:recorder
 {
 - town_radio == RADIO_STRANGER:
@@ -104,8 +99,7 @@ DIR: Dauda comes down from the booth and sets a small tape recorder on the ledge
 - else:
     DAUDA: From Sunny. He says he is waiting for paper, and tape is also paper.
 }
-DAUDA: If anybody talks on that boat tonight, press the red one.
-DAUDA: Talks about what, don't ask me. I sell tickets. # act:dauda:back_to_booth
+DAUDA: If anybody talks on that boat tonight, press the red one. I only sell tickets. # act:dauda:back_to_booth
 -> hub
 
 = hub
@@ -126,16 +120,8 @@ DAUDA: Talks about what, don't ask me. I sell tickets. # act:dauda:back_to_booth
 DIR: Dauda leans in the booth window, chin on his fist, watching the resort lights. # look:tari:dauda # cam:close:dauda
 DAUDA: Opening night. They invited the commissioner. They did not invite the man they owe.
 ~ bond_dauda()
-* [They still owe the booth?]
-    TARI: They still owe the booth?
-    DAUDA: Four weeks. I have stopped counting. I count it every morning.
-* [Cross with me. Collect it there.]
-    TARI: Cross with me. Collect it in front of the commissioner.
-    DAUDA: And spoil their party? I am not wicked. I am only owed.
-* [(Say nothing.) # silence]
-    DIR: Tari leans on the booth beside him. They watch the lights together. # beat:long
-    DAUDA: Your father would have charged them double tonight. Then crossed them free.
-- -> hub
+DAUDA: Three weeks. They paid half, and it grew back. I count it every morning.
+-> hub
 
 = look_wariso
 { not seen_wariso:
@@ -144,8 +130,7 @@ DAUDA: Opening night. They invited the commissioner. They did not invite the man
 -> ask_wariso
 
 = seen_wariso
-DIR: A big man in a good suit, standing very straight under the lamp. Water runs off his cuffs. # look:tari:wariso # cam:close:wariso
-DIR: One foot in a polished shoe. The other in a wet sock. He leaves one footprint. # look:tari:wariso.feet # sfx:wet_sock_step
+DIR: A big man in a good suit, very straight under the lamp, dripping. One polished shoe. One wet sock. # look:tari:wariso # look:tari:wariso.feet # cam:close:wariso # sfx:wet_sock_step
 ~ clue_one_shoe = true
 LEDGER: Big man, soaked to the collar. One shoe. It has not rained. # clue:one_shoe # sfx:pencil
 WARISO: You are the pilot. Good. I must be across before midnight.
@@ -169,11 +154,8 @@ DIR: A heavy steel watch on his palm. There is a bead of water under the glass. 
 
 = seen_felix
 DIR: Felix, the resort's night guard. Uniform ironed sharp, torch on his belt, a folded paper in his pocket. # look:tari:felix # cam:close:felix
-FELIX: Evening, Tari. Big night. I ironed this uniform twice.
-FELIX: Tomorrow's duty paper. I am on the generator house. # act:felix:tap_pocket
-DIR: He sees the man under the lamp, and stops. # look:felix:wariso # beat
-FELIX: That man resembles my oga. But Oga is on his balcony.
-FELIX: Third floor, the long lanterns. I carried the chairs up myself.
+FELIX: Evening, Tari. Tomorrow's duty paper. I am on the generator house. # act:felix:tap_pocket
+FELIX: That man resembles my oga. But Oga is on his balcony. # look:felix:wariso # beat
 -> ask_felix
 
 = ask_felix
@@ -191,10 +173,8 @@ FELIX: Third floor, the long lanterns. I carried the chairs up myself.
 -> ask_ebi
 
 = seen_ebi
-DIR: Papa Ebi on an upturned crate, a cooler between his feet. His trousers are wet to the knee. # look:tari:ebi # cam:close:ebi
-DIR: A pool is spreading from under the cooler. Something inside it shifts and clinks. # look:tari:ebi.cooler # sfx:ice_shift
-PAPA EBI: Forty kilo of prawns for the big man's party. The ice is finishing.
-PAPA EBI: I waded to the canoe for them. Don't look at my trousers.
+DIR: Papa Ebi on an upturned crate, a leaking cooler between his feet. His trousers are wet to the knee. # look:tari:ebi # look:tari:ebi.cooler # cam:close:ebi # sfx:ice_shift
+PAPA EBI: Forty kilo of prawns for the big man's party. I waded to the canoe for them.
 -> ask_ebi
 
 = ask_ebi
@@ -213,9 +193,7 @@ PAPA EBI: I waded to the canoe for them. Don't look at my trousers.
 
 = seen_zainab
 DIR: Corper Zainab, exercise books under one arm. One sandal on her foot, the other in her hand. # look:tari:zainab # cam:close:zainab
-ZAINAB: The strap cut on the hill. Don't laugh.
-TARI: I'm not laughing.
-ZAINAB: Your face is laughing. The cobbler is on the Far Shore road. So I hop.
+ZAINAB: The strap cut on the hill. The cobbler is on the Far Shore road. So I hop.
 -> ask_zainab
 
 = ask_zainab
@@ -231,23 +209,19 @@ ZAINAB: Your face is laughing. The cobbler is on the Far Shore road. So I hop.
 ~ n08_carried = on_board(WARISO)
 DIR: Tari rings the bell. Twice. Across the water, the band does not notice. # phase:boarding # save:boarding # sfx:bell_twice # cam:seats
 { on_board(FELIX):
-    FELIX: No ticket, Tari. Dauda says deduct it from my salary. # act:felix:board
-    TARI: Which salary?
-    FELIX: The one that is coming.
+    FELIX: No ticket, Tari. Dauda says deduct it from the salary that is coming. # act:felix:board
     LEDGER: Felix, resort guard. On credit, against a salary that is coming. # fare:felix # sfx:pencil
 - else:
     FELIX: It's fine. I will say the ferry was full. They will deduct that too. # act:felix:sit_bench
 }
 { on_board(EBI):
-    DIR: Papa Ebi hands the cooler down first, then himself. # act:ebi:board # sfx:ice_shift
-    PAPA EBI: Put it where it can leak in peace.
+    PAPA EBI: Cooler first. Put it where it can leak in peace. # act:ebi:board # sfx:ice_shift
     LEDGER: Papa Ebi. One ticket. One cooler, leaking. # fare:ebi # sfx:pencil
 - else:
     PAPA EBI: Then the prawns will swim there. Go. I am not annoyed. I am annoyed. # act:ebi:sit_crate
 }
 { on_board(ZAINAB):
-    DIR: Zainab hops down on one foot and lands in a seat. # act:zainab:board_hop
-    ZAINAB: Nobody saw that.
+    ZAINAB: I hopped. Nobody saw that. # act:zainab:board_hop
     LEDGER: Corper Zainab. One ticket. One sandal on, one in hand. # fare:zainab # sfx:pencil
 - else:
     ZAINAB: Then I hop home. Good night, Tari. Greet the cobbler for me. # act:zainab:hop_away
@@ -260,31 +234,20 @@ DIR: Tari rings the bell. Twice. Across the water, the band does not notice. # p
 = board_wariso
 DIR: The wet man steps down in his one shoe and sits as if the seat were his. # act:wariso:board # sfx:wet_sock_step # music:wariso
 { on_board(FELIX):
-    FELIX: Oga? Sir? It is Felix.
-    WARISO: Felix. Why are you not at your post?
-    FELIX: My shift is twelve, sir. Sir, your shoe.
+    FELIX: Oga? Sir? Sir, your shoe.
     WARISO: I know about the shoe.
 }
 DIR: He lays the watch on the open ledger. The hands stand at two minutes to twelve. # act:wariso:lay_watch # cam:close:watch
 WARISO: That is worth more than this boat.
-* [It has stopped.]
-    TARI: It has stopped.
-    WARISO: It worked this evening. It will work again. Like everything of mine.
-* [A ticket is cheaper.]
-    TARI: A ticket is cheaper.
-    WARISO: Then you owe me change. Keep it. I like to be owed for once.
-* [(Say nothing.) # silence]
-    DIR: Tari tilts the watch. The bead of water rolls across the dial. # beat
-    WARISO: Yes, yes. It got wet. Everything got wet.
--
+TARI: It has stopped.
+WARISO: It worked this evening. It will work again. Like everything of mine.
 ~ item_watch = true
 LEDGER: Mr Wariso, he says. No ticket. One steel watch, stopped. # fare:wariso # item:watch # sfx:pencil
 -> board_done
 
 = board_left
 DIR: The wet man walks to the edge and puts the watch on the open ledger himself. # act:wariso:lay_watch # sfx:wet_sock_step # cam:close:watch
-WARISO: A deposit. Now you must come back for me.
-WARISO: Be quick. There is water in my lobby.
+WARISO: A deposit. Now you must come back for me. There is water in my lobby.
 TARI: I come back every night.
 WARISO: Good. I have learned to wait for people this week.
 DIR: He sits on the bench with his back straight, like a man outside a bank manager's door. # act:wariso:sit_bench # beat
@@ -293,8 +256,7 @@ LEDGER: One steel watch, stopped at two to twelve. Left by the man on the bench.
 -> board_done
 
 = board_done
-DIR: The engine starts. Dauda throws the rope from the jetty. # sfx:engine_start # act:dauda:throw_rope
-DAUDA: If they are sharing money over there, shout my name.
+DAUDA: If they are sharing money over there, shout my name. # sfx:engine_start # act:dauda:throw_rope
 -> crossing
 
 // ---------------------------------------------------------------------
@@ -302,14 +264,11 @@ DAUDA: If they are sharing money over there, shout my name.
 DIR: Patience leaves the jetty. Flat water. The resort's lights lie on it like a second building. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm
 {
 - town_radio == RADIO_STRANGER:
-    ANNOUNCER: The time is eleven forty-five. Far Shore Resort is now open. # radio
-    ANNOUNCER: Where the sand is always dry. This message was paid for. # radio
+    ANNOUNCER: Far Shore Resort is now open. Where the sand is always dry. This message was paid for. # radio
 - town_radio == RADIO_PIRATE:
-    SUNNY: One lamp is leaving the jetty. I see you, Tari. Don't wave. # radio # music:sunny
-    SUNNY: Hear that band? Where the sand is always dry. Dance, Kelewe. You paid. # radio
+    SUNNY: One lamp is leaving the jetty. Hear that band? Where the sand is always dry. # radio # music:sunny
 - else:
-    SUNNY: Eleven forty. One lamp is leaving the jetty. Tari, greet the big men for me. # radio # music:sunny
-    SUNNY: On paper: where the sand is always dry. I am only reading. # radio
+    SUNNY: One lamp is leaving the jetty. On paper: where the sand is always dry. I am only reading. # radio # music:sunny
 }
 { rough():
     { on_board(EBI):
@@ -326,39 +285,14 @@ DIR: Patience leaves the jetty. Flat water. The resort's lights lie on it like a
 = wariso_one
 WARISO: Where the sand is always dry. I wrote that. In a bank's waiting room. # route:15
 WARISO: Water is in my lobby. I went to shout at Gate Nine. Now I must get back.
-{ on_board(FELIX):
-    FELIX: Water, sir? In our lobby? I mopped it at five.
-- else:
-    PAPA EBI: Which water? Look at this lagoon. Like a plate.
-}
-* [It hasn't rained today.]
-    TARI: It hasn't rained today.
-    WARISO: It rained like the end of the world. Look at me.
-    DIR: Everybody looks at him. Then up, at the stars. # beat
-* [Who is with your guests?]
-    TARI: Who is with your guests now?
-    WARISO: My wife. She is better with frightened people. I am better with banks.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the dry deck, then at the water pooling under Wariso's seat. # beat
-    WARISO: You don't believe me. Fine. The lobby believes me.
-- -> mid
+DIR: Everybody looks at him. Then up, at the stars. # beat
+-> mid
 
 = felix_one
-FELIX: That man on the bench. Oga's face. Oga's voice. # route:15
-FELIX: But Oga does not beg for a seat.
-PAPA EBI: Every big man begs somewhere. You just don't see the place.
+FELIX: That man on the bench. Oga's face, Oga's voice. But Oga does not beg for a seat. # route:15
 FELIX: Two months, no salary. Still, I ironed the uniform.
-* [Two months, and you iron it?]
-    TARI: Two months, and you still iron it?
-    FELIX: He paid my mother's hospital bill in March. Cash. He refused my thanks.
-* [Why do you stay?]
-    TARI: Why do you stay?
-    FELIX: Half of Kelewe is on that payroll. Show me the other job.
-    ZAINAB: Five of my pupils' fathers. I counted from the register.
-* [(Say nothing.) # silence]
-    DIR: Tari keeps the bow on the lanterns. # beat
-    FELIX: I know. Not my business. I only guard the gate. # look:felix:water
-- -> mid
+FELIX: He paid my mother's hospital bill in March. Cash. He refused my thanks.
+-> mid
 
 = mid
 { on_board(EBI):
@@ -367,13 +301,10 @@ FELIX: Two months, no salary. Still, I ironed the uniform.
 -> mid_two
 
 = ebi_beat
-DIR: A trickle from the cooler runs down the deck to Tari's foot. # route:25 # sfx:ice_shift
-PAPA EBI: Only ice, Tari. If this boat sinks, it is not from me. # losable
-PAPA EBI: They will pay me next week. Since February, it is next week.
+PAPA EBI: They will pay me next week. Since February, it is next week. # route:25 # sfx:ice_shift
 { n08_carried:
     WARISO: Ebi. The prawn man. Everybody is paid on Friday. I have said so.
-    PAPA EBI: You talk like him. Tell him Friday has passed four times.
-    DIR: Wariso opens his mouth, and closes it. # act:wariso:swallow_words # beat
+    PAPA EBI: You talk like him. Tell him Friday has passed four times. # act:wariso:swallow_words # beat
 - else:
     FELIX: Next week is his favourite day, Papa. # losable
 }
@@ -386,8 +317,7 @@ PAPA EBI: They will pay me next week. Since February, it is next week.
 -> balcony
 
 = zainab_beat
-ZAINAB: I set them a composition this week. My Town in Ten Years. # route:35 # act:zainab:hold_books
-ZAINAB: Nineteen wrote about the resort. One wrote about water.
+ZAINAB: I set them My Town in Ten Years. Nineteen wrote about the resort. One wrote about water. # route:35 # act:zainab:hold_books
 { n08_carried:
     WARISO: What did the one write?
     ZAINAB: That her mother says the gate is tired. Small girl. Too many questions.
@@ -395,13 +325,11 @@ ZAINAB: Nineteen wrote about the resort. One wrote about water.
 - else:
     FELIX: Which one wrote about water?
     ZAINAB: A small girl. Too many questions. She wrote that the gate is tired.
-    PAPA EBI: Children hear everything. It is we who are deaf.
 }
 -> balcony
 
 = balcony
-DIR: Halfway. The resort is close enough now to count its windows. # route:50 # clock:2350 # cam:far_shore_balcony
-DIR: Third floor, a balcony hung with long lanterns. A big man comes to the rail with a glass. # look:tari:balcony # act:wariso_tonight:raise_glass
+DIR: Halfway. Third floor, a balcony hung with long lanterns. A big man comes to the rail with a glass. # route:50 # clock:2350 # cam:far_shore_balcony # look:tari:balcony # act:wariso_tonight:raise_glass
 SOUND: A loudspeaker over the water, a man's voice: To Kelewe! To dry sand! Then clapping. # sfx:pa_toast
 ~ clue_balcony = true
 { n08_carried:
@@ -410,14 +338,11 @@ SOUND: A loudspeaker over the water, a man's voice: To Kelewe! To dry sand! Then
 -> balcony_felix
 
 = balcony_wariso
-DIR: The man on the balcony shoots his cuff and checks his watch. # act:wariso_tonight:check_watch
-DIR: On the boat, Wariso shoots his cuff the same way, and looks at a bare wrist. # act:wariso:check_bare_wrist # cam:close:wariso # beat
+DIR: The balcony man shoots his cuff and checks his watch. In the boat, Wariso does it to a bare wrist. # act:wariso_tonight:check_watch # act:wariso:check_bare_wrist # cam:close:wariso # beat
 LEDGER: Mr Wariso on his balcony, giving the toast. Mr Wariso in my boat. # clue:balcony # sfx:pencil
 { on_board(FELIX):
     FELIX: Oga is there. # look:felix:balcony # beat
     FELIX: Oga is here. # look:felix:wariso
-    WARISO: Felix, have you been drinking on duty?
-    FELIX: No, sir. I wish, sir.
 }
 WARISO: Who is that man? Who gave him my speech?
 * [He looks like you.]
@@ -430,8 +355,7 @@ WARISO: Who is that man? Who gave him my speech?
     DIR: Nobody answers. On the balcony the big man laughs. On the boat, no laugh comes. # beat:long
     WARISO: Don't all look at me.
 -
-WARISO: I see. I am in my bed. This is the fish I ate. # beat
-WARISO: Fine. In a dream there is no lawyer.
+WARISO: I see. I am in my bed. This is the fish I ate. In a dream there is no lawyer. # beat
 { smooth():
     -> wariso_opens
 }
@@ -461,7 +385,6 @@ DIR: He shuts his eyes and holds the seat with both hands. # beat
 FELIX: That is Oga. See him checking the time? Every two minutes. # look:felix:balcony # act:wariso_tonight:check_watch
 LEDGER: Mr Wariso on his balcony, giving the toast. Then who is on my bench? # clue:balcony # sfx:pencil
 ZAINAB: So who gave you a watch at the jetty?
-PAPA EBI: A cousin. Rich men have cousins everywhere.
 * [Has he a brother?]
     TARI: Has he a brother?
     FELIX: One. In Port Harcourt. Thin like broom. That was not him.
@@ -474,8 +397,7 @@ PAPA EBI: A cousin. Rich men have cousins everywhere.
 -
 DIR: Felix picks the watch up by its strap and turns it over. He reads the back twice. # act:felix:read_watch # cam:close:watch
 FELIX: We contributed for this. All the staff. From the salary they did not pay.
-FELIX: It is for after the toast. He has not received it yet.
-DIR: He puts it down very carefully, and wipes his fingers on his trousers. # act:felix:put_down_watch # beat
+FELIX: It is for after the toast. He has not received it yet. # act:felix:put_down_watch # beat
 { smooth():
     -> felix_opens
 }
@@ -502,26 +424,16 @@ DIR: Nobody talks. Papa Ebi holds the cooler shut with both feet. # beat
 -> radio_two
 
 = radio_two
-{
-- town_radio == RADIO_STRANGER:
-    ANNOUNCER: Water report. Normal. Weather tomorrow: fine and dry. # radio # route:62 # clock:2354
-- town_radio == RADIO_PIRATE:
-    SUNNY: Water report, the real one. Fifth step at the Old Jetty. Go and count. # radio # route:62 # clock:2354
-- else:
-    SUNNY: Water report. On paper, normal. I am also looking out of my window. # radio # route:62 # clock:2354
-}
-DIR: Ahead, the fog. It stands across the water as it always stands. The party lights stop at it. # cam:bow # route:68 # sfx:engine_muffle
+DIR: Ahead, the fog. It stands across the water as it always stands. The party lights stop at it. # cam:bow # route:68 # clock:2354 # sfx:engine_muffle
 { n08_carried:
-    WARISO: I wrote to the ministry about that fog. It spoils the brochure.
-    TARI: What did they say?
-    WARISO: They asked me, which fog.
+    WARISO: I wrote to the ministry about that fog. It spoils the brochure. They asked me, which fog.
 - else:
     PAPA EBI: They wanted to put lanterns on that fog. For the opening. # losable
     FELIX: The lanterns came back wet. Nobody could say how. # losable
 }
 {
 - town_radio == RADIO_STRANGER:
-    ANNOUNCER: The time is twelve midnight exactly, and Radio Kelewe wishes all its listeners a very— # radio # clock:2358
+    ANNOUNCER: The time is twelve midnight exactly, and Radio Kelewa wishes all its listeners a very— # radio # clock:2358
 - town_radio == RADIO_PIRATE:
     SUNNY: Eleven fifty-eight. Watch your feet, Kelewe. This is the minute it— # radio # clock:2358
 - else:
@@ -548,20 +460,15 @@ DIR: The ledger, open on Tari's knee. Three fares. The pencil. # do:open_ledger 
 * {on_board(FELIX)} [Felix # mark:felix]
     ~ n08_mark = FELIX
     DIR: A small mark beside his name. # sfx:pencil
-    FELIX: Is it the ticket? I said deduct it.
-    TARI: It is not the ticket.
-    FELIX: Then deduct that also.
+    FELIX: Is it the ticket? I said deduct it. Deduct that also.
 * {on_board(EBI)} [Papa Ebi # mark:ebi]
     ~ n08_mark = EBI
     DIR: A small mark beside his name. # sfx:pencil
-    PAPA EBI: Your father marked me once. I caught nothing for one week.
-    TARI: And after?
-    PAPA EBI: After, plenty. So mark me well.
+    PAPA EBI: Your father marked me once. One week, I caught nothing. After, plenty. So mark me well.
 * {on_board(ZAINAB)} [Corper Zainab # mark:zainab]
     ~ n08_mark = ZAINAB
     DIR: A small mark beside her name. # sfx:pencil
-    ZAINAB: Are you marking me? I mark people all day.
-    ZAINAB: It is not nice, is it. I will tell my pupils.
+    ZAINAB: Are you marking me? I mark people all day. It is not nice, is it.
 * [Leave the page as it is # mark:none]
     DIR: Tari closes the book on the pencil. # sfx:book_close
     { on_board(EBI):
@@ -572,8 +479,7 @@ DIR: The ledger, open on Tari's knee. Three fares. The pencil. # do:open_ledger 
 -
 DIR: Nobody speaks. The engine sounds far off, as if it belongs to another boat. # cam:wide_fog # beat:long
 { n08_carried:
-    DIR: Wariso wrings out one cuff over the side. The drops make no sound going in. # act:wariso:wring_cuff # beat
-    WARISO: When I wake up, I will raise that lobby. One step. Two steps.
+    WARISO: When I wake up, I will raise that lobby. One step. Two steps. # act:wariso:wring_cuff # beat
 - else:
     DIR: On the ledger, the watch. Its hands have not moved from two minutes to twelve. # cam:close:watch # beat
 }
@@ -604,8 +510,7 @@ DIR: The Far Shore landing. Lanterns down to the waterline, a banner, dry sand r
 
 = shore_wariso
 { on_board(FELIX):
-    DIR: Felix straightens his belt. He looks at the balcony, then at the man in the boat. # act:felix:step_off
-    FELIX: Sir. I will be at my post, sir. Whichever of you is asking.
+    FELIX: Sir. I will be at my post, sir. Whichever of you is asking. # act:felix:step_off # look:felix:balcony
 }
 DIR: Wariso stands with his shoe on the gunwale. Ahead, the lobby doors are open, bright, and dry. # act:wariso:foot_on_gunwale # cam:lobby_doors
 WARISO: I stood in there. A chair floated past me. I knew the chair.
@@ -640,7 +545,7 @@ DIR: The Old Jetty. The band across the water has gone home. Water at the fifth 
     DIR: Wariso climbs out and sits on the jetty bench, jacket folded beside him. Dauda stares. # act:wariso:sit_bench # look:dauda:wariso
     DAUDA: Is that who I think it is?
     TARI: He thinks he is asleep.
-    DAUDA: Good. Let me also dream my four weeks.
+    DAUDA: Good. Let me also dream my three weeks.
 - else:
     DIR: He is still on the bench, bolt upright. Somebody has put the ferry blanket round him. # look:tari:wariso
     DAUDA: He will not go. He says he paid a deposit.
@@ -669,21 +574,18 @@ WARISO: Half of Kelewe eats from my payroll. When you play that, tell them who t
 DIR: Tari stops the tape. Dauda looks away, at the water. # sfx:recorder_click # look:dauda:water # beat
 ~ item_recording = true
 LEDGER: One tape. Mr Wariso, his own voice. The order, the gate, the drawer. # item:recording # sfx:pencil
-DAUDA: Felix's salary. My four weeks. All inside that small tape.
+DAUDA: Felix's salary. My three weeks. All inside that small tape.
 -> lastbeat
 
 = dawn_watch
 ~ n08_dawn = N08_WATCH
 ~ wariso_state = WARISO_SHAKEN
-TARI: Dauda. Stay with him.
-DAUDA: Where are you taking a dead watch at this hour?
-TARI: To the owner.
+TARI: Dauda. Stay with him. The watch is going to its owner.
 DIR: Patience crosses again, alone. No radio. The resort is dark but for one balcony. # do:cast_off # route:100 # cam:far_shore_balcony
 { on_board(FELIX):
-    DIR: Felix is on the staff gate. He sees what is in Tari's hand and opens without a word. # act:felix:open_gate
-    FELIX: Third floor. I did not see you.
+    FELIX: Third floor. I did not see you. # act:felix:open_gate
 - else:
-    DIR: Nobody is on the staff gate. Felix never reached his shift. The stairs are easy to find. # cam:staff_gate
+    DIR: Nobody is on the staff gate. Felix never reached his shift. # cam:staff_gate
 }
 DIR: The balcony. Empty glasses, a cake with one slice gone. A big man alone, both shoes on. # cam:balcony # act:wariso_tonight:turn
 WARISO: The party is over. If it is the ferry contract, see my secretary.
@@ -691,8 +593,7 @@ DIR: Tari lays the stopped watch on the table in front of him. # act:tari:lay_wa
 DIR: He looks at it. Then at the one on his wrist. He reads the back of each. # act:wariso_tonight:compare_watches # beat:long
 WARISO: My staff gave me this four hours ago. There is one. They could hardly afford one.
 TARI: A man gave me that at the jetty tonight. He said water came through the lobby.
-DIR: He holds one watch to each ear, like a child. Only one of them ticks. # act:wariso_tonight:listen_watches # beat
-DIR: He picks up the telephone. His hand is not steady. # act:wariso_tonight:phone # sfx:phone_lift
+DIR: He holds one watch to each ear. Only one ticks. He picks up the telephone. # act:wariso_tonight:listen_watches # act:wariso_tonight:phone # sfx:phone_lift # beat
 { boma_job == BOMA_SACKED:
     ~ boma_job = BOMA_OPERATOR
     WARISO: The woman we removed from Gate Nine. Put her back. Tonight. I know what I signed.
@@ -718,8 +619,7 @@ WARISO: And my shoe?
 DIR: Tari does not answer quickly enough. # beat
 DAUDA: Under the bench, sir. I will find it for you in the morning.
 WARISO: Yes. It would be there. A man should not eat fish so late.
-WARISO: Keep the watch. Even in a dream, I pay. # act:wariso:stand
-DIR: He straightens the wet jacket and thanks them both, like a man leaving a meeting. # act:wariso:nod_thanks
+WARISO: Keep the watch. Even in a dream, I pay. # act:wariso:stand # act:wariso:nod_thanks
 DAUDA: You were kind to him.
 TARI: Was I?
 DAUDA: Ask me in one week.

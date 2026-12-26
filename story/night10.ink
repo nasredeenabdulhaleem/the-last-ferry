@@ -40,7 +40,7 @@ INCLUDE ledger.ink
 // ---------------------------------------------------------------------
 === recap ===
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. Here is the summary for yesterday. # phase:recap # save:recap # cam:black # radio:on # radio
+    ANNOUNCER: This is Radio Kelewa. Here is the summary for yesterday. # phase:recap # save:recap # cam:black # radio:on # radio
     ANNOUNCER: There was light rain. The ferry, Patient, did not operate. # radio
     { n09_carried:
         ANNOUNCER: A ticket officer, Mr Dauda, did not cross the lagoon and sustained no injuries. # radio
@@ -52,8 +52,7 @@ INCLUDE ledger.ink
     - else:
         ANNOUNCER: Nobody was seen sharing a flask at the ticket booth at four this morning. # radio
     }
-    ANNOUNCER: There is no queue at the Old Jetty. Residents are advised not to join it. # radio
-    ANNOUNCER: Midnight Sunny is on leave. He sends his regards. # radio # beat
+    ANNOUNCER: There is no queue at the Old Jetty. Residents are advised not to join it. # radio # beat
 - else:
     { town_radio == RADIO_PIRATE:
         SUNNY: You found me. Good. Don't tell anybody the number. # phase:recap # save:recap # cam:black # radio:on # radio:static # radio
@@ -62,22 +61,23 @@ INCLUDE ledger.ink
     }
     SUNNY: Last night, rain like judgment. One lamp crossed anyway. You know the lamp. # radio
     { n09_carried:
-        SUNNY: They say Dauda crossed in it, both hands tied in white cloth. Dauda says he was in bed. # radio
+        SUNNY: They say Dauda crossed in it, both hands tied in white cloth. Dauda says he was tying boats. # radio
     - else:
-        SUNNY: They say Dauda stood on the jetty in it, both hands tied in white. Dauda says he was in bed. # radio
+        SUNNY: They say Dauda stood on the jetty in it, both hands tied in white. Dauda says he was tying boats. # radio
     }
     { n09_dawn == N09_TELL:
         SUNNY: And at four this morning, two people at the ticket booth, not greeting. I name nobody. # radio
     - else:
         SUNNY: And at four this morning, two people at the ticket booth, sharing one flask. I name nobody. # radio
     }
-    SUNNY: Tonight I hear the Old Jetty has a queue. A queue! In Kelewe! # radio
-    { town_radio == RADIO_PIRATE:
-        SUNNY: I am leaving this machine to talk by itself. I want to see it. # radio
-    - else:
-        SUNNY: I am putting on a long tape and going to see it with my own eyes. # radio
+    { n07_dawn == N07_WAIT && trust_sunny && town_radio != RADIO_PIRATE:
+        SUNNY: The paper I promised you, I read at six. All of it. Ask your neighbour. # radio
     }
-    SUNNY: Three seats, my people. Three. # radio # beat
+    { town_radio == RADIO_PIRATE:
+        SUNNY: Tonight the Old Jetty has a queue. I am leaving this machine talking, to go and see. # radio # beat
+    - else:
+        SUNNY: Tonight the Old Jetty has a queue. I am putting on a long tape, to go and see. # radio # beat
+    }
 }
 TITLE: Full Boat # card:night
 -> jetty
@@ -94,7 +94,6 @@ TITLE: Full Boat # card:night
 }
 DIR: The Old Jetty. Lanterns from the booth to the road. Bundles, basins, sleeping children. # phase:jetty # save:jetty # cam:jetty_wide # clock:2332 # route:0
 DIR: Patience at the end, engine ticking over. Three seats. Sixty people looking at them. # cam:over_tari
-DAUDA: Sixty-one names. I stopped at sixty-one. The biro finished. # act:dauda:hold_up_list
 { town_wedding == WED_LEFT:
     DAUDA: And Kunle has a letter from the capital. Go and hear it. I am tired of hearing it.
 }
@@ -136,18 +135,20 @@ DAUDA: Still sixty-one. Still three. Choose, my friend.
 -> hub
 
 = seen_dauda
-DIR: Dauda at the booth, an exercise book open on the shutter ledge. # look:tari:dauda # cam:close:dauda
-DIR: Both his hands are bandaged. He holds the biro like a spoon. # look:tari:dauda.hands
-DAUDA: Everybody has a number. Nobody likes their number.
+DIR: Dauda at the booth, an exercise book open on the ledge. Both his hands are bandaged. # look:tari:dauda # look:tari:dauda.hands # cam:close:dauda
+DAUDA: Sixty-one names. Everybody has a number. Nobody likes their number. # act:dauda:hold_up_list
 * [What happened to your hands?]
     TARI: What happened to your hands?
     DAUDA: Hands are hands. Look at the list.
     DIR: He puts them under the ledge. # act:dauda:hide_hands # beat
 * [Who is number one?]
     TARI: Who is number one?
-    DAUDA: Me. I wrote the list.
-    TARI: You're not crossing.
-    DAUDA: I know. But I am number one.
+    DAUDA: Me. I wrote the list. I am not crossing. But I am number one.
+* [Promise me something.]
+    TARI: If I ever ask you how this ends for me, don't tell me.
+    DAUDA: How would I know how it ends?
+    TARI: Promise.
+    DAUDA: I promise. Since when do you ask me for promise? # beat
 * [(Say nothing.) # silence]
     DIR: Tari reads the list upside down. # beat
     DAUDA: Don't read it like that. Half of them paid me groundnut to move up. # look:dauda:tari
@@ -162,13 +163,12 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
 = look_risi
 { look_risi == 1:
     DIR: Mama Risi walks the queue with a basin on her head. She is selling, not waiting. # look:tari:risi # cam:close:risi
-    MAMA RISI: Sixty hungry people in one place. Tari, this is not queue. This is market.
     { town_shop == SHOP_BURNED:
         MAMA RISI: No shop, no problem. My head is the shop now.
     - else:
         MAMA RISI: I locked the shop and carried the shop to the customers.
     }
-    MAMA RISI: But those resort boys have pumped water two days. Who is feeding them? One seat.
+    MAMA RISI: Those resort boys have pumped two days. Who is feeding them? One seat.
 }
 + {not on_board(RISI) && seats_taken() < 3} [Seat Mama Risi # seat:risi]
     ~ take_seat(n10_seat1, n10_seat2, n10_seat3, RISI)
@@ -185,8 +185,7 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
     {
     - town_wedding == WED_LEFT:
         DIR: Kunle alone on a suitcase, a letter folded small in his fist. # look:tari:kunle # cam:close:kunle
-        KUNLE: She wrote. From the capital. Three pages, and none of them about me.
-        KUNLE: She found that inspector's office. The report is on a big table now.
+        KUNLE: She wrote, from the capital. She found that inspector's office. The report is on a big table now.
         { halima_state == HALIMA_RETURNED:
             KUNLE: She says the inspector is coming back. With signatures this time.
         }
@@ -194,14 +193,10 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
     - town_wedding == WED_MARRIED:
         DIR: Kunle and Ifeoma on one suitcase. She wears his jacket. He holds both their shoes. # look:tari:kunle # cam:close:kunle
         KUNLE: One week married. Our honeymoon is this queue.
-        IFEOMA: Numbers forty and forty-one. We were nineteen. He kept letting people pass.
-        KUNLE: They had children!
-        IFEOMA: Everybody has children, Kunle. That is how there are sixty of us.
     - else:
         DIR: Kunle and Ifeoma, one at each end of the same suitcase. # look:tari:kunle # cam:close:kunle
         KUNLE: We are still postponed.
         IFEOMA: We are still talking. It is a different thing.
-        KUNLE: She says it is a different thing.
     }
     { town_wedding != WED_LEFT:
         IFEOMA: If there is one seat, take him. He cannot swim.
@@ -226,16 +221,14 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
 // -- Boma and Nengi ---------------------------------------------------
 = look_gate
 { look_gate == 1:
-    DIR: Boma holds Nengi by the wrist. Nengi leans the other way, like a goat on a rope. # look:tari:nengi # cam:close:nengi
-    DIR: Stiff rubber boots, a size too big. A tin whistle on a string round her neck. # look:tari:nengi.boots # sfx:boots_squeak
+    DIR: Boma holds Nengi by the wrist. Stiff rubber boots, a size too big. A tin whistle round her neck. # look:tari:nengi # look:tari:nengi.boots # cam:close:nengi # sfx:boots_squeak
     BOMA: Take her across. My sister is at the junction with a torch. Only her.
-    NENGI: I am not going without you. I have said it four times. Should I say five?
+    NENGI: I am not going without you. I have said it four times.
     { boma_job == BOMA_SACKED:
-        BOMA: They took my pass. They did not take my eyes. I am staying near that gate.
+        BOMA: They took my pass, not my eyes. I am staying near that gate. Tari. Please. # look:boma:tari # beat
     - else:
-        BOMA: I have a shift. Somebody has to sit with that wheel tonight.
+        BOMA: I have a shift. Somebody has to sit with that wheel tonight. Tari. Please. # look:boma:tari # beat
     }
-    BOMA: Tari. Please. # look:boma:tari # beat
 }
 + {not on_board(NENGI) && seats_taken() < 3} [Seat Nengi # seat:nengi]
     ~ take_seat(n10_seat1, n10_seat2, n10_seat3, NENGI)
@@ -255,9 +248,8 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
 // -- Midnight Sunny ---------------------------------------------------
 = look_sunny
 { look_sunny == 1:
-    DIR: A broad man with headphones round his neck, plugged into nothing. People turn when he talks. # look:tari:sunny # cam:close:sunny
-    SUNNY: Captain Preye's child! In the flesh! Every night I describe that lamp. # music:sunny
-    SUNNY: Nobody told me it smells of diesel.
+    DIR: A small man in a cardigan, headphones round his neck, plugged into nothing. People turn when he talks. # look:tari:sunny # cam:close:sunny
+    SUNNY: Captain Preye's child! Every night I describe that lamp. Nobody told me it smells of diesel. # music:sunny
     {
     - town_radio == RADIO_STRANGER:
         SUNNY: They gave my chair to a man who reads. Reads! So I have time.
@@ -266,7 +258,6 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
     - else:
         SUNNY: The station is playing a tape. Forty minutes of me. I am very good tonight.
     }
-    SUNNY: I want to see that lobby. A radio man who has not seen is a gossip.
 }
 + {not on_board(SUNNY) && seats_taken() < 3} [Seat Midnight Sunny # seat:sunny]
     ~ take_seat(n10_seat1, n10_seat2, n10_seat3, SUNNY)
@@ -283,13 +274,11 @@ DAUDA: Fourteen is giving me headache. I call fourteen, two people answer.
 { look_wariso == 1:
     DIR: Mr Wariso at the very back, trousers rolled, good shoes in one hand. # look:tari:wariso # cam:close:wariso
     { wariso_state == WARISO_SHAKEN:
-        DIR: He keeps turning the watch on his wrist, as if it might say something else. # act:wariso:turn_watch
-        WARISO: Sixty-one. I asked your friend for the last number. He was happy to give it.
+        WARISO: Sixty-one. I asked your friend for the last number. He was happy to give it. # act:wariso:turn_watch
         WARISO: My staff are across. I have things to say to them. Tonight, before I change my mind.
     - else:
         WARISO: My launch is under my own jetty. So. I am number sixty-one.
-        WARISO: Name a price for all three seats. I will not insult you with a small one.
-        WARISO: Forty staff across. If I am not there by morning, they will say Wariso ran.
+        WARISO: Name a price for all three seats. My staff are across. They will say Wariso ran.
     }
 }
 + {not on_board(WARISO) && seats_taken() < 3} [Seat Mr Wariso # seat:wariso]
@@ -310,21 +299,9 @@ DIR: Blessing shells another groundnut and hums. She waves Tari on. # look:tari:
 -> hub
 
 = seen_blessing
-DIR: Blessing, very pregnant, on an upturned basin, shelling groundnuts into her lap. # look:tari:blessing # cam:close:blessing
-DIR: She hums while she works. Four notes, then the same four. # music:blessing
+DIR: Blessing, very pregnant, on an upturned basin, shelling groundnuts. She hums four notes, then the same four. # look:tari:blessing # cam:close:blessing # music:blessing
 BLESSING: Tari. Cancel my name. Fourteen. Give it to somebody with small children.
-* [You should be the first across.]
-    TARI: You should be the first across. The hospital road—
-    BLESSING: Ese says first babies are slow. I believe her.
-    BLESSING: This one is not in a hurry. He takes after me.
-* [Where is your husband?]
-    TARI: Where is your husband?
-    BLESSING: Across, on the pump, since the lobby. He sends groundnut. That is how I know he's alive.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the basin, then at the boat. # beat
-    BLESSING: Don't count me, Tari. I can see you counting. # look:blessing:tari
-    BLESSING: I will go home and put my feet up. The room is close.
--
+BLESSING: Ese says first babies are slow. This one is not in a hurry. My room is close.
 DIR: One hand goes to the small of her back. She does not notice it go. # act:blessing:hand_to_back
 { look_blessing2 && not clue_newborn:
     DIR: Tari looks up the jetty, at the woman by the lamp. Then back at the basin. # look:tari:blessing2 # beat
@@ -336,11 +313,9 @@ DIR: One hand goes to the small of her back. She does not notice it go. # act:bl
 // -- Blessing from tomorrow -------------------------------------------
 = look_blessing2
 { look_blessing2 == 1:
-    DIR: By the lamp, a woman with a newborn tied against her chest. # look:tari:blessing2 # cam:close:blessing2
+    DIR: By the lamp, a woman with a newborn tied to her chest. One hand rests on her back. # look:tari:blessing2 # cam:close:blessing2 # act:blessing2:hand_to_back
     DIR: She hums to it. Four notes, then the same four. # music:blessing
-    DIR: One hand rests at the small of her back, out of habit. # act:blessing2:hand_to_back
-    BLESSING: Tari. Number fourteen. Don't let Dauda cancel it.
-    BLESSING: His father is across, on the pump. He has not seen him yet.
+    BLESSING: Tari. Number fourteen. His father is across, on the pump. He has not seen him yet.
     BLESSING: He came this afternoon. Ese said first babies are slow. Ese lied.
     { seen_blessing && not clue_newborn:
         DIR: Tari looks down the jetty, at the basin. Then back at the lamp. # look:tari:blessing # beat
@@ -366,12 +341,9 @@ DIR: One hand goes to the small of her back. She does not notice it go. # act:bl
     DIR: The queue. Nobody has moved up. Nobody has gone home. # cam:queue
     -> hub
 }
-DIR: Papa Ebi, asleep on his cooler, a paddle across his knees. # cam:queue # look:tari:ebi
-PAPA EBI: I am not sleeping. I am guarding fish with my eyes closed.
-DIR: Corper Zainab marks exercise books by torch, the school keys round her neck. # look:tari:zainab # sfx:keys
-ZAINAB: Thirty-eight. I have marked forty scripts waiting. "Name our state capital." Nine wrote Kelewe.
-DIR: Tonye works the line in a life jacket, though he is on dry planks. # look:tari:tonye
-TONYE: Express canoe! No list, no number! Life jacket is extra! It's my uncle's.
+DIR: Papa Ebi asleep on his cooler. Corper Zainab marking by torch, the school keys round her neck. # cam:queue # look:tari:ebi # look:tari:zainab # sfx:keys
+ZAINAB: "Name our state capital." Nine wrote Kelewe.
+TONYE: Express canoe! No list, no number! Life jacket is extra! It's my uncle's. # look:tari:tonye
 -> hub
 
 // ---------------------------------------------------------------------
@@ -379,6 +351,9 @@ TONYE: Express canoe! No list, no number! Life jacket is extra! It's my uncle's.
 // from the seats alone, so no ride, mark or reply can lose it.
 // ---------------------------------------------------------------------
 === boarding ===
+DIR: Tari rings the bell. Twice. Sixty faces turn. Dauda reads out three numbers. # phase:boarding # save:boarding # sfx:bell_twice # cam:seats # act:dauda:read_list
+// The state changes sit AFTER the save line on purpose: a resume at save:boarding
+// restores the snapshot taken at that line and runs them exactly once.
 ~ n10_carried = on_board(BLESSING2)
 { on_board(RISI):
     ~ trust_risi = true
@@ -401,8 +376,6 @@ TONYE: Express canoe! No list, no number! Life jacket is extra! It's my uncle's.
 { on_board(WARISO) && wariso_state == WARISO_SHAKEN:
     ~ proof_wariso = true
 }
-DIR: Tari rings the bell. Twice. Sixty faces turn. # phase:boarding # save:boarding # sfx:bell_twice # cam:seats
-DAUDA: Three numbers! When I call you, you go. When I don't, you don't. # act:dauda:read_list
 { on_board(RISI):
     DIR: Mama Risi comes down basin first. # act:risi:board
     MAMA RISI: Shift. The fish sits. I will manage the edge.
@@ -463,8 +436,7 @@ DAUDA: Three numbers! When I call you, you go. When I don't, you don't. # act:da
 DIR: The rest of the list sits back down. Nobody shouts. # cam:queue # beat
 * [I'll come back for them.]
     TARI: Tell them I'll come back.
-    DAUDA: With which boat? This same three seats?
-    DAUDA: I will tell them. They will not believe me. But I will tell them.
+    DAUDA: With which boat? I will tell them. They will not believe me.
 * [Give me the list.]
     TARI: Give me the list.
     DIR: Dauda tears out the page with his teeth and the flat of one hand. # act:dauda:tear_page
@@ -474,18 +446,15 @@ DIR: The rest of the list sits back down. Nobody shouts. # cam:queue # beat
     DIR: Tari looks along the jetty, face by face. # look:tari:queue # beat:long
     DAUDA: Don't do that. Drive. I will stay with them. # look:dauda:tari
 -
-DIR: The engine starts. # sfx:engine_start
 -> crossing
 
 // ---------------------------------------------------------------------
 === crossing ===
-DIR: Patience leaves the jetty. Behind, a row of lanterns that does not get shorter. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm
+DIR: Patience leaves the jetty. Behind, a row of lanterns that does not get shorter. # phase:crossing # save:crossing # sfx:engine_start # do:cast_off # route:5 # clock:2340 # cam:helm
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. The time is eleven forty-five. # radio
-    ANNOUNCER: Water levels are normal. Residents near the lagoon should remain near the lagoon. # radio
+    ANNOUNCER: Radio Kelewa. Water levels are normal. Residents near the lagoon should remain near the lagoon. # radio
 - else:
     SUNNY: This is Midnight Sunny, on tape. If you are hearing this, I am in a queue. # radio # music:sunny
-    SUNNY: Eleven forty, if nobody has touched the machine. One lamp should be leaving. # radio
 }
 { rough():
     DIR: The bow slaps down. Everybody finds something to hold. # sfx:hull_slap
@@ -500,7 +469,6 @@ DIR: Mama Risi rides with the basin on her knees, counting wraps of fish with on
 MAMA RISI: Twelve boys on that pump. Twelve wraps. Wariso can owe me. Hunger cannot.
 { on_board(WARISO):
     WARISO: I will pay you, madam. In full. # losable
-    MAMA RISI: With what? I heard your lobby is now fish pond. # losable
 }
 * [You could have sold it all there.]
     TARI: You could have sold every wrap on that jetty.
@@ -511,11 +479,9 @@ MAMA RISI: Twelve boys on that pump. Twelve wraps. Wariso can owe me. Hunger can
 * [(Say nothing.) # silence]
     DIR: Tari trims the lamp. # beat
     MAMA RISI: You gave me a seat when rich man was begging. I saw it. # look:risi:tari
-    MAMA RISI: I am not saying thank you. I am saying I saw it.
 -
 { smooth():
-    MAMA RISI: The last big water, I carried my mother up that hill on my back. # act:risi:soften
-    MAMA RISI: The whole way, she complained of my shoulder bones.
+    MAMA RISI: The last big water, I carried my mother uphill. She complained of my shoulder bones. # act:risi:soften
 - else:
     MAMA RISI: Abeg, steady! This basin is my pension. # act:risi:hug_basin
 }
@@ -536,11 +502,9 @@ MAMA RISI: I will argue while I am going. # beat
 = kunle_talk
 DIR: Kunle sits with the suitcase on his knees, both arms round it. # cam:close:kunle # route:20
 { town_wedding == WED_LEFT:
-    KUNLE: I am going to stand outside that ministry with her. Then we come back.
-    KUNLE: With my cousin's lorry. He owes me. I was his best man. # music:kunle
+    KUNLE: I will stand outside that ministry with her. Then we come back, with my cousin's lorry. # music:kunle
 - else:
-    KUNLE: My cousin has a lorry on the other side. He owes me. I was his best man. # music:kunle
-    KUNLE: Tomorrow I park it at the junction. For anybody. Facing out.
+    KUNLE: My cousin has a lorry across. Tomorrow I park it at the junction. For anybody. Facing out. # music:kunle
 }
 * [Can you drive a lorry?]
     TARI: Can you drive a lorry?
@@ -554,7 +518,6 @@ DIR: Kunle sits with the suitcase on his knees, both arms round it. # cam:close:
 * [(Say nothing.) # silence]
     DIR: Tari watches the water ahead. # beat
     KUNLE: You think I can't do it. Everybody thinks. It is fine. # look:kunle:tari
-    KUNLE: I thought I couldn't get married also.
 -
 { smooth():
     { town_wedding == WED_MARRIED:
@@ -577,7 +540,6 @@ KUNLE: Tell me when, Tari. Only that. I will have the engine running.
 = ifeoma_talk
 DIR: Ifeoma has an exercise book open on her knee, a torch in her teeth. # cam:close:ifeoma # route:26 # music:ifeoma
 IFEOMA: Eleven houses on my street with somebody who cannot walk fast. I have written them.
-IFEOMA: Old Pa Dokubo is two of the eleven. He counts for his chair.
 * [Why are you writing it?]
     TARI: Why are you writing it?
     IFEOMA: Because nobody else has a list. Dauda has a queue. It is not the same.
@@ -594,12 +556,11 @@ IFEOMA: Old Pa Dokubo is two of the eleven. He counts for his chair.
     IFEOMA: Thank you. You're the first person tonight who has not told me to rest. # look:ifeoma:tari
 -
 { smooth():
-    IFEOMA: I packed a bag once, you know. To leave all of this. # look:ifeoma:water
-    IFEOMA: It is still packed. Now it has first aid in it.
+    IFEOMA: I packed a bag once, to leave all of this. Now it has first aid in it. # look:ifeoma:water
 - else:
     IFEOMA: If this page gets wet I start again. So drive like you love me. # act:ifeoma:cover_page
 }
-IFEOMA: When you say go, I knock on eleven doors. I have timed it. Nine minutes.
+IFEOMA: When you say go, I knock on eleven doors. Nine minutes. I timed it.
 -> after_ifeoma
 
 = after_ifeoma
@@ -616,9 +577,7 @@ DIR: Nengi kneels on the seat, backwards, looking upstream. One small lamp, far 
 - else:
     NENGI: That is her window. If the lamp is on, she is sitting with the wheel.
 }
-NENGI: How many can Patience carry if they are small?
-TARI: Three seats.
-NENGI: I am half. So, six of me.
+NENGI: How many can Patience carry if they are small? I am half. So, six of me.
 * [Six of you would sink us.]
     TARI: Six of you would sink us with questions alone.
     NENGI: Questions don't weigh. I asked my teacher.
@@ -631,8 +590,6 @@ NENGI: I am half. So, six of me.
 -
 { smooth():
     SOUND: Two thin notes on a tin whistle. She tries a third and gives up. # sfx:tin_whistle # act:nengi:play_whistle
-    TARI: Where did you learn that?
-    NENGI: Nowhere. It was already in the whistle.
 - else:
     DIR: Nengi sits down fast and holds the whistle in her fist. # act:nengi:grip_whistle # sfx:boots_squeak
 }
@@ -654,8 +611,7 @@ NENGI: If you ever ring that bell for a real thing, I will run and tell her. I a
 
 = boma_talk
 DIR: Boma opens the canvas bag on her knees. A strip of glass, glued to a card. Snapped in two. # cam:close:boma # route:38 # act:boma:show_glass # music:boma
-BOMA: Tell-tale. You glue glass across a crack. If the crack moves, the glass breaks.
-BOMA: I glued this one on Monday. It broke on Wednesday.
+BOMA: Tell-tale. You glue glass across a crack. I glued this on Monday. It broke on Wednesday.
 LEDGER: Boma: glass tell-tale from Gate Nine, on a card. Glued Monday. Broken Wednesday. Her signature. # sfx:pencil
 * [How wide is the crack?]
     TARI: How wide is it now?
@@ -676,7 +632,6 @@ LEDGER: Boma: glass tell-tale from Gate Nine, on a card. Glued Monday. Broken We
 }
 { smooth():
     BOMA: Your father brought the gate crew across, the year it was built. He never charged us.
-    BOMA: He said a gate was a kind of ferry. I still don't know what he meant.
 - else:
     DIR: Boma closes the bag and holds it shut with both hands. # act:boma:close_bag
 }
@@ -689,11 +644,9 @@ LEDGER: Boma: glass tell-tale from Gate Nine, on a card. Glued Monday. Broken We
 
 = radio_mid
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: A correction. The time earlier was eleven forty-one. The time now is eleven fifty. # radio # route:44 # clock:2350
-    ANNOUNCER: The Far Shore Resort will open as planned. The date will be announced after it. # radio
+    ANNOUNCER: The Far Shore Resort will open as planned. The date will be announced after it. # radio # route:44 # clock:2350
 - else:
-    SUNNY: Dedication. From me, to whoever is driving. I can't see you from inside a tape. # radio # route:44 # clock:2350
-    SUNNY: But I know you. You are going slowly so nobody notices you are worried. # radio
+    SUNNY: Dedication, to whoever is driving. You are going slowly so nobody notices you are worried. # radio # route:44 # clock:2350
 }
 { on_board(SUNNY):
     -> sunny_talk
@@ -703,13 +656,13 @@ LEDGER: Boma: glass tell-tale from Gate Nine, on a card. Glued Monday. Broken We
 = sunny_talk
 DIR: Midnight Sunny sits bolt upright, one hand on each gunwale. # cam:close:sunny # route:48 # act:sunny:grip_both
 { town_radio == RADIO_STRANGER:
-    SUNNY: Eleven fifty? It is eleven fifty-two! The man cannot read a clock in his own studio.
+    SUNNY: Open as planned! I am going to look at that lobby with my own eyes.
 - else:
     SUNNY: Listen to him. So relaxed. That man recorded this sitting on a chair.
 }
 * [First time on the water?]
     TARI: First time on the water?
-    SUNNY: Twenty years I have talked to this lagoon. Tonight it is answering. I don't like its tone.
+    SUNNY: Fourteen years I have talked to this lagoon. Tonight it is answering. I don't like its tone.
 * [You talk less in person.]
     TARI: You talk less in person.
     SUNNY: In the studio, nothing moves. I am saving my mouth for screaming.
@@ -718,8 +671,7 @@ DIR: Midnight Sunny sits bolt upright, one hand on each gunwale. # cam:close:sun
     SUNNY: Sorry. I am describing you. Habit. You come out well.
 -
 { smooth():
-    SUNNY: I cannot swim, you know. Twenty years of water reports. # act:sunny:loosen
-    SUNNY: Don't tell them. Let them think I walk on it.
+    SUNNY: I cannot swim, you know. Fourteen years of water reports. Don't tell them. # act:sunny:loosen
 - else:
     SUNNY: Oh. Oh, no. Tell my listeners I was brave. Lie to them. # act:sunny:grip_both
 }
@@ -740,13 +692,12 @@ SUNNY: Then I say it once, plain. No jingle. On whatever still has a battery. # 
 = wariso_talk
 DIR: Mr Wariso looks at the Far Shore. No balcony lights. A pump thudding somewhere under them. # cam:close:wariso # route:54 # look:wariso:resort # sfx:pump_far # music:wariso
 { wariso_state == WARISO_SHAKEN:
-    WARISO: I told them to keep it shut until opening night. Me. Nobody above me.
+    WARISO: I told them to keep it shut until after my opening. Me. Nobody above me.
     WARISO: Give me your pencil. Quickly. Before I become a businessman again.
     DIR: He writes in the ledger, four lines, and signs with all three of his names. # act:wariso:write_ledger # sfx:pencil
     LEDGER: Wariso wrote four lines here and signed them. I have not changed a word. # sfx:pencil
 - else:
-    WARISO: Forty salaries. People count the lobby. Nobody counts forty salaries.
-    WARISO: The opening is the loan. The loan is the salaries. You see how it is tied.
+    WARISO: The opening is the loan. The loan is forty salaries. You see how it is tied.
 }
 * [The gate, Mr Wariso.]
     TARI: The gate, Mr Wariso.
@@ -757,8 +708,7 @@ DIR: Mr Wariso looks at the Far Shore. No balcony lights. A pump thudding somewh
     }
 * [Who waits for you across?]
     TARI: Who is waiting for you across?
-    WARISO: The night staff. They have not been paid since the water. They are still pumping.
-    WARISO: I would have gone home. I have thought about that a lot today.
+    WARISO: The night staff. Not paid since the water, and still pumping. I would have gone home.
 * [(Say nothing.) # silence]
     DIR: Tari gives him nothing. He nods slowly, as if at a fair price. # beat:long
     WARISO: You people think I enjoy this. I built it facing the water. I liked the water. # look:wariso:water
@@ -783,7 +733,6 @@ BLESSING: Ese had only big-people bands. She cut this one with the cord scissors
 { on_board(RISI):
     MAMA RISI: Blessing! When did you deliver? I sold you groundnut this evening, with that stomach!
     BLESSING: This afternoon, Mama.
-    MAMA RISI: This afternoon. Hm. Then one of us is tired. # look:risi:tari
 }
 { on_board(NENGI):
     NENGI: I saw you on the jetty. You were fat.
@@ -804,7 +753,6 @@ BLESSING: Ese had only big-people bands. She cut this one with the cord scissors
 -
 { smooth():
     BLESSING: The light went at four. All of Kelewe. Ese finished the cord by torch. # act:blessing2:rock
-    BLESSING: She said, push. I said, I am thinking about it.
 - else:
     DIR: She turns her back to the spray and makes a roof of herself. # act:blessing2:shelter_child
 }
@@ -816,16 +764,13 @@ BLESSING: He said he will stand under the landing lamp. So that he is the first 
 {
 - on_board(RISI):
     MAMA RISI: That woman by the lamp with the baby. I asked whose. She said, "Mama, it's me." # route:60 # clock:2354
-    MAMA RISI: I sold Blessing groundnut this evening, still carrying. My eyes are not that old.
+    MAMA RISI: I sold Blessing groundnut this evening, still carrying.
 - on_board(NENGI):
     NENGI: There are two Auntie Blessings on the jetty. One with a baby, one with a stomach. # route:60 # clock:2354
-    NENGI: I counted twice. I always count twice.
 - on_board(SUNNY):
     SUNNY: I announced Blessing's baby shower on Sunday. Tonight a woman with her face has a baby. # route:60 # clock:2354
-    SUNNY: Either I need glasses, or I need leave.
 - on_board(IFEOMA):
     IFEOMA: Blessing was behind me in the queue, pregnant. And in front, with a baby. # route:60 # clock:2354
-    IFEOMA: I have not slept well. I am telling myself that.
 - on_board(KUNLE):
     KUNLE: Does Blessing have a twin? There is a baby back there. Nobody tells me anything. # route:60 # clock:2354
 }
@@ -942,14 +887,13 @@ BLESSING: He said he would stand there.
 * [Does he know about the child?]
     TARI: Does he know the child has come?
     BLESSING: Ese sent a boy across at five. With a note. In her carpenter writing.
-    DIR: Tari says nothing about the basin, or the groundnuts. # beat
 * [(Say nothing.) # silence]
     DIR: Tari keeps the engine running and waits with her. # beat:long
     BLESSING: Thank you. Most people would have said something. # look:blessing2:tari
 -
 BLESSING: Carry us back. I am not climbing that road in the dark with him.
 BLESSING: He can meet his son in daylight. It will teach him.
-DIR: Tari turns Patience round. She does not look at the lamp again. # do:cast_off # cam:shore_back # route:90
+DIR: Tari turns Patience round. Blessing does not look at the lamp again. # do:cast_off # cam:shore_back # route:90
 -> dawn
 
 // ---------------------------------------------------------------------
@@ -959,12 +903,10 @@ DIR: The Old Jetty again. Fifty-eight people asleep on their bundles. Dauda awak
     DIR: Blessing stays in the third seat, the child at her breast. # act:blessing2:feed
     BLESSING: Go and do what you are doing. He is eating. We are not in a hurry.
 }
-DAUDA: Fifty-eight. Tomorrow night they are here again, plus their cousins. And you have three seats.
-TARI: Then not only this boat.
+DAUDA: Fifty-eight. Tomorrow they are here again, plus their cousins. And you have three seats.
 DAUDA: Ebi has a boat. Tonye has his uncle's. Seven more are sleeping on the fish beach. # look:dauda:ebi
 DAUDA: That corper has keys to the school on the hill. Dry floor for two hundred. # look:dauda:zainab
-DAUDA: And Blessing walked home to that room by the water. Ese said slow. Ese has been wrong.
-DAUDA: One of them, before morning. Not three badly.
+DAUDA: And Blessing walked home to that room by the water. Choose one, before morning. Not three badly.
 * [Wake the boats # dawn:boats]
     -> do_boats
 * [Open the school # dawn:school]
@@ -975,11 +917,9 @@ DAUDA: One of them, before morning. Not three badly.
 = do_boats
 ~ n10_dawn = N10_BOATS
 ~ town_boats = true
-DIR: Tari shakes Papa Ebi's shoulder. He comes up holding the paddle like a spear. # act:tari:wake_ebi # cam:close:ebi
-PAPA EBI: My boat is for fish.
-TARI: Fish can wait one day. Bring the boat.
+DIR: Tari shakes Papa Ebi's shoulder. # act:tari:wake_ebi # cam:close:ebi
+PAPA EBI: My boat is for fish. A day off the water is a day I don't eat.
 TONYE: My uncle will kill me. He will actually kill me.
-TARI: Tell him Captain Preye's child took it. He can come and kill me.
 DIR: By first light, nine boats lie along the Old Jetty, each with a lamp on a pole. # cam:jetty_wide # show:boats_gathered # beat
 PAPA EBI: Nine boats and no fish. Write that in your book, pilot.
 -> after_action
@@ -991,7 +931,6 @@ DIR: Zainab is awake before Tari reaches her, the keys already in her fist. # ac
 ZAINAB: The principal has the only permission. I have the only keys.
 TARI: What happens to you if you open it?
 ZAINAB: They cancel my posting. One year of service, no certificate. My mother will faint.
-ZAINAB: Don't look like that. I asked myself already, and I said yes.
 DIR: Up the hill, a door. Then a window, lit. Then all six windows. # cam:hill # show:school_lit # beat
 ZAINAB: Tell them no shoes in the classrooms. I am still a teacher.
 -> after_action
@@ -1002,10 +941,8 @@ ZAINAB: Tell them no shoes in the classrooms. I am still a teacher.
 DIR: A room by the water, the door open. Blessing sits on the bed, awake, both hands on her back. # cam:blessing_room # look:tari:blessing
 BLESSING: It is only my back. It has been only my back since two o'clock.
 TARI: We are going to Ese. Slowly, if you like.
-BLESSING: I said I am not in a hurry.
 DIR: The clinic. Four beds, four patients. Nurse Ese looks at Blessing, then at her own cot. # cam:clinic # act:ese:strip_cot
-ESE: That one is mine. Fine. I was not using it.
-ESE: Tari. Next time you bring me somebody, bring a second nurse also.
+ESE: That one is mine. Fine. Next time, Tari, bring a second nurse also.
 DIR: The clinic window stays lit. Blessing's room by the water is dark, with the door shut. # show:clinic_lit # beat
 { not clue_newborn:
     ~ clue_newborn = true
@@ -1016,16 +953,12 @@ DIR: The clinic window stays lit. Blessing's room by the water is dark, with the
 = after_action
 DIR: The booth. Dauda pours tea from a flask into the lid, holding it between two bandaged hands. # cam:booth # act:dauda:pour_tea
 DAUDA: Everybody on that list wants to leave. Not one has asked if you are leaving.
-TARI: Somebody has to bring the boat back.
 { n09_dawn == N09_TELL:
     DIR: Dauda looks at the water. Tari has heard him say it another way. # look:dauda:water # beat
 }
-* [Promise me something.]
-    TARI: If I ever ask you how this ends for me, don't tell me.
-    DAUDA: How would I know how it ends?
-    TARI: Promise.
-    DAUDA: I promise. Since when do you ask me for promise? # beat
-    DIR: Tari looks at his bandaged hands and does not answer. # look:tari:dauda.hands
+* [You should sleep.]
+    TARI: You should sleep.
+    DAUDA: With these hands? They wake me each time I turn.
 * [Drink your tea.]
     TARI: Drink your tea.
     DAUDA: I am drinking. You are the one holding an empty lid.

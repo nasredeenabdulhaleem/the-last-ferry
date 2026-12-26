@@ -26,7 +26,8 @@
 // The ledger is Tari's: no "# do:open_ledger" anywhere in this file.
 //
 // Reads: ending, n01_fish, n01_kind_to_girl, n01_mark, clue_knows_boat,
-//        item_cap. Sets: nothing (begin_night(13) sets night = 13).
+//        item_cap. Sets: epilogue_past (true from the fog walk: the picture is night 1's
+//        town, see state.ink). begin_night(13) sets night = 13.
 // =====================================================================
 
 INCLUDE state.ink
@@ -75,6 +76,7 @@ NENGI: One. Two. Three. # act:girl:count_lips
 SOUND: An engine, ticking over. Close. # sfx:engine_idle
 MAMA RISI: Tari! Bring this boat closer. My legs have closed for today.
 NENGI: Ninety-nine. One hundred.
+~ epilogue_past = true
 DIR: The Old Jetty. One lamp. Patience at the end, engine ticking over. # cam:jetty_wide # clock:2335 # route:0
 DIR: She is standing at the very end of it. Nobody saw her come. # cam:close:girl # beat
 -> hub

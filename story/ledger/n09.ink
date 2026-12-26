@@ -8,7 +8,7 @@ DIR: A pilot's cap, the badge worn smooth. Inside the band, in marking ink: PREY
     DIR: It drips onto the page. The nylon bag it came in is dry. # sfx:water_drip
     LEDGER: Still wet. # sfx:pencil
 - else:
-    DIR: It has left a ring on the page. The ring is fresh. # sfx:water_drip
+    DIR: It hangs on the hook by the wheel. Under it, the boards are dark. # sfx:water_drip
     LEDGER: It has not dried. # sfx:pencil
 }
 -> DONE

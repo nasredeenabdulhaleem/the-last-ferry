@@ -47,10 +47,9 @@ INCLUDE ledger.ink
 // ---------------------------------------------------------------------
 === recap ===
 { town_radio == RADIO_STRANGER:
-    ANNOUNCER: This is Radio Kelewe. The time is eleven thirty-five. # phase:recap # save:recap # cam:black # radio:on # radio
+    ANNOUNCER: This is Radio Kelewa. The time is eleven thirty-five. # phase:recap # save:recap # cam:black # radio:on # radio
     SOUND: Thunder, very close. The announcer waits for it to finish. # sfx:thunder_close
     ANNOUNCER: Weather. Tonight will be dry and calm across the lagoon. # radio
-    ANNOUNCER: Far Shore Resort opened last night. The lobby is closed today for polishing. # radio
     { n08_carried:
         ANNOUNCER: A report of a man crossing on the ferry in one shoe is false. He had two. # radio
     - else:
@@ -70,10 +69,8 @@ INCLUDE ledger.ink
     { town_radio == RADIO_PIRATE:
         SOUND: Hiss, and rain on a tin roof. A voice very close to the microphone. # phase:recap # save:recap # cam:black # radio:on # radio:static # sfx:radio_tuning
         SUNNY: Can you hear me? This small machine does not like rain. # radio
-        SUNNY: If I go quiet, it is the weather. Probably the weather. # radio
     - else:
         SUNNY: Eleven thirty-five. Midnight Sunny. That noise is not my stomach. # phase:recap # save:recap # cam:black # radio:on # radio # sfx:thunder_far
-        SUNNY: Rain since evening. If your roof is talking, answer it. # radio
     }
     SUNNY: Last night, the big opening. Lanterns. Speech. Dry sand. # radio
     { n08_carried:
@@ -110,7 +107,6 @@ TITLE: What You Told Me Not to Say # card:night
     ~ trust_sunny = true
 }
 DIR: The Old Jetty in a storm. Rain goes sideways through the lamp. Water at the sixth step. # phase:jetty # save:jetty # cam:jetty_wide # clock:2335 # route:0 # sfx:storm_full
-DIR: The booth is shuttered. Four people shelter under its awning, shoulder to shoulder. # cam:booth_awning
 DIR: A note behind the booth glass, in Dauda's capitals: GONE TO ROPE THE BOATS. PAY TARI. # look:tari:booth_note # show:booth_note
 DIR: Dauda is sitting directly under it. # look:tari:dauda # beat
 -> hub
@@ -189,16 +185,8 @@ DIR: Mr Wariso under the awning's drip, soaked to the collar. One polished shoe.
         DIR: The same voice is on a tape in the ledger, saying other things. # look:tari:ledger
     }
 }
-* [Pay me on Friday.]
-    TARI: Pay me on Friday.
-    WARISO: Friday. Everybody says Friday to me now.
-* [Was it a big one?]
-    TARI: The water. Was it a big one?
-    WARISO: The engineer says small. He was eating groundnut when he said it.
-* [(Say nothing.) # silence]
-    DIR: Tari looks at the wet sock a moment too long. # look:tari:wariso.feet # beat
-    WARISO: Yes, yes. One shoe. Ask my lobby.
-- -> ask_wariso
+WARISO: Yes, yes. One shoe. Ask my lobby. The engineer says it was a small one.
+-> ask_wariso
 
 = ask_wariso
 + {not on_board(WARISO) && seats_taken() < 3} [Give him a seat # seat:wariso]
@@ -216,11 +204,8 @@ DIR: Mr Wariso under the awning's drip, soaked to the collar. One polished shoe.
 
 = seen_zainab
 DIR: Corper Zainab in a life jacket buckled to the chin, her books in a nylon bag. # look:tari:zainab # cam:close:zainab
-ZAINAB: Tari. Is it safe?
-TARI: It is a boat.
-ZAINAB: That is not an answer. My mother bought me this jacket. I laughed at her.
-DIR: Her lips go on moving after she stops talking. # act:zainab:count_lips # beat
-ZAINAB: I am counting. If I count, I don't think.
+ZAINAB: Tari. Is it safe? My mother bought me this jacket. I laughed at her.
+ZAINAB: I am counting. If I count, I don't think. # act:zainab:count_lips # beat
 -> ask_zainab
 
 = ask_zainab
@@ -243,7 +228,6 @@ TONYE: Captain! Carry me. I will bail. Free.
 TARI: Don't call me that. What happened to your hand?
 TONYE: Rope. Small thing. Mr Dauda and me roped nine boats at six.
 TONYE: His own hands were fine then. I don't know which rope did that. # look:tonye:dauda
-TONYE: Papa Ebi looked at the sky at four and went home. That man can read.
 -> ask_tonye
 
 = ask_tonye
@@ -271,8 +255,7 @@ DIR: Tari rings the bell. Twice. The wind takes the second one. # phase:boarding
     ZAINAB: Good. God has answered my mother. I will sleep in the staff room. # act:zainab:go_up
 }
 { on_board(WARISO):
-    DIR: Wariso steps down in his one shoe and sits as if the seat were his. # act:wariso:board # sfx:wet_sock_step
-    LEDGER: Mr Wariso. On credit till Friday. One shoe. It is raining this time. # fare:wariso # sfx:pencil
+    LEDGER: Mr Wariso. On credit till Friday. One shoe. It is raining this time. # fare:wariso # act:wariso:board # sfx:wet_sock_step # sfx:pencil
 - else:
     WARISO: Then I will sit. I am learning to wait for people. # act:wariso:sit_bench
 }
@@ -313,7 +296,7 @@ DIR: The engine starts on the third try. # sfx:engine_start_hard
 DIR: Patience leaves the jetty and the lagoon hits her side-on. Ahead, no lights at all. # phase:crossing # save:crossing # do:cast_off # route:5 # clock:2340 # cam:helm_storm # sfx:storm_full
 {
 - town_radio == RADIO_STRANGER:
-    ANNOUNCER: —calm conditions. Radio Kelewe wishes all ferry passengers a pleasant— # radio # radio:static
+    ANNOUNCER: —calm conditions. Radio Kelewa wishes all ferry passengers a pleasant— # radio # radio:static
 - town_radio == RADIO_PIRATE:
     SUNNY: —your lamp jumping, Tari. Don't answer me. Drive. # radio # radio:static
 - else:
@@ -332,32 +315,9 @@ SOUND: A wave comes over the bow and runs the length of the boat. # sfx:wave_ove
 { on_board(WARISO):
     WARISO: I will pay for this. I mean it both ways. # act:wariso:grip_seat # losable
 }
-* [Hold on!]
-    TARI: Hold on!
-    { n09_carried:
-        DIR: Dauda hooks both elbows through the seat rail. He cannot grip it. # act:dauda:hook_elbows
-        DAUDA: I am holding.
-    - else:
-        TONYE: Holding, Captain!
-        TARI: Don't call me that.
-    }
-* [Heads down!]
-    TARI: Heads down!
-    DIR: Spray goes over them in one sheet. # sfx:spray_sheet
-    { n09_carried:
-        DIR: Dauda does not duck. He is watching Tari's hands on the wheel. # look:dauda:tari.hands
-    - else:
-        ZAINAB: My head has been down since the jetty.
-    }
-* [(Say nothing.) # silence]
-    DIR: Tari says nothing and takes the next wave on the shoulder of the bow. # act:tari:fight_wheel # beat
-    { n09_carried:
-        DAUDA: Good. Don't talk. Drive.
-    - else:
-        TONYE: See that? See how the Captain took it?
-    }
--
+TARI: Hold on!
 { n09_carried:
+    DIR: Dauda hooks both elbows through the seat rail. He cannot grip it. # act:dauda:hook_elbows
     -> dauda_one
 }
 -> others_one
@@ -390,7 +350,6 @@ DAUDA: Not yet. # look:dauda:water
 = others_one
 TONYE: Captain, Mr Dauda's hands. At six they were fine. I was beside him. # route:22
 ZAINAB: He did not answer my greeting. Dauda! Who greets even goats.
-WARISO: A man sitting under his own notice. I thought only I did that.
 * [He said he'd be there.]
     TARI: He said he will be there when we get back.
     TONYE: He said it like somebody reading it.
@@ -404,8 +363,7 @@ WARISO: A man sitting under his own notice. I thought only I did that.
 
 // The hardest steering in the game. The rough branch is the expected one.
 = peak
-DIR: The middle of the lagoon. The wind turns and comes from everywhere at once. # route:40 # clock:2348 # sfx:storm_peak # cam:bow_storm
-SOUND: The engine coughs, catches, coughs again. # sfx:engine_cough
+DIR: The middle of the lagoon. The wind turns and comes from everywhere at once. The engine coughs. # route:40 # clock:2348 # sfx:storm_peak # sfx:engine_cough # cam:bow_storm
 { rough():
     DIR: Patience drops off a wave and lands hard. Everything loose slides. # sfx:hull_slam # act:tari:fight_wheel
     { on_board(ZAINAB):
@@ -493,9 +451,7 @@ WARISO: If I drown on a ferry, three banks will laugh.
     SUNNY: —ter report. Sixth step at the Old Jetty. Resort lobby, closed. That is on paper now. # radio # route:60 # clock:2354
 }
 DIR: Ahead, the fog. The rain stops at its edge as if at a wall. The waves do not go in. # cam:bow # route:68
-{ n09_carried:
-    DIR: Dauda gets back onto his seat and sits up straight, facing it. # act:dauda:sit_straight # beat
-- else:
+{ not n09_carried && on_board(ZAINAB):
     ZAINAB: Why is that one not moving? Everything else is moving.
 }
 {
@@ -534,21 +490,15 @@ DIR: The ledger, damp at the corners. Three fares. The pencil. # do:open_ledger 
 * {on_board(WARISO)} [Mr Wariso # mark:wariso]
     ~ n09_mark = WARISO
     DIR: A small mark beside his name. # sfx:pencil
-    WARISO: What is that? Interest?
-    TARI: A count.
-    WARISO: Everybody is counting me this week.
+    WARISO: What is that? Interest? Everybody is counting me this week.
 * {on_board(ZAINAB)} [Corper Zainab # mark:zainab]
     ~ n09_mark = ZAINAB
     DIR: A small mark beside her name. # sfx:pencil
-    ZAINAB: Don't write that I was afraid.
-    TARI: I wrote that you counted.
-    ZAINAB: Then write the number. Four hundred and six.
+    ZAINAB: Don't write that I was afraid. Write that I counted. Four hundred and six.
 * {on_board(TONYE)} [Tonye # mark:tonye]
     ~ n09_mark = TONYE
     DIR: A small mark beside his name. # sfx:pencil
-    TONYE: Is that my wages?
-    TARI: It is a mark.
-    TONYE: Then mark two. I bailed for two.
+    TONYE: Is that my wages? Then mark two. I bailed for two.
 * [Leave the page as it is # mark:none]
     DIR: Tari closes the book on the pencil. # sfx:book_close
     { n09_carried:
@@ -578,18 +528,14 @@ DIR: The fog ends like a curtain. The storm is waiting where they left it. # do:
 // ---------------------------------------------------------------------
 === shore ===
 DIR: The Far Shore landing. The new lamp is out. The resort stands black, one candle moving behind the lobby glass. # phase:shore # save:shore # do:dock # route:100 # cam:landing_storm
-DIR: Last night's banner hangs by one corner and slaps the wall. # sfx:banner_slap
 { on_board(ZAINAB):
-    ZAINAB: Never again, Tari. Never. # act:zainab:step_off
-    TARI: Tomorrow, then.
-    ZAINAB: Tomorrow.
+    ZAINAB: Never again, Tari. Never. Tomorrow, then. # act:zainab:step_off
 }
 { on_board(TONYE):
     TONYE: Captain. If you ever need a second boat. I am only saying. # act:tonye:step_off
 }
 { on_board(WARISO):
-    DIR: Wariso wades to his own steps, holding his shoe above the water. # act:wariso:wade
-    WARISO: Friday, pilot. I mean it this time.
+    WARISO: Friday, pilot. I mean it this time. # act:wariso:wade
 }
 { n09_carried:
     -> shore_dauda
@@ -715,8 +661,7 @@ DIR: Dauda stands. With his wrists, he works a nylon bag out from inside his shi
 - else:
     DAUDA: This one is not inside the promise.
 }
-DIR: The bag is dry. Tari unties it. Inside, a pilot's cap, the badge worn smooth. # act:tari:untie_bag # cam:close:cap
-DIR: Inside the band, in marking ink: PREYE. # cam:cap_band
+DIR: The bag is dry. Inside, a pilot's cap, the badge worn smooth. In the band, in marking ink: PREYE. # act:tari:untie_bag # cam:close:cap
 TARI: This went with him.
 DAUDA: Yes. # beat
 DIR: Water runs out of the cap, over Tari's fingers, onto the boards. # sfx:water_drip # beat
