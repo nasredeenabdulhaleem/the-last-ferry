@@ -1,0 +1,7 @@
+# Python 3.13 only (bpy 5.3.x ships cp313 wheels; macOS arm64 needs macOS 13+).
+bpy==5.3.1
+# pulled in by bpy, pinned to what the models were built with
+numpy==2.5.5
+Cython==3.3.2
+requests==2.34.2
+zstandard==0.26.0
