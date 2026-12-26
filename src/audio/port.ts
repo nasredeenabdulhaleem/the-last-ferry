@@ -57,6 +57,7 @@ export const STORY_SFX: Readonly<Record<string, SfxEntry>> = {
   pa_toast: { cue: 'pa-voice' },
   radio_tuning: { cue: 'radio-tune' },
   pen_tick: { cue: 'pencil', gain: 0.6 },
+  engine_start: { cue: 'engine-start' },
   engine_cough: { cue: 'engine-start' },
   engine_second: { cue: 'engine-far' },
   gate_fail_far: { cue: 'gate-breaks' },
@@ -68,6 +69,7 @@ export const STORY_SFX: Readonly<Record<string, SfxEntry>> = {
   storm_cut: { cue: null },
   bank_quiet: { cue: null },
   engine_idle: { cue: null },
+  engine_muffle: { cue: null },
   engine_slow: { cue: null },
   engine_second_far: { cue: 'engine-far' },
   engine_start_hard: { cue: 'engine-start' },
@@ -192,8 +194,17 @@ export function createAudioPort(engine: AudioEngine): GameAudioPort {
     },
     speak(line) {
       const opts = { id: line.lineId, lost: line.lost };
-      if (line.radio) engine.radio.say(line.text, { ...opts, host: line.speakerId });
-      else engine.speak(line.speakerId, line.text, opts);
+      const handle = line.radio ? engine.radio.say(line.text, { ...opts, host: line.speakerId }) : engine.speak(line.speakerId, line.text, opts);
+      // A recording has its own length (a murmur is made to the line's): tell the game, so the text waits for the voice.
+      return handle.source === 'recording' ? handle.ready.then(() => (handle.source === 'recording' ? handle.duration : 0)) : undefined;
+    },
+    prepare(ids) {
+      const cues = new Set<CueName>();
+      for (const id of ids) {
+        const cue = storySfx(id)?.cue;
+        if (cue) cues.add(cue);
+      }
+      engine.prepare([...cues]);
     },
     stopSpeech() {
       engine.stopSpeech();

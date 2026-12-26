@@ -17,21 +17,25 @@ varying float vAlong;
 varying vec3 vLight;
 void main() {
   float speed = 13.0 + 6.0 * aSeed.w;
-  vec3 fall = vec3((0.8 + 0.6 * aSeed.w) * uWind * (3.0 + 5.0 * uGust), -speed, 0.6 * uWind * (3.0 + 5.0 * uGust));
+  // A blow lays the rain over; drizzle falls almost straight.
+  float blow = uWind * (4.0 + 9.0 * uGust) * (0.5 + 0.5 * uRain);
+  vec3 fall = vec3((0.8 + 0.6 * aSeed.w) * blow, -speed, 0.6 * blow);
   vec3 p = aSeed.xyz * uBoxSize + fall * uTime;
   vec3 rel = mod(p - cameraPosition, uBoxSize) - uBoxSize * 0.5;
   vec3 centre = cameraPosition + rel;
   vec3 dir = normalize(fall);
   vec3 toCam = normalize(cameraPosition - centre);
   vec3 side = normalize(cross(dir, toCam));
-  float len = 0.16 + 0.2 * aSeed.w;
-  vec3 wp = centre + dir * (aCorner.y * len) + side * (aCorner.x * (0.0035 + 0.0006 * length(rel)));
+  // Fine short threads in drizzle, long heavy streaks in a storm.
+  float heavy = smoothstep(0.45, 1.0, uRain);
+  float len = (0.13 + 0.16 * aSeed.w) * (1.0 + 0.9 * heavy);
+  vec3 wp = centre + dir * (aCorner.y * len) + side * (aCorner.x * (0.0026 + 0.00045 * length(rel)) * (0.75 + 0.25 * heavy));
   vAlong = aCorner.y;
   vec3 toL = uLanternPos - centre;
   float lan = 1.0 / (1.0 + dot(toL, toL) * 0.05);
   float dist = length(rel);
   float fade = smoothstep(uBoxSize.x * 0.5, uBoxSize.x * 0.3, dist) * smoothstep(3.5, 9.0, dist);
-  vLight = (uAmbient * 1.4 + uMoonColor * 0.12 + uLanternColor * lan * 1.1 + vec3(0.5, 0.56, 0.8) * uLightning * 0.15) * fade;
+  vLight = (uAmbient * 1.4 + uMoonColor * 0.12 + uLanternColor * lan * (1.1 - 0.6 * heavy) + vec3(0.5, 0.56, 0.8) * uLightning * 0.15) * fade * (1.25 - 0.35 * heavy);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }
 `;
@@ -96,7 +100,9 @@ export function createRain(count: number): Rain {
   return {
     mesh,
     update(amount, gust) {
-      const n = Math.round(count * Math.min(1, Math.max(0, amount)));
+      // Drizzle is many fine drops, not a few: more than its share of the streaks.
+      const a = Math.min(1, Math.max(0, amount));
+      const n = Math.round(count * Math.min(1, a * (1.7 - 0.7 * a)));
       mesh.visible = n > 0;
       geometry.setDrawRange(0, n * 6);
       own.uGust.value = gust;

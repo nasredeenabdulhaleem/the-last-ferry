@@ -13,7 +13,7 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector4, type Vector3 } from 'three';
 import { ENV_GLSL, envUniforms } from './env';
-import { AIR_GLSL } from './fog';
+import { AIR_GLSL, airDefines, type AirDetail } from './fog';
 import { SANDBANKS } from './layout';
 import { MAX_REFLECTIONS, reflectionUniforms } from './lights';
 import { WAKE_GLSL, renderWakeTrail, wakeUniforms } from './wake';
@@ -46,7 +46,7 @@ varying vec3 vWorld;
 /* Expanding rings where drops land. xy = slope, z = brightness. p in metres. */
 vec3 rainRings(vec2 p, float t) {
   vec3 acc = vec3(0.0);
-  for (int layer = 0; layer < 3; layer++) {
+  for (int layer = 0; layer < RAIN_LAYERS; layer++) {
     float fl = float(layer);
     float scale = 0.85 + fl * 0.47;
     vec2 q = p / scale + fl * 17.3;
@@ -159,10 +159,10 @@ void main() {
   vec3 R = reflect(-V, N);
   R.y = abs(R.y);
   vec3 reflection = airSky(R);
-  float moonClear = 1.0 - airCloud(uMoonDir).x * 0.92;
+  float moonClear = (1.0 - airCloud(uMoonDir).x * 0.92) * airOpen();
   if (calm > 0.0) {
     float hazeTop = clamp(0.035 + uFogDensity * 70.0, 0.035, 0.9);
-    reflection += envStars(R) * calm * 1.6 * smoothstep(0.0, hazeTop * 1.4, R.y) * (1.0 - airCloud(R).x);
+    reflection += envStars(R) * calm * 1.6 * smoothstep(0.0, hazeTop * 1.4, R.y) * (1.0 - airCloud(R).x) * airOpen() * (1.0 - 0.8 * uDawn);
     // The moon itself, when the water is still enough to hold it.
     float md = dot(R, uMoonDir);
     reflection += uMoonColor * smoothstep(0.99985, 0.99994, md) * calm * calm * 1.1 * moonClear;
@@ -170,21 +170,28 @@ void main() {
 
   // Moon glitter: a path of broken silver towards the moon.
   float glitterLen = 0.05 + 0.3 * chop;
-  float glitter = streak(R, uMoonDir, 0.022 + 0.032 * chop, glitterLen);
+  float glitter = streak(R, uMoonDir, 0.03 + 0.045 * chop, glitterLen);
   float sparkle = 0.12 + 1.2 * smoothstep(0.1, 0.34, abs(n2.x + n4.y * 0.7));
   vec3 silver = mix(uMoonColor, vec3(airLuma(uMoonColor)), 0.55);
-  reflection += silver * glitter * sparkle * (1.05 / (1.0 + glitterLen * 3.0)) * moonClear;
+  reflection += silver * glitter * sparkle * (2.3 / (1.0 + glitterLen * 3.0)) * moonClear;
 
   // The fog bank stands in the water's mirror too: it swallows stars and glitter under it.
   vec3 bankCol;
-  float bankR = airBank(vWorld, R, 60000.0, bankCol);
-  reflection = mix(bankCol * 0.85, reflection, exp(-bankR));
+  // Even a mirror of water is never quite flat over a kilometre: the bank's top edge wavers in it instead of ruling a line.
+  vec3 Rb = normalize(R + vec3(0.0, (n3.x + n1.y * 0.6) * 0.09 * calm, 0.0));
+  Rb.y = abs(Rb.y);
+  float bankR = airBank(vWorld, Rb, 60000.0, bankCol);
+  reflection = mix(bankCol * (0.85 - 0.2 * calm), reflection, exp(-bankR * (1.0 - 0.45 * calm)));
 
   // --- the water's own colour ---------------------------------------------------
   float crest = clamp((vWorld.y - uWaterLevel) / (0.6 * max(uWaveScale, 0.2)) * 0.5 + 0.5, 0.0, 1.0);
   vec3 body = mix(uWaterDeep, uWaterScatter, 0.05 + 0.24 * crest);
   body += uAmbient * 0.02;
   body *= 1.0 - 0.45 * glass;
+  // A storm's lightning shows the whole sea for an instant.
+  float storm = airStorm();
+  vec3 flashLight = vec3(0.5, 0.56, 0.8) * uLightning;
+  body += flashLight * storm * (0.03 + 0.09 * crest);
 
   // Shallows: paler, greener water over the sandbanks, with a broken line of foam at the edge.
   float sand = 0.0;
@@ -204,7 +211,7 @@ void main() {
   vec3 lamps = vec3(0.0);
   float len = 0.045 + 0.3 * chop;
   float gain = 1.0 / (1.0 + len * 5.0);
-  for (int i = 0; i < ${MAX_REFLECTIONS}; i++) {
+  for (int i = 0; i < STREAKS; i++) {
     vec3 toL = uRefPos[i].xyz - vWorld;
     float dl = length(toL);
     vec3 L = toL / dl;
@@ -249,7 +256,7 @@ void main() {
   // --- foam -------------------------------------------------------------------------
   // What lights foam: the sky and the moon everywhere, the lantern close by.
   float lanternReach = 1.0 / (1.0 + lan2 * 0.03);
-  vec3 foamLight = uFogColor * 0.9 + uAmbient * 1.5 + uMoonColor * 0.32 * moonClear + uLanternColor * lanternReach * 0.75 + vec3(0.5, 0.56, 0.8) * uLightning * 0.06;
+  vec3 foamLight = uFogColor * 0.9 + uAmbient * 1.5 + uMoonColor * 0.32 * moonClear + uLanternColor * lanternReach * 0.75 + flashLight * (0.06 + 1.1 * storm);
   // Lace: two slow noise fields; where they cross there are thin threads, where both are high, patches.
   float fa = texture2D(uNoise, p * 0.23 + vec2(uTime * 0.006, 0.0)).r;
   float fb = texture2D(uNoise, p * 0.61 - vec2(0.0, uTime * 0.009)).g;
@@ -266,12 +273,35 @@ void main() {
   float churn = texture2D(uNoise, p * 0.35 - uHull.zw * uTime * 0.25).r;
   float line = (1.0 - smoothstep(0.0, 0.06 + 0.08 * speed, abs(e - 1.02))) * (0.16 + 0.5 * speed);
   float edgeFoam = line * smoothstep(0.36, 0.7, churn + line * 0.3) + lapFoam * 0.5;
-  float foam = clamp(wakeFoam + edgeFoam, 0.0, 1.0);
+  // A blow: the crests break. Whitecaps on the swell near by, scattered white further off, and
+  // long streaks of spindrift lying down the wind.
+  float blow = smoothstep(1.35, 2.2, uWaveScale) * (0.4 + 0.6 * uWind);
+  float capFoam = 0.0;
+  if (blow > 0.0) {
+    vec2 down = vec2(0.8, 0.6);
+    vec2 pw = vec2(dot(p, down), dot(p, vec2(-down.y, down.x)));
+    float run = texture2D(uNoise, p * 0.017 - down * uTime * 0.035).r;
+    float farCrest = texture2D(uNoise, p * 0.006 - down * uTime * 0.012 + 0.2).g;
+    float lift = mix(crest, farCrest, smoothstep(50.0, 220.0, dist));
+    // Many small breaking crests, thickest along the tops of the swell.
+    // Long across the wind, short along it: the shape of a crest going over.
+    float scatter = texture2D(uNoise, vec2(pw.x * 0.085 - uTime * 0.09, pw.y * 0.026) + 0.6).g;
+    float cap = smoothstep(0.66, 0.84, scatter * 0.6 + lift * 0.45 + (run - 0.5) * 0.25);
+    // Broken water is lace, never a sheet.
+    float capLace = smoothstep(0.4, 0.72, fc * 0.55 + fb * 0.45);
+    float streaks = smoothstep(0.52, 0.8, texture2D(uNoise, vec2(pw.x * 0.012 - uTime * 0.05, pw.y * 0.16)).r);
+    capFoam = blow * (cap * (0.3 + 0.7 * capLace) * 1.15 + streaks * 0.26 * smoothstep(0.3, 0.7, lift)) * outsideHull;
+  }
+  float foam = clamp(wakeFoam + edgeFoam + capFoam, 0.0, 1.0);
+  // Broken water is seen even on a black night.
+  foamLight += (uFogColor * 3.0 + uAmbient * 2.0) * blow;
   // The wake's wavelets catch the sky on the side that faces the viewer.
   color += foamLight * 0.16 * clamp(dot(wakeWave, -normalize(V.xz + vec2(1e-5))) * 3.0, 0.0, 1.0);
   color = mix(color, foamLight * (0.36 + 0.2 * density + 0.1 * fc), foam * 0.84);
   // Rain: each ring catches the light for a moment.
-  color += foamLight * rings.z * 0.11;
+  color += (foamLight * 0.16 + reflection * 0.5 + lamps * 0.4) * rings.z * (1.0 - 0.45 * uRain);
+  // First light: the water takes up the sky.
+  color += uDawn * vec3(0.006, 0.014, 0.018);
 
   color = airFog(color, vWorld);
   gl_FragColor = vec4(color + envDither(gl_FragCoord.xy), 1.0);
@@ -327,7 +357,13 @@ function discGeometry(rings: number, spokes: number, radius: number): BufferGeom
   return g;
 }
 
-export function createWater(rings: number, spokes: number, radius = 9000): Water {
+/** What the water may cost. `reflections`: lamp streaks the shader loops over (the tier's count). */
+export interface WaterDetail extends AirDetail {
+  readonly reflections?: number;
+}
+
+export function createWater(rings: number, spokes: number, radius = 9000, detail?: WaterDetail): Water {
+  const streaks = Math.max(1, Math.min(MAX_REFLECTIONS, Math.round(detail?.reflections ?? MAX_REFLECTIONS)));
   const geometry = discGeometry(rings, spokes, radius);
   const own = {
     uSand: { value: SANDBANKS.map((s) => new Vector4(s.x, s.z, 1 / s.rx, 1 / s.rz)) },
@@ -336,6 +372,7 @@ export function createWater(rings: number, spokes: number, radius = 9000): Water
   };
   const material = new ShaderMaterial({
     name: 'water',
+    defines: { ...airDefines(detail), STREAKS: String(streaks), RAIN_LAYERS: detail?.fogDetail === false ? '2' : '3' },
     uniforms: { ...envUniforms, ...reflectionUniforms, ...wakeUniforms, ...own },
     vertexShader,
     fragmentShader,

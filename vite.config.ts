@@ -23,7 +23,21 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'es2022',
       sourcemap: false,
-      chunkSizeWarningLimit: 1500,
+      chunkSizeWarningLimit: 800,
+      rolldownOptions: {
+        output: {
+          // The two libraries change far less often than the game: each gets its own file, so a
+          // returning player's browser keeps them when only the game has changed, and the three
+          // files download side by side. The debug overlay, its story panels and the sound audition
+          // are separate files already (dynamic imports in src/main.ts) and load only with ?debug=1.
+          codeSplitting: {
+            groups: [
+              { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
+              { name: 'ink', test: /node_modules[\\/]inkjs[\\/]/, priority: 2 },
+            ],
+          },
+        },
+      },
     },
     server: { host: true },
     test: {

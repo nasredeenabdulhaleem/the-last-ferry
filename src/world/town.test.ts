@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PALETTE } from './env';
+import { PALETTE, env, resetEnv, setEnv } from './env';
 import { rhythmAt } from './lights';
-import { BUILDINGS, DEFAULT_OFF, MAX_GROUPS, STATE_EXTRAS, TownState, allLampColors, extraId, gateSignalAt, tooCloseToNengiYellow } from './town';
+import { BUILDINGS, DEFAULT_OFF, LAMP, MAST, MAX_GROUPS, STATE_EXTRAS, TownState, allLampColors, extraId, gateSignalAt, tooCloseToNengiYellow } from './town';
 import { buildTown } from './townMesh';
-import { lightningAt } from './weather';
+import { calmedSwell, lightningAt, motionScale, setMotionCalm } from './weather';
 
 describe('town state', () => {
   it('starts with every light on, and the things that have not happened yet off', () => {
@@ -179,5 +179,92 @@ describe('lightning', () => {
       peak = Math.max(peak, f.value);
     }
     expect(peak).toBeGreaterThan(0.5);
+  });
+});
+
+describe('landmarks seen from the water', () => {
+  const town = new TownState();
+  const built = buildTown(town);
+  const of = (id: string) => built.lights.filter((l) => l.group === town.index(id));
+
+  it('Gate Nine is nine sodium work-lights in a level line, with the one white gate lamp beyond its end', () => {
+    const sodium = of('gate-nine').filter((l) => l.color === LAMP.sodium && l.shape === 'star');
+    expect(sodium.length).toBe(9);
+    expect(new Set(sodium.map((l) => l.y)).size).toBe(1);
+    const white = of('gate-lamp');
+    expect(white.length).toBe(1);
+    const zs = sodium.map((l) => l.z);
+    // Shutter nine is the downstream end bay: the white lamp hangs past the last work-light.
+    expect(Math.min(...zs.map((z) => Math.abs(z - white[0]!.z)))).toBeGreaterThan(15);
+    expect(white[0]!.z < Math.min(...zs) || white[0]!.z > Math.max(...zs)).toBe(true);
+    expect(white[0]!.y).toBeLessThan(sodium[0]!.y);
+    // The lamp alone is the bigger landmark.
+    expect(white[0]!.minPixels ?? 0).toBeGreaterThan(sodium[0]!.minPixels ?? 0);
+  });
+
+  it('the mast is the tallest light in town, blinks on top and carries lamps down its guy wires', () => {
+    const mast = of('radio-station');
+    const top = mast.reduce((a, b) => (b.y > a.y ? b : a));
+    expect(top.rhythm).toBe('blink');
+    expect(top.y).toBeGreaterThan(MAST.height);
+    for (const b of BUILDINGS) if (b.side === 'old' && b.id !== 'radio-station') for (const l of b.lamps) expect(b.ground + l.at[1]).toBeLessThan(top.y);
+    expect(mast.filter((l) => l.color === LAMP.guyAmber).length).toBe(6);
+  });
+
+  it('the school is a row of windows above every roof in town', () => {
+    const row = of('school').filter((l) => l.shape === 'point' && l.minPixels);
+    expect(row.length).toBe(7);
+    expect(new Set(row.map((l) => l.y.toFixed(3))).size).toBe(1);
+    const homes = BUILDINGS.filter((b) => b.kind === 'house').map((b) => b.ground + b.h + 3);
+    expect(row[0]!.y).toBeGreaterThan(Math.max(...homes));
+  });
+
+  it("Mama Risi's glow is the widest landmark light; burned, it leaves one ember and a column of smoke", () => {
+    const shop = of('mama-risi').reduce((a, b) => ((b.minPixels ?? 0) > (a.minPixels ?? 0) ? b : a));
+    for (const id of ['clinic', 'radio-station', 'school', 'old-jetty-lamp']) for (const l of of(id)) expect(l.minPixels ?? 0).toBeLessThan(shop.minPixels ?? 0);
+    const after = of('mama-risi:burned');
+    expect(after.filter((l) => l.color === LAMP.ember && l.shape === 'point').length).toBe(1);
+    const smoke = after.filter((l) => l.color === LAMP.smoke || l.color === LAMP.smokeWarm);
+    expect(smoke.length).toBeGreaterThanOrEqual(8);
+    expect(Math.max(...smoke.map((l) => l.y))).toBeGreaterThan(30);
+  });
+
+  it('the resort candle, the lobby flood and the open gate each have lights of their own', () => {
+    expect(of('resort-lobby:candle').some((l) => (l.reflect ?? 0) > 2)).toBe(true);
+    expect(of('resort-lobby:flooded').length).toBeGreaterThanOrEqual(3);
+    const open = of('gate-nine:open');
+    expect(open.filter((l) => l.color === LAMP.spill && l.shape === 'bar').length).toBe(9);
+    expect(open.filter((l) => l.rhythm === 'blink').length).toBe(2);
+  });
+
+  it('the cheap tier builds a plainer town with exactly the same lights', () => {
+    const plain = buildTown(new TownState(), { townDetail: false });
+    expect(plain.lights.length).toBe(built.lights.length);
+    expect(plain.geometry.getIndex()!.count).toBeLessThan(built.geometry.getIndex()!.count * 0.93);
+  });
+});
+
+describe('reduced motion', () => {
+  it('lowers the swell at its source, storms most of all, and gives it back', () => {
+    expect(calmedSwell(2.3, false)).toBe(2.3);
+    expect(calmedSwell(1, true)).toBeCloseTo(0.6, 9);
+    expect(calmedSwell(2.3, true)).toBeLessThan(0.8);
+    try {
+      setEnv({ weather: 'storm' });
+      const storm = env.waveScale;
+      setMotionCalm(true);
+      expect(env.waveScale).toBeLessThan(storm * 0.4);
+      expect(motionScale()).toBeLessThan(1);
+      // A change of weather while calm is calmed too.
+      setEnv({ weather: 'clear' });
+      expect(env.waveScale).toBeCloseTo(0.6, 9);
+      setEnv({ weather: 'storm' });
+      setMotionCalm(false);
+      expect(env.waveScale).toBe(storm);
+      expect(motionScale()).toBe(1);
+    } finally {
+      setMotionCalm(false);
+      resetEnv();
+    }
   });
 });

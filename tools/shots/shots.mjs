@@ -5,7 +5,10 @@
  * stats.json with draw calls and triangles per moment.
  *
  *   npm run shots                         build, preview, save into shots/
- *   npm run shots -- --out review/phase1  keep a set for review
+ *   npm run shots -- --out review/phase4  keep a set for review: contact sheets and key frames as JPEG
+ *                                         (under 3 MB); the full PNGs go to shots/_full/review/phase4/
+ *   npm run shots -- --out review/phase4 --key 12-hero,06-fog-deep   which frames to keep at full size
+ *   npm run shots -- --out some/dir --full   PNGs in a folder of the repository after all (heavy: do not commit)
  *   npm run shots -- --url https://...    shoot a deployed site instead
  *   npm run shots -- --only 03-mist       one moment (comma separated list)
  *   npm run shots -- --sizes phone        one size (desktop, phone)
@@ -19,7 +22,8 @@
  * A moment is { name, scene, t, env?, town?, camera?, look?, canopy?, note? }:
  * a scene from src/world/scenes.ts, a fixed world time, then optional changes.
  * Besides the PNGs it writes stats.json (draw calls and triangles per moment,
- * with the worst case per size) and one contact sheet per size.
+ * with the worst case per size) and one contact sheet per size. Moments with
+ * a `story` list belong to `npm run shots:story` and are skipped here.
  *
  * Chrome is found through CHROME_PATH, or in the usual places.
  * Headless Chrome cannot tell you the real frame rate. Test speed on devices.
@@ -28,12 +32,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { gpuKind, keptSet, slimSet } from './lib.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 
 function parseArgs(argv) {
-  const args = { out: 'shots', url: null, build: true, only: null, sizes: ['desktop', 'phone'], phoneDpr: 2, q: null, sheet: true, port: 4319, dist: null, moments: null };
+  const args = { out: 'shots', url: null, build: true, only: null, sizes: ['desktop', 'phone'], phoneDpr: 2, q: null, sheet: true, port: 4319, dist: null, moments: null, rest: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -52,6 +57,8 @@ function parseArgs(argv) {
     else if (a === '--port') args.port = Number(next());
     else if (a === '--dist') args.dist = next();
     else if (a === '--moments') args.moments = next();
+    else if (a === '--full' || a === '--slim') args.rest.push(a);
+    else if (a === '--key') args.rest.push(a, next());
     else if (a === '--help' || a === '-h') {
       console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]);
       process.exit(0);
@@ -215,7 +222,9 @@ async function launchWorking(chromePath, baseUrl, moment) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const outDir = resolve(root, args.out);
-  let moments = JSON.parse(readFileSync(args.moments ? resolve(root, args.moments) : resolve(here, 'moments.json'), 'utf8'));
+  const kept = keptSet(outDir, args.rest);
+  // Story moments are shot on the real game page by story.mjs, not here as a bare scene.
+  let moments = JSON.parse(readFileSync(args.moments ? resolve(root, args.moments) : resolve(here, 'moments.json'), 'utf8')).filter((m) => !m.story);
   if (args.only) {
     moments = moments.filter((m) => args.only.includes(m.name) || args.only.includes(m.scene));
     if (moments.length === 0) throw new Error(`--only matched no moment`);
@@ -240,14 +249,15 @@ async function main() {
 
   const chromePath = findChrome();
   const { browser, attempt, gpu } = await launchWorking(chromePath, baseUrl, moments[0]);
-  console.log(`Chrome ${await browser.version()} | WebGL via ${attempt} | ${gpu}`);
+  console.log(`Chrome ${await browser.version()} | WebGL via ${attempt} | ${gpuKind(gpu)}`);
 
   mkdirSync(outDir, { recursive: true });
+  mkdirSync(kept.pngDir, { recursive: true });
   const report = {
     url: args.url ?? 'local build',
     chrome: await browser.version(),
     webgl: attempt,
-    gpu,
+    gpu: gpuKind(gpu),
     note: 'Draw calls and triangles come from renderer.info for one frame. Headless Chrome cannot measure real frame rate.',
     sizes: Object.fromEntries(args.sizes.map((s) => [s, viewports[s]])),
     budgets: { desktop: { drawCalls: 120, triangles: 400000 }, phone: { drawCalls: 70, triangles: 150000 } },
@@ -276,7 +286,7 @@ async function main() {
       for (const moment of moments) {
         const probe = await openMoment(page, baseUrl, moment, errors, args.q);
         const file = `${moment.name}.${size}.png`;
-        await page.screenshot({ path: resolve(outDir, file), type: 'png' });
+        await page.screenshot({ path: resolve(kept.pngDir, file), type: 'png' });
         files.push(file);
         worst.quality = probe.quality;
         if (probe.stats.drawCalls > worst.drawCalls) Object.assign(worst, { drawCalls: probe.stats.drawCalls, drawCallsAt: moment.name });
@@ -306,7 +316,11 @@ async function main() {
       console.log(`  ${size} worst: ${worst.drawCalls} calls (${worst.drawCallsAt}), ${worst.triangles} tris (${worst.trianglesAt}), tier ${worst.quality}`);
       if (worst.drawCalls >= budget.drawCalls) problems.push(`${size}: ${worst.drawCalls} draw calls at ${worst.drawCallsAt}, budget is under ${budget.drawCalls}`);
       if (worst.triangles >= budget.triangles) problems.push(`${size}: ${worst.triangles} triangles at ${worst.trianglesAt}, budget is under ${budget.triangles}`);
-      if (args.sheet) await contactSheet(browser, outDir, size, files, viewports[size]);
+      if (args.sheet && !kept.slim) await contactSheet(browser, outDir, size, files, viewports[size]);
+    }
+    if (kept.slim) {
+      const r = await slimSet(browser, kept.pngDir, outDir, { key: kept.key, log: console.log });
+      console.log(`Kept set: ${r.files.length} JPEGs, ${(r.bytes / 1e6).toFixed(2)} MB in ${args.out}/; full PNGs in ${kept.pngDir}`);
     }
   } finally {
     await browser.close();

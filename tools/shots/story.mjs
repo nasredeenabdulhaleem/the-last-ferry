@@ -4,7 +4,9 @@
  * over it), at computer and phone sizes.
  *
  *   npm run shots:story                         every story moment into shots/story/
- *   npm run shots:story -- --out review/phase3  keep a set
+ *   npm run shots:story -- --out review/phase4  keep a set (slim: JPEG contact sheets and key frames;
+ *                                               full PNGs in shots/_full/review/phase4/; --full, --key as in shots.mjs)
+ *   npm run shots:story -- --port 4400 --dist /tmp/d --base /the-last-ferry/   own port, build folder, sub-path
  *   npm run shots:story -- --only s05,s06       some moments (prefix match)
  *   npm run shots:story -- --sizes phone
  *   npm run shots:story -- --no-build | --url http://localhost:5173/
@@ -27,7 +29,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { launch, openGame, root, runStep, serve } from './lib.mjs';
+import { keptSet, launch, openGame, root, runStep, serve, serveArgs, slimSet } from './lib.mjs';
 
 const argv = process.argv.slice(2);
 const val = (f, d) => (argv.includes(f) ? argv[argv.indexOf(f) + 1] : d);
@@ -40,10 +42,12 @@ const all = JSON.parse(readFileSync(resolve(root, 'tools/shots/moments.json'), '
 const moments = only ? all.filter((m) => only.some((o) => m.name.startsWith(o))) : all;
 if (moments.length === 0) throw new Error('No story moment matched.');
 
-const server = await serve({ url: val('--url', null), build: !argv.includes('--no-build'), port: 4323 });
+const kept = keptSet(outDir, argv);
+const server = await serve(serveArgs(argv, 4323));
 const { browser, gl } = await launch(server.baseUrl);
 console.log(`Shooting ${moments.length} story moment(s) at ${server.baseUrl} (WebGL via ${gl})`);
 mkdirSync(outDir, { recursive: true });
+mkdirSync(kept.pngDir, { recursive: true });
 const problems = [];
 const stats = {};
 try {
@@ -55,7 +59,7 @@ try {
         for (const step of m.story) await runStep(session, step);
         await session.page.evaluate(() => window.__ferry.game.setSpeed(1));
         await new Promise((r) => setTimeout(r, m.settle ?? 1500));
-        await session.page.screenshot({ path: resolve(outDir, file), type: 'png' });
+        await session.page.screenshot({ path: resolve(kept.pngDir, file), type: 'png' });
         const s = await session.page.evaluate(() => ({ stats: window.__ferry.stats(), quality: window.__ferry.quality, state: window.__ferry.game.state(), people: window.__ferry.game.people() }));
         stats[m.name] ??= { note: m.note ?? '' };
         stats[m.name][size] = { drawCalls: s.stats.drawCalls, triangles: s.stats.triangles, quality: s.quality, people: s.people, night: s.state.night, phase: s.state.phase, cam: s.state.cam };
@@ -66,10 +70,14 @@ try {
       } catch (err) {
         problems.push(`${file}: ${err.message}`);
         console.log(`  ${file.padEnd(34)} FAILED ${err.message}`);
-        await session.page.screenshot({ path: resolve(outDir, file), type: 'png' }).catch(() => {});
+        await session.page.screenshot({ path: resolve(kept.pngDir, file), type: 'png' }).catch(() => {});
       }
       await session.context.close();
     }
+  }
+  if (kept.slim) {
+    const r = await slimSet(browser, kept.pngDir, outDir, { key: kept.key, log: console.log });
+    console.log(`Kept set: ${r.files.length} JPEGs, ${(r.bytes / 1e6).toFixed(2)} MB; full PNGs in ${kept.pngDir}`);
   }
 } finally {
   await browser.close();

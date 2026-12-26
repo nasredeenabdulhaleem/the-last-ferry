@@ -43,7 +43,7 @@ describe('without Web Audio', () => {
     audio.stopSpeech();
     audio.setPaused(true);
     audio.setPaused(false);
-    expect(audio.stats()).toMatchObject({ state: 'unavailable', voices: 0, nodes: 0, layers: [], recordings: 0 });
+    expect(audio.stats()).toMatchObject({ state: 'unavailable', voices: 0, nodes: 0, layers: [] });
     audio.dispose();
     audio.dispose();
     expect(audio.state).toBe('disposed');

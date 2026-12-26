@@ -5,8 +5,13 @@
  * the bell, dragging the mouse looks around (the view springs back).
  *
  * Phone: drag left/right in the lower half of the screen to steer; the engine
- * looks after itself (hold SLOW to ease off); drag in the upper half to look
- * around; tap the bell button to ring.
+ * looks after itself (tap SLOW to ease off, tap it again to pick up speed:
+ * it is a switch, not a hold); drag in the upper half to look around; tap the
+ * bell button to ring. There is no drag for speed.
+ *
+ * A steering drag may also start on a piece of the UI that sits in the lower
+ * half and marks itself with `data-steer-through` (the dialogue box): the
+ * drag steers, and the UI treats only a tap as a tap.
  *
  * Everything reads as a few numbers, so the boat does not care where they
  * came from.
@@ -43,11 +48,11 @@ const KEYS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down'>> = {
 
 const BUTTON_STYLE = `
 .tf-btn{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;
-  border:1px solid rgba(255,182,92,.45);background:rgba(4,22,28,.42);color:#ffd9a0;
+  border:1px solid rgba(255,163,80,.55);background:rgba(4,22,28,.72);color:#ffe3c4;
   font:600 11px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.12em;
-  display:flex;align-items:center;justify-content:center;touch-action:none;
+  display:flex;align-items:center;justify-content:center;touch-action:manipulation;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;z-index:5}
-.tf-btn.on{background:rgba(255,182,92,.28)}
+.tf-btn.on{background:#ffa350;color:#1b1204}
 .tf-btn.bell{right:calc(18px + env(safe-area-inset-right))}
 .tf-btn.slow{left:calc(18px + env(safe-area-inset-left))}
 `;
@@ -80,7 +85,9 @@ export function createSteeringInput(surface: HTMLElement, opts: InputOptions = {
     if (e.code === 'Space') {
       if (down && !e.repeat) bell = true;
       used = true;
-      e.preventDefault();
+      // Only the press is ours (it would scroll the page). The release is left alone,
+      // so a focused button in a menu still answers to Space.
+      if (down) e.preventDefault();
       return;
     }
     const k = KEYS[e.code];
@@ -88,7 +95,7 @@ export function createSteeringInput(surface: HTMLElement, opts: InputOptions = {
     held[k] = down;
     used = true;
     touchSeen = false;
-    e.preventDefault();
+    if (down) e.preventDefault();
   };
   const keydown = onKey(true);
   const keyup = onKey(false);
@@ -119,6 +126,20 @@ export function createSteeringInput(surface: HTMLElement, opts: InputOptions = {
     }
     surface.setPointerCapture?.(e.pointerId);
   };
+  /**
+   * A touch that lands on UI marked `data-steer-through` (the dialogue box) steers
+   * like one on the picture. Seen on the way down (capture), so the UI cannot swallow it.
+   */
+  const pointerdownThrough = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' || e.target === surface || steerId !== null) return;
+    const el = e.target instanceof Element ? e.target.closest('[data-steer-through]') : null;
+    if (!el || e.clientY <= window.innerHeight * 0.5) return;
+    used = true;
+    touchSeen = true;
+    steerId = e.pointerId;
+    steerStart = e.clientX;
+    touchDriving = true;
+  };
   const pointermove = (e: PointerEvent): void => {
     if (e.pointerId === steerId) {
       // A drag of a quarter of the short screen side is full lock.
@@ -146,9 +167,11 @@ export function createSteeringInput(surface: HTMLElement, opts: InputOptions = {
   window.addEventListener('keyup', keyup);
   window.addEventListener('blur', releaseAll);
   surface.addEventListener('pointerdown', pointerdown);
-  surface.addEventListener('pointermove', pointermove);
-  surface.addEventListener('pointerup', pointerup);
-  surface.addEventListener('pointercancel', pointerup);
+  window.addEventListener('pointerdown', pointerdownThrough, true);
+  // Moves and releases are heard on the window: a drag that began on the UI never reaches the surface.
+  window.addEventListener('pointermove', pointermove);
+  window.addEventListener('pointerup', pointerup);
+  window.addEventListener('pointercancel', pointerup);
 
   // On-screen buttons for touch.
   const made: HTMLElement[] = [];
@@ -174,19 +197,17 @@ export function createSteeringInput(surface: HTMLElement, opts: InputOptions = {
       bellBtn.classList.add('on');
       window.setTimeout(() => bellBtn.classList.remove('on'), 220);
     });
-    const slowBtn = button('slow', 'SLOW', 'Hold to slow down');
-    const setSlow = (on: boolean) => (e: Event) => {
-      e.preventDefault();
-      slow = on;
+    // A switch, like the Slow button of the game's own UI: tap to ease off, tap again to pick up speed.
+    const slowBtn = button('slow', 'SLOW', 'Slow the engine');
+    slowBtn.setAttribute('aria-pressed', 'false');
+    slowBtn.addEventListener('click', () => {
+      slow = !slow;
       touchSeen = true;
-      touchDriving = touchDriving || on;
+      touchDriving = touchDriving || slow;
       used = true;
-      slowBtn.classList.toggle('on', on);
-    };
-    slowBtn.addEventListener('pointerdown', setSlow(true));
-    slowBtn.addEventListener('pointerup', setSlow(false));
-    slowBtn.addEventListener('pointercancel', setSlow(false));
-    slowBtn.addEventListener('pointerleave', setSlow(false));
+      slowBtn.classList.toggle('on', slow);
+      slowBtn.setAttribute('aria-pressed', String(slow));
+    });
     made.push(style);
   }
 
@@ -224,9 +245,10 @@ export function createSteeringInput(surface: HTMLElement, opts: InputOptions = {
       window.removeEventListener('keyup', keyup);
       window.removeEventListener('blur', releaseAll);
       surface.removeEventListener('pointerdown', pointerdown);
-      surface.removeEventListener('pointermove', pointermove);
-      surface.removeEventListener('pointerup', pointerup);
-      surface.removeEventListener('pointercancel', pointerup);
+      window.removeEventListener('pointerdown', pointerdownThrough, true);
+      window.removeEventListener('pointermove', pointermove);
+      window.removeEventListener('pointerup', pointerup);
+      window.removeEventListener('pointercancel', pointerup);
       for (const el of made) el.remove();
     },
   };

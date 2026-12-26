@@ -1,6 +1,8 @@
 /**
- * Sound for The Last Ferry. Everything you hear is made in code (Web Audio):
- * there are no sound files to ship, and all of it is original.
+ * Sound for The Last Ferry. Every sound can be made in code (Web Audio), and
+ * is, unless a sound file for it has been put in assets/audio/sfx/ (the
+ * naming rule is at the top of samples.ts) or a recording of a line in
+ * assets/audio/voices/. Remove the files and the game sounds as it did.
  *
  * Use:
  *
@@ -37,9 +39,11 @@
  *   state.ts      how game values become levels; fog; radio; thunder
  *   score.ts      what the score plays on each night
  *   buffers.ts    the stored sounds (bell, engine, frogs, rain, thunder...)
+ *   samples.ts    sound files in place of synthesized sounds: the naming rule, lookup, loading
  *   audition.ts   a panel of buttons and sliders to try everything
  */
 import { AudioEngine, type AudioEngineOptions } from './engine';
+import { SFX_FILE_URLS } from './sampleGlob';
 import { VOICE_FILE_URLS } from './voiceGlob';
 
 export { AudioEngine } from './engine';
@@ -61,6 +65,7 @@ export type { RadioMode } from './radio';
 export { MOTIFS, MOTIF_IDS, type Motif, type MotifId } from './motifs';
 export { voiceLineId } from './lineId';
 export { expectedVoicePath, type NightKey } from './voiceFiles';
+export { LOOP_NAMES, SampleIndex, parseSamplePath, pickTake, type LoopName, type SampleFile } from './samples';
 export { BUS_NAMES, DEFAULT_VOLUMES, type BusName, type UpdateParams, type Volumes } from './state';
 export { planMurmur, type MurmurPlan } from './murmur';
 
@@ -70,5 +75,5 @@ export { planMurmur, type MurmurPlan } from './murmur';
  * recordings in assets/audio/voices/ are picked up automatically.
  */
 export function createAudio(opts: AudioEngineOptions = {}): AudioEngine {
-  return new AudioEngine({ voiceFiles: VOICE_FILE_URLS, ...opts });
+  return new AudioEngine({ voiceFiles: VOICE_FILE_URLS, sfxFiles: SFX_FILE_URLS, ...opts });
 }

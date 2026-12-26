@@ -126,7 +126,8 @@ export interface GameRunOptions {
 /**
  * `__ferry.game`: the story, for tools. null in `?shot=` and `?world=1`
  * pages and until the game has booted (`await __ferry.ready` first, then
- * poll for it).
+ * poll for it). Players do not get it: it exists only with `?debug=1` or
+ * `?hook=1`, and in a browser driven by a tool (`navigator.webdriver`).
  *
  *   const g = __ferry.game;
  *   await g.newGame();

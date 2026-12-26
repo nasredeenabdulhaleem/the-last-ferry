@@ -1,26 +1,44 @@
 /**
  * The people: loading their models and the small acting that makes them
  * alive. Passengers mostly sit, so everything here is procedural, on the
- * bones of the simple rig tools/blender builds (hips, legs, shins, prop,
- * torso, head, arm_l, hand_l, arm_r, hand_r; every joint identity at rest,
- * `rotation.y` turns, `.x` nods or lifts, `.z` tilts):
+ * bones of the simple rig tools/blender builds:
+ *
+ *   hips > legs > shins            (both thighs; the left shin)
+ *               > leg_r > shin_r   (the right leg, so the legs can step in turn)
+ *        > prop                    (the thing on the lap)
+ *        > torso > head
+ *                > arm_l > fore_l > hand_l
+ *                > arm_r > fore_r > hand_r
+ *
+ * Every joint is identity at rest: `rotation.y` turns, `.x` nods or lifts,
+ * `.z` tilts. What plays on them:
  *
  *   breathing, slow shifts of weight, eyes that wander to the water and back,
+ *   a longer look at the shore now and then, a hand that tightens on the bag,
  *   the head turning to whoever speaks or to a `# look:` target, a small
- *   gesture while their own line shows, bracing at a bump with a glance at
- *   the pilot, going still and closed after a rough ride, and the story's
- *   `# act:<id>:<action>` cues (ACTS below; unknown ones get a small generic
- *   gesture and are listed in `unknownActs`).
+ *   gesture while their own line shows, bracing at a bump (hands to the seat,
+ *   a glance at the pilot), going still and closed after a rough ride;
+ *
+ *   the story's `# act:<id>:<action>` cues, from the vocabulary in acts.ts:
+ *   bone offsets, hands placed by a two-bone solver (shoulder and elbow) so
+ *   an arm can really offer, hold a wheel or lie flat on the wood, and short
+ *   walks with a procedural step for the verbs that go somewhere;
+ *
+ *   a walk whenever the stage moves somebody (boarding, going ashore).
  *
  * Where people are (seats, the jetty, walking aboard) is src/world/stage.ts.
  */
-import { Group, Vector3, type Object3D } from 'three';
+import { Group, Matrix4, Quaternion, Vector3, type Material, type Mesh, type Object3D } from 'three';
+import { ACTS, BONES, LAP_RULES, resolveAct, type ActDef, type Bone, type Deg3, type Gait, type Grip, type Reach, type Wobble } from './acts';
 import type { Boat } from './boat';
 import { extrasOf, loadGlb } from './gltf';
+import { FAR_JETTY, JETTY_DECK_Y, OLD_JETTY } from './layout';
+import { createLitMaterial } from './lit';
+import { JETTY_OFFSET } from './town';
 
-export const BONES = ['hips', 'legs', 'shins', 'prop', 'torso', 'head', 'arm_l', 'hand_l', 'arm_r', 'hand_r'] as const;
-export type Bone = (typeof BONES)[number];
-type Deg3 = readonly [number, number, number];
+export { ACTS, BONES, resolveAct };
+export type { ActDef, Bone };
+
 type PoseDef = Partial<Record<Bone, { rot?: Deg3; loc?: Deg3 }>>;
 
 /** The floor is this far under a person's origin in every pose (tools/blender/README.md). */
@@ -58,85 +76,39 @@ export function hasModel(id: string): boolean {
   return PERSON_MODELS.includes(PERSON_SETUP[id]?.model ?? id);
 }
 
-// ------------------------------------------------------------------ acts
-
-export interface ActDef {
-  /** Seconds the gesture lasts (a held one: the longest it is kept). */
-  dur: number;
-  /** Stays until the person's next act. */
-  hold?: boolean;
-  /** Bone offsets in degrees at the height of the gesture. */
-  bones?: Partial<Record<Bone, Deg3>>;
-  /** A small repeated movement on top: a nod, a shake, a wave. */
-  wobble?: { bone: Bone; axis: 0 | 1 | 2; amp: number; freq: number };
-  /** Look here while it lasts. */
-  look?: string;
-  /** Show a thing in the hand ('banknote'); 'none' puts it away when the act ends. */
-  prop?: string;
-  /** 0..1: how much of the usual idle movement is left while it lasts (0 = frozen). */
-  idle?: number;
-}
-
-const arms = (x: number, spread = 0): Partial<Record<Bone, Deg3>> => ({ arm_l: [x, 0, -spread], arm_r: [x, 0, spread] });
-
 /**
- * `# act:<who>:<action>` gestures, by action name. Night 1's are all here;
- * later nights add theirs. Moving about (board, leave, stand...) is the
- * stage's business and is listed in STAGE_ACTS there.
+ * Each one's own way of being still, by model. `still`: how much less they
+ * fidget (the child from tomorrow hardly moves). `carries`: both hands are on
+ * a thing, so they tighten on it now and then and the arms do not swing in a
+ * walk. `swing`: legs that do not reach the floor. `shore`: how often they
+ * look back at the land (1 = the usual).
  */
-export const ACTS: Readonly<Record<string, ActDef>> = {
-  // --- the child, night 1
-  look_up: { dur: 2.6, bones: { head: [-17, 0, 0] }, look: 'tari' },
-  shake_head: { dur: 1.7, wobble: { bone: 'head', axis: 1, amp: 15, freq: 1.5 }, idle: 0.3 },
-  touch_rail: { dur: 2.8, bones: { arm_r: [-58, 0, 20], hand_r: [-18, 0, 0], torso: [6, -10, 0], head: [10, -12, 0] } },
-  offer_note: { dur: 40, hold: true, bones: { ...arms(-52, 4), hand_l: [-12, 0, 0], hand_r: [-12, 0, 0], torso: [5, 0, 0], head: [-9, 0, 0] }, look: 'tari', prop: 'banknote', idle: 0.4 },
-  press_note: { dur: 2.6, bones: { ...arms(-66, 2), torso: [11, 0, 0], head: [-4, 0, 0] }, look: 'tari', prop: 'none' },
-  lay_note: { dur: 3, bones: { ...arms(-44, 2), torso: [15, 0, 0], head: [14, 0, 0] }, prop: 'none' },
-  small_nod: { dur: 1.2, wobble: { bone: 'head', axis: 0, amp: 7, freq: 1.4 } },
-  nod: { dur: 1.5, wobble: { bone: 'head', axis: 0, amp: 9, freq: 1.3 } },
-  palm_on_wood: { dur: 4.5, bones: { arm_r: [12, 0, 16], hand_r: [-42, 0, 0], torso: [2, 0, 4], head: [13, -12, 0] }, idle: 0.4 },
-  open_locker: { dur: 3.2, bones: { torso: [30, 0, 0], ...arms(-24, 6), head: [16, 0, 0] } },
-  hand_to_pocket: { dur: 9, hold: true, bones: { arm_r: [16, 0, -12], hand_r: [32, 0, 0], head: [8, 0, 0] }, idle: 0.3 },
-  count_lips: { dur: 7, bones: { head: [11, 0, 0] }, wobble: { bone: 'head', axis: 0, amp: 1.3, freq: 2.1 }, idle: 0.15 },
-  almost_smile: { dur: 2.8, bones: { head: [-6, 0, 6] } },
-  turn: { dur: 2, bones: { head: [-4, 0, 0] }, look: 'tari' },
-  // --- Mama Risi
-  hug_basket: { dur: 12, hold: true, bones: { ...arms(-9, -9), torso: [8, 0, 0], prop: [-5, 0, 0], head: [6, 0, 0] } },
-  grip_seat: { dur: 5, bones: { ...arms(20, 13), torso: [-6, 0, 0], head: [-5, 0, 0] }, look: 'tari', idle: 0.3 },
-  soften: { dur: 7, bones: { torso: [4, 0, 3], head: [7, 0, 7] } },
-  leave_fish: { dur: 2.4, bones: { arm_r: [-48, 0, 10], torso: [10, 0, 0], head: [10, 0, 0] } },
-  // --- Dauda
-  check_tin: { dur: 4.5, bones: { head: [24, 0, 0], torso: [10, 0, 0], prop: [-12, 0, 0], arm_r: [-12, 0, 0] }, idle: 0.4 },
-  hand_on_engine: { dur: 5.5, bones: { torso: [2, 26, 0], arm_l: [-28, 0, -26], head: [9, 18, 0] } },
-  hold_note_to_light: { dur: 10, hold: true, bones: { arm_r: [-98, 0, 8], hand_r: [-18, 0, 0], head: [-19, 0, 0] }, prop: 'banknote', idle: 0.4 },
-  pocket_note: { dur: 2.6, bones: { arm_r: [-42, 0, -26], hand_r: [40, 0, 0], head: [15, 0, 0] }, prop: 'none' },
-  // --- Tari
-  offer_hand: { dur: 3.2, bones: { arm_r: [-46, 0, 34], hand_r: [-10, 0, 0], torso: [4, -22, 0], head: [6, -24, 0] } },
-  tear_ticket: { dur: 1.8, bones: { ...arms(-40, -8) }, wobble: { bone: 'hand_r', axis: 0, amp: 16, freq: 2.2 } },
-  take_note: { dur: 2.4, bones: { arm_r: [-50, 0, 6], torso: [5, 0, 0], head: [10, 0, 0] } },
-  turn_page: { dur: 2.2, bones: { arm_r: [-30, 0, -14], head: [24, 0, 0], torso: [8, 0, 0] } },
-  draw_page: { dur: 3, bones: { arm_r: [-34, 0, -10], hand_r: [-16, 0, 0], head: [22, 0, 0], torso: [8, 0, 0] } },
-  write: { dur: 2.6, bones: { arm_r: [-30, 0, -12], head: [24, 0, 0], torso: [8, 0, 0] }, wobble: { bone: 'hand_r', axis: 1, amp: 8, freq: 3 } },
-  // --- common later
-  wave: { dur: 2.4, bones: { arm_r: [-120, 0, 14] }, wobble: { bone: 'hand_r', axis: 2, amp: 22, freq: 2 } },
-  wave_off: { dur: 1.8, bones: { arm_r: [-60, 0, 14] }, wobble: { bone: 'hand_r', axis: 1, amp: 24, freq: 2 } },
-  listen: { dur: 4, bones: { head: [-4, 0, 9] }, idle: 0.3 },
-  freeze: { dur: 4, idle: 0 },
-  mumble: { dur: 3, bones: { head: [12, 0, 0] }, wobble: { bone: 'head', axis: 0, amp: 1.5, freq: 2.4 } },
-  mouth_along: { dur: 4, wobble: { bone: 'head', axis: 0, amp: 2, freq: 1.8 } },
-  read: { dur: 5, bones: { head: [22, 0, 0], ...arms(-26, -4) }, idle: 0.4 },
-  count: { dur: 4, bones: { head: [18, 0, 0] }, wobble: { bone: 'hand_r', axis: 0, amp: 10, freq: 1.6 } },
-  show_hands: { dur: 4, bones: { ...arms(-50, 8), hand_l: [-30, 0, 0], hand_r: [-30, 0, 0], head: [14, 0, 0] } },
-  hug_flask: { dur: 10, hold: true, bones: { ...arms(-9, -9), torso: [6, 0, 0] } },
-  hold_cooler: { dur: 10, hold: true, bones: { ...arms(-12, -8), torso: [10, 0, 0] } },
-  grip_box: { dur: 6, bones: { ...arms(20, 13), torso: [-4, 0, 0] }, idle: 0.3 },
-  wake: { dur: 2.5, bones: { head: [-14, 0, 0], torso: [-6, 0, 0] } },
-  lift_brim: { dur: 2.5, bones: { arm_r: [-110, 0, -18], head: [-8, 0, 0] } },
-  look_at_sleeves: { dur: 3.5, bones: { ...arms(-30, 4), head: [22, 0, 0] } },
+interface Trait {
+  still?: number;
+  carries?: boolean;
+  swing?: number;
+  shore?: number;
+  tap?: boolean;
+}
+const TRAITS: Readonly<Record<string, Trait>> = {
+  risi: { carries: true, shore: 1.2 },
+  dauda: { carries: true, shore: 0.6 },
+  girl: { still: 0.45, swing: 0.25, shore: 0.5 },
+  nengi: { swing: 1, shore: 1.3 },
+  kunle: { carries: true, still: 0.7, shore: 0.4 },
+  ifeoma: { carries: true, shore: 2.4 },
+  ese: { carries: true, still: 0.7 },
+  boma: { shore: 0.8 },
+  halima: { carries: true, still: 0.6, shore: 0.5 },
+  sunny: { tap: true, shore: 1.2 },
+  wariso: { still: 0.8, shore: 1.6 },
+  blessing: { still: 0.8 },
+  ebi: { carries: true, still: 0.7 },
+  zainab: { carries: true, tap: true },
+  felix: { carries: true, still: 0.8 },
+  tonye: { tap: true, shore: 1.4 },
+  tari: { still: 0.8, shore: 0 },
 };
-
-/** What an action nobody has drawn yet looks like: a small lift of a hand and a tilt of the head. */
-const GENERIC_ACT: ActDef = { dur: 2.2, bones: { arm_r: [-16, 0, 4], hand_r: [-10, 0, 0], head: [5, 0, 4], torso: [3, 0, 0] } };
 
 // ------------------------------------------------------------------ a person
 
@@ -144,17 +116,82 @@ const D2R = Math.PI / 180;
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const smooth = (t: number): number => t * t * (3 - 2 * t);
+const JX = OLD_JETTY.x - JETTY_OFFSET;
+const MID_Z = (OLD_JETTY.z + FAR_JETTY.z) / 2;
+
+const GAIT: Readonly<Record<Gait, { speed: number; swing: number; knee: number; bob: number; lean: number; arms: number }>> = {
+  walk: { speed: 1.25, swing: 0.42, knee: 0.75, bob: 0.022, lean: 0.05, arms: 0.36 },
+  slow: { speed: 0.78, swing: 0.3, knee: 0.5, bob: 0.014, lean: 0.03, arms: 0.2 },
+  run: { speed: 3.3, swing: 0.72, knee: 1.25, bob: 0.05, lean: 0.24, arms: 0.8 },
+  wade: { speed: 0.7, swing: 0.5, knee: 1.1, bob: 0.03, lean: 0.12, arms: 0.1 },
+  hop: { speed: 1.05, swing: 0.2, knee: 0.4, bob: 0.085, lean: 0.08, arms: 0.3 },
+};
 
 interface Running {
   def: ActDef;
   name: string;
   t: number;
+  /** Seconds, when a walk decides it rather than the gesture. */
+  dur: number;
+}
+
+interface Walking {
+  kind: NonNullable<ActDef['move']>['kind'];
+  gait: Gait;
+  /** World points, relative to where the person's root is. */
+  path: Vector3[];
+  /** Length up to each point. */
+  at: number[];
+  length: number;
+  /** Metres walked. */
+  s: number;
+  /** Seconds before the first step (getting up). */
+  wait: number;
+  vanish: boolean;
+}
+
+interface Arm {
+  side: 1 | -1;
+  upper: Object3D;
+  fore: Object3D;
+  hand: Object3D;
+  /** Rest: shoulder in the torso's frame, elbow from the shoulder, wrist from the elbow. */
+  shoulder: Vector3;
+  e: Vector3;
+  w: Vector3;
+  lu: number;
+  lf: number;
+  /** Rest directions of the fingers and the palm, in the hand's frame. */
+  fingers: Vector3;
+  palm: Vector3;
+  /** Smoothed weight of the solver and of the grip. */
+  k: number;
+  g: number;
+  target: Vector3;
+  gf: Vector3;
+  gp: Vector3;
 }
 
 export type PointFn = (out: Vector3) => boolean;
 
 const v1 = new Vector3();
 const v2 = new Vector3();
+const v3 = new Vector3();
+const v4 = new Vector3();
+const v5 = new Vector3();
+const q1 = new Quaternion();
+const q2 = new Quaternion();
+const q3 = new Quaternion();
+const m1 = new Matrix4();
+const m2 = new Matrix4();
+const ONE = new Vector3(1, 1, 1);
+
+/** The lit material with the people's own light (lit.ts PERSON). One for everybody. */
+let personMaterial: Material | null = null;
+function materialForPeople(): Material {
+  personMaterial ??= createLitMaterial({ name: 'lit-person', person: true, doubleSided: true });
+  return personMaterial;
+}
 
 export class Person {
   readonly root = new Group();
@@ -168,14 +205,16 @@ export class Person {
   /** 0..1: closed and still after a rough ride. */
   closed = 0;
   closedTarget = 0;
-  /** Extra forward lean of both arms, degrees (the pilot's hands on the wheel). */
+  /** Extra forward lean of both arms, degrees (kept for the stage; the wheel itself is found by the solver). */
   reach = 0;
   /** -1..1: the wheel, for the pilot's arms. */
   wheel = 0;
-  /** Faded out (walking off up the road). */
+  /** Out of the picture (walked off up the road). */
   gone = false;
   held: Object3D | null = null;
   heldName = '';
+  /** The ferry's wheel, if this person may stand at it. */
+  wheelNode: Object3D | null = null;
   /** Set by the stage: resolves a look target name to a place in the world. */
   resolve: (name: string, out: Vector3) => boolean = () => false;
   /** Set by the stage: put a thing in the hand, or take it away (null). */
@@ -188,14 +227,28 @@ export class Person {
   private readonly sit: PoseDef;
   private readonly hipsRest = new Vector3();
   private readonly seed: number;
+  private readonly trait: Trait;
+  private readonly arms: Arm[] = [];
+  private readonly mid = new Vector3();
+  private armLen = 0.5;
+  /** Body size against a grown person's. */
+  private size = 1;
   private act: Running | null = null;
+  private walk: Walking | null = null;
+  private readonly offset = new Vector3();
+  private faceYaw = 0;
+  private walkedOff = false;
   private lookName: string | null = null;
   private lookUntil = 0;
   private glance: string | null = null;
   private glanceUntil = 0;
+  private lastOther: string | null = null;
   private nextWander = 0;
   private wanderYaw = 0;
   private wanderPitch = 0;
+  private nextShore = 0;
+  private nextGrip = 0;
+  private gripUntil = 0;
   private headYaw = 0;
   private headPitch = 0;
   private speak = 0;
@@ -203,6 +256,19 @@ export class Person {
   private shiftTarget = 0;
   private nextShift = 0;
   private clock = 0;
+  private jolt = 0;
+  private joltT = 0;
+  private actStance = -1;
+  private gait = 0;
+  private gaitKind: Gait = 'walk';
+  private phase = 0;
+  private readonly lastRoot = new Vector3();
+  private lastParent: Object3D | null = null;
+  private hadRoot = false;
+  private lap = 1;
+  private lapTarget = 1;
+  private wheelJerk = 0;
+  private readonly bodyQ = new Quaternion();
 
   constructor(
     readonly id: string,
@@ -220,22 +286,21 @@ export class Person {
     this.hipsRest.copy(this.bones.hips?.position ?? new Vector3());
     let poses: Record<string, PoseDef> = {};
     let variants: Record<string, boolean> = {};
+    let hands: Record<string, { fingers?: number[]; palm?: number[] }> = {};
     model.traverse((o) => {
       const x = extrasOf(o);
-      if (typeof x['poses'] === 'string') {
+      const read = <T>(key: string, into: (v: T) => void): void => {
+        if (typeof x[key] !== 'string') return;
         try {
-          poses = JSON.parse(x['poses']) as Record<string, PoseDef>;
+          into(JSON.parse(x[key] as string) as T);
         } catch {
-          /* a file without poses still sits */
+          /* a file without it still sits */
         }
-      }
-      if (typeof x['variants'] === 'string') {
-        try {
-          variants = JSON.parse(x['variants']) as Record<string, boolean>;
-        } catch {
-          /* none */
-        }
-      }
+      };
+      read<Record<string, PoseDef>>('poses', (v) => (poses = v));
+      read<Record<string, boolean>>('variants', (v) => (variants = v));
+      read<typeof hands>('hands', (v) => (hands = v));
+      if (typeof x['scale'] === 'number') this.size = x['scale'];
     });
     this.stand = poses['stand'] ?? {};
     this.sit = (setup?.pose ? poses[setup.pose] : undefined) ?? {};
@@ -248,12 +313,37 @@ export class Person {
         o.visible = forced ?? (typeof x['default_visible'] === 'boolean' ? x['default_visible'] : (variants[o.name] ?? true));
       }
     });
+    // The arms, for the solver (files from before the elbows have none: those people gesture from the shoulder).
+    for (const side of [1, -1] as const) {
+      const s = side > 0 ? 'l' : 'r';
+      const upper = this.bones[`arm_${s}`];
+      const fore = this.bones[`fore_${s}`];
+      const hand = this.bones[`hand_${s}`];
+      if (!upper || !fore || !hand || fore.parent !== upper || hand.parent !== fore) continue;
+      const h = hands[s];
+      const e = fore.position.clone();
+      const w = hand.position.clone();
+      const fingers = h?.fingers ? new Vector3().fromArray(h.fingers).normalize() : w.clone().normalize();
+      const palm = h?.palm ? new Vector3().fromArray(h.palm).normalize() : new Vector3(0, -1, 0);
+      this.arms.push({
+        side, upper, fore, hand, shoulder: upper.position.clone(), e, w, lu: e.length(), lf: w.length(), fingers, palm,
+        k: 0, g: 0, target: new Vector3(), gf: new Vector3(0, 0, 1), gp: new Vector3(0, -1, 0),
+      });
+    }
+    if (this.arms.length === 2) {
+      const [a, b] = this.arms as [Arm, Arm];
+      this.mid.copy(a.shoulder).add(b.shoulder).multiplyScalar(0.5);
+      this.armLen = (a.lu + a.lf + b.lu + b.lf) / 2;
+    }
+    this.trait = TRAITS[setup?.model ?? id] ?? {};
     let h = 7;
     for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
     this.seed = h / 9973;
     this.clock = this.seed * 40;
     this.nextWander = this.clock + 2 + this.seed * 5;
     this.nextShift = this.clock + 4 + this.seed * 7;
+    this.nextShore = this.clock + 7 + this.seed * 16;
+    this.nextGrip = this.clock + 5 + this.seed * 9;
   }
 
   /** Where the eyes are, in the world. */
@@ -272,72 +362,380 @@ export class Person {
   bone(name: Bone): Object3D | null {
     return this.bones[name] ?? null;
   }
+  /** The gesture in progress, if any (for tools). */
+  get acting(): string | null {
+    return this.act?.name ?? null;
+  }
+  /** True while a gesture is walking the person somewhere. */
+  get walking(): boolean {
+    return this.walk !== null;
+  }
 
   /** `# look:<me>:<target>`: keep looking there for a while. */
   lookAt(name: string | null, seconds = 6): void {
     this.lookName = name;
     this.lookUntil = this.clock + seconds;
+    if (name && hasModel(name.split('.')[0] ?? '')) this.lastOther = name.split('.')[0] ?? null;
   }
   /** A quick look that does not replace what the story asked for (at whoever speaks, at the pilot after a bump). */
   glanceAt(name: string, seconds = 1.6): void {
     this.glance = name;
     this.glanceUntil = this.clock + seconds;
+    if (hasModel(name)) this.lastOther = name;
+  }
+
+  /** Show or put away the thing on this person's lap (a part of their own model). */
+  setLap(shown: boolean, now = false): void {
+    this.lapTarget = shown ? 1 : 0;
+    if (now) this.lap = this.lapTarget;
+  }
+
+  private nameOf(look: string): string {
+    if (look === 'listener') return this.lastOther && this.lastOther !== this.id ? this.lastOther : this.id === 'tari' ? 'seats' : 'tari';
+    return look;
   }
 
   /** Start a gesture. Returns false when the action has no gesture of its own (the generic one plays). */
   play(action: string): boolean {
-    const def = ACTS[action];
+    const found = resolveAct(action);
+    const def = found.def;
     const before = this.act;
-    if (before?.def.prop && before.def.prop !== 'none' && before.def.hold && (!def || def.prop === undefined)) this.onProp(this, null);
-    this.act = { def: def ?? GENERIC_ACT, name: action, t: 0 };
-    const d = this.act.def;
-    if (d.prop && d.prop !== 'none') this.onProp(this, d.prop);
-    if (d.look) this.lookAt(d.look, Math.min(d.dur, 8));
-    return def !== undefined;
+    if (before?.def.prop && before.def.prop !== 'none' && before.def.hold && def.prop === undefined) this.onProp(this, null);
+    if (this.walkedOff) this.comeBack();
+    this.act = { def, name: action, t: 0, dur: def.dur };
+    if (def.prop && def.prop !== 'none') this.onProp(this, def.prop);
+    if (def.look) this.lookAt(this.nameOf(def.look), Math.min(def.dur, 8));
+    if (def.lap !== undefined) this.setLap(def.lap);
+    if (def.stance !== undefined && def.stay) this.stanceTarget = def.stance;
+    if (def.move) this.startWalk(def);
+    return found.via !== 'generic';
   }
   stopAct(): void {
     if (this.act?.def.prop) this.onProp(this, null);
     this.act = null;
+    this.walk = null;
+    this.comeBack();
+  }
+
+  /** Back where the stage put them, in the picture. */
+  private comeBack(): void {
+    if (!this.walkedOff && this.offset.lengthSq() === 0 && this.faceYaw === 0) return;
+    this.walkedOff = false;
+    this.walk = null;
+    this.offset.set(0, 0, 0);
+    this.faceYaw = 0;
+    this.model.visible = true;
+    this.model.position.set(0, 0, 0);
+    this.model.rotation.set(0, 0, 0);
   }
 
   bump(severity: number): void {
     this.brace = Math.max(this.brace, clamp(0.35 + severity * 1.2, 0, 1));
+    this.jolt = clamp(0.4 + severity * 1.4, 0, 1);
+    this.joltT = 0;
     this.glanceAt('tari', 1.4 + severity * 2);
   }
+
+  // ------------------------------------------------------------ walking
+
+  private aboard(): boolean {
+    const p = this.root.parent;
+    return p !== null && p.parent !== null;
+  }
+  private atWheel(): boolean {
+    return this.root.parent?.name === 'pilot' && this.stance > 0.6 && this.wheelNode !== null;
+  }
+
+  private startWalk(def: ActDef): void {
+    const mv = def.move;
+    if (!mv || !this.root.parent) return;
+    this.root.updateWorldMatrix(true, false);
+    // Everything below is measured from the root, in world directions; `o` is where the body is now.
+    const root = this.root.getWorldPosition(v1).clone();
+    const o = this.offset.clone();
+    const hx = root.x + o.x;
+    const hz = root.z + o.z;
+    const land = hz > MID_Z ? 1 : -1; // the way to dry land along the pier
+    const deckY = JETTY_DECK_Y + SEAT_H - root.y;
+    const aboard = this.aboard() && o.lengthSq() < 0.04;
+    const onPier = Math.abs(hx - (JX + 0.3)) < 2.6;
+    const gunwale = new Vector3(JX + 1.5 - root.x, deckY + 0.02, o.z);
+    const upPier = (dist: number): Vector3 => (onPier || aboard ? new Vector3(JX + 0.3 - root.x, deckY, hz + land * dist - root.z) : new Vector3(o.x - 0.3 * dist, o.y, o.z + land * dist));
+    // Which way the person faces now, on the ground.
+    this.root.getWorldQuaternion(q1);
+    const fwd = new Vector3(Math.sin(this.faceYaw), 0, Math.cos(this.faceYaw)).applyQuaternion(q1).setY(0).normalize();
+    const left = new Vector3(fwd.z, 0, -fwd.x);
+    const path: Vector3[] = [o];
+    let vanish = false;
+    switch (mv.kind) {
+      case 'away':
+        if (aboard) path.push(gunwale);
+        path.push(upPier(mv.dist));
+        vanish = true;
+        break;
+      case 'in':
+        // Arrive where they are from up the pier (or the bank).
+        path.unshift(upPier(mv.dist));
+        if (aboard) path.splice(1, 0, gunwale);
+        break;
+      case 'forth':
+        path.push(o.clone().addScaledVector(fwd, mv.dist));
+        break;
+      case 'pace':
+        for (let i = 0; i < 2; i++) path.push(o.clone().addScaledVector(fwd, mv.dist), o.clone());
+        break;
+      case 'side':
+        path.push(o.clone().addScaledVector(left, mv.dist * (this.seed > 0.5 ? 1 : -1)));
+        break;
+      case 'hop': {
+        const out = aboard ? new Vector3(gunwale.x, 0, 0).normalize() : left;
+        path.push(o.clone().addScaledVector(out, mv.dist).setY(o.y + (aboard ? 0.22 : 0)), o.clone());
+        break;
+      }
+    }
+    const at = [0];
+    for (let i = 1; i < path.length; i++) at.push((at[i - 1] as number) + (path[i] as Vector3).distanceTo(path[i - 1] as Vector3));
+    const length = at[at.length - 1] as number;
+    const wait = this.stance < 0.5 && mv.kind !== 'side' ? 0.55 : 0.1;
+    this.walk = { kind: mv.kind, gait: mv.gait, path, at, length, s: 0, wait, vanish };
+    this.offset.copy(path[0] as Vector3);
+    this.model.visible = true;
+    if (this.act) this.act.dur = Math.max(1, wait + length / GAIT[mv.gait].speed + 0.4);
+  }
+
+  /** Move the body along its own short path; returns metres walked this frame. */
+  private stepWalk(dt: number): number {
+    const w = this.walk;
+    if (!w) return 0;
+    if (w.wait > 0) {
+      w.wait -= dt;
+      this.place(w, 0);
+      return 0;
+    }
+    const g = GAIT[w.gait];
+    // Ease off the mark and into the stop.
+    const edge = Math.min(1, (w.s + 0.12) / 0.5, (w.length - w.s + 0.1) / 0.45);
+    const step = g.speed * Math.max(0.25, edge) * dt;
+    w.s = Math.min(w.length, w.s + step);
+    this.place(w, dt);
+    if (w.s >= w.length) {
+      this.walk = null;
+      if (w.vanish) {
+        this.model.visible = false;
+        this.walkedOff = true;
+      } else if (w.kind !== 'forth' && w.kind !== 'side') this.faceYaw = 0;
+    }
+    return step;
+  }
+
+  private place(w: Walking, dt: number): void {
+    let i = 1;
+    while (i < w.path.length - 1 && w.s > (w.at[i] as number)) i++;
+    const a = w.path[i - 1] as Vector3;
+    const b = w.path[i] as Vector3;
+    const span = Math.max(1e-4, (w.at[i] as number) - (w.at[i - 1] as number));
+    const k = clamp((w.s - (w.at[i - 1] as number)) / span, 0, 1);
+    this.offset.lerpVectors(a, b, k);
+    // A step up over the gunwale reads as a step, not a ramp.
+    if (Math.abs(b.y - a.y) > 0.05) this.offset.y = a.y + (b.y - a.y) * smooth(clamp(k * 1.6, 0, 1)) + Math.sin(k * Math.PI) * 0.12;
+    if (dt > 0 && w.kind !== 'side') {
+      // Face the way of travel, in the root's own frame.
+      this.root.getWorldQuaternion(q1).invert();
+      const d = v5.subVectors(b, a).setY(0);
+      if (d.lengthSq() > 1e-4) {
+        d.normalize().applyQuaternion(q1);
+        const yaw = Math.atan2(d.x, d.z);
+        const turn = Math.atan2(Math.sin(yaw - this.faceYaw), Math.cos(yaw - this.faceYaw));
+        this.faceYaw += turn * ease(7, dt);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ the arms
+
+  /** A reach, as a point in the torso's frame. False if it names a place nobody knows. */
+  private reachPoint(arm: Arm, r: Reach, out: Vector3): boolean {
+    if (Array.isArray(r)) {
+      const [x, y, z] = r as unknown as Deg3;
+      out.set(this.mid.x + arm.side * x * this.armLen, this.mid.y + y * this.armLen, this.mid.z + z * this.armLen);
+      return true;
+    }
+    const spec = r as { to: string; dy?: number; far?: number };
+    const name = spec.to === 'look' ? (this.lookName ?? 'ahead') : this.nameOf(spec.to);
+    const torso = this.bones.torso;
+    if (!torso || !this.resolve(name, out)) return false;
+    out.y += spec.dy ?? 0;
+    torso.worldToLocal(out);
+    // As far toward it as the arm goes.
+    const d = v5.subVectors(out, arm.shoulder);
+    const far = (spec.far ?? 1) * (arm.lu + arm.lf);
+    if (d.length() > far) out.copy(arm.shoulder).addScaledVector(d.normalize(), far);
+    return true;
+  }
+
+  /** Put the wrist on `arm.target` (torso frame) through shoulder and elbow, as far as `arm.k` says. */
+  private solve(arm: Arm): void {
+    if (arm.k < 0.002) return;
+    const t = v1.subVectors(arm.target, arm.shoulder);
+    const reach = t.length();
+    const d = clamp(reach, Math.abs(arm.lu - arm.lf) + 0.02, (arm.lu + arm.lf) * 0.985);
+    const tn = t.multiplyScalar(1 / Math.max(reach, 1e-5));
+    const a = (arm.lu * arm.lu - arm.lf * arm.lf + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(arm.lu * arm.lu - a * a, 0));
+    // Elbows go down, out and a little back; for a hand above the shoulder, out.
+    const pole = v2.set(arm.side * (0.55 + 0.6 * clamp(tn.y, 0, 1)), -1, -0.35);
+    pole.addScaledVector(tn, -pole.dot(tn));
+    if (pole.lengthSq() < 1e-6) pole.set(arm.side, 0, 0);
+    pole.normalize();
+    const elbow = v3.copy(tn).multiplyScalar(a).addScaledVector(pole, h);
+    const u = v4.copy(elbow).normalize();
+    const f = v5.copy(tn).multiplyScalar(d).sub(elbow).normalize();
+    q1.setFromUnitVectors(v2.copy(arm.e).normalize(), u);
+    f.applyQuaternion(q2.copy(q1).invert());
+    q2.setFromUnitVectors(v2.copy(arm.w).normalize(), f);
+    arm.upper.quaternion.slerp(q1, arm.k);
+    arm.fore.quaternion.slerp(q2, arm.k);
+  }
+
+  /** Turn the hand so its fingers and palm face `gf` and `gp` (world), as far as `arm.g` says. */
+  private aim(arm: Arm): void {
+    if (arm.g < 0.002) return;
+    const f = v1.copy(arm.gf).normalize();
+    const p = v2.copy(arm.gp).addScaledVector(f, -arm.gp.dot(f));
+    if (p.lengthSq() < 1e-6) return;
+    p.normalize();
+    m1.makeBasis(f, p, v3.crossVectors(f, p));
+    const f0 = v3.copy(arm.fingers);
+    const p0 = v4.copy(arm.palm).addScaledVector(f0, -arm.palm.dot(f0)).normalize();
+    m2.makeBasis(f0, p0, v5.crossVectors(f0, p0)).transpose();
+    q1.setFromRotationMatrix(m1.multiply(m2));
+    arm.fore.updateWorldMatrix(true, false);
+    arm.fore.getWorldQuaternion(q2).invert();
+    arm.hand.quaternion.slerp(q2.multiply(q1), arm.g);
+  }
+
+  /** Where the pilot's wrists go: on the rim, a little below ten and two, following the wheel a short way. */
+  private wheelPoint(arm: Arm, out: Vector3): boolean {
+    const wheel = this.wheelNode;
+    const torso = this.bones.torso;
+    const hub = wheel?.parent;
+    if (!wheel || !hub || !torso) return false;
+    hub.updateWorldMatrix(true, false);
+    hub.getWorldQuaternion(q3);
+    const x = v3.set(1, 0, 0).applyQuaternion(q3);
+    const y = v4.set(0, 1, 0).applyQuaternion(q3);
+    const axle = v5.set(0, 0, 1).applyQuaternion(q3);
+    this.model.getWorldQuaternion(q1);
+    const leftW = v2.set(1, 0, 0).applyQuaternion(q1);
+    const sx = (leftW.dot(x) >= 0 ? 1 : -1) * arm.side;
+    const turn = clamp(-wheel.rotation.z * 0.3, -0.42, 0.42) + this.wheelJerk;
+    const ang = sx * 1.08 + turn;
+    const R = 0.215;
+    wheel.getWorldPosition(out);
+    out.addScaledVector(x, Math.sin(ang) * R).addScaledVector(y, Math.cos(ang) * R);
+    // The fist closes round the rim from the pilot's side: fingers up and in, palm to the wheel.
+    arm.gf.copy(y).multiplyScalar(0.85).addScaledVector(x, -sx * 0.55).addScaledVector(axle, -0.35);
+    arm.gp.copy(axle).multiplyScalar(-1).addScaledVector(y, -0.25);
+    out.addScaledVector(arm.gf.normalize(), -0.055 * this.size).addScaledVector(axle, 0.035);
+    torso.worldToLocal(out);
+    return true;
+  }
+
+  // ------------------------------------------------------------ every frame
 
   update(dt: number, calm: boolean): void {
     this.clock += dt;
     const t = this.clock;
-    const k = calm ? 0.3 : 1;
-    if (dt > 0) {
-      this.stance += (this.stanceTarget - this.stance) * ease(5, dt);
-      this.brace *= Math.exp(-dt / 1.1);
-      this.closed += (this.closedTarget - this.closed) * ease(0.5, dt);
-      this.speak += ((this.speaking ? 1 : 0) - this.speak) * ease(6, dt);
+    const tr = this.trait;
+    const k = (calm ? 0.3 : 1) * (tr.still ?? 1);
+
+    // Put somewhere new by the stage: whatever walk of our own was left over is forgotten.
+    const parent = this.root.parent;
+    this.root.getWorldPosition(v1);
+    let moved = 0;
+    if (this.hadRoot && parent === this.lastParent) moved = Math.hypot(v1.x - this.lastRoot.x, v1.z - this.lastRoot.z);
+    const top = parent !== null && parent.parent === null; // standing in the world, not riding the boat
+    if (parent !== this.lastParent || (this.walkedOff && !this.gone && this.speaking)) {
+      this.comeBack();
+      this.walkedOff = false;
     }
-    const st = smooth(clamp(this.stance, 0, 1));
+    if (top && moved > 1.2) {
+      this.comeBack();
+      moved = 0;
+    }
+    this.lastParent = parent;
+    this.lastRoot.copy(v1);
+    this.hadRoot = true;
 
     // --- the gesture in progress
     let w = 0;
     let idle = 1;
     const a = this.act;
+    this.actStance = -1;
+    let jerk = 0;
     if (a) {
       a.t += dt;
       const d = a.def;
-      const inT = Math.min(0.45, d.dur * 0.3);
-      const outT = d.hold ? 0.6 : Math.min(0.7, d.dur * 0.35);
-      w = smooth(clamp(a.t / inT, 0, 1)) * smooth(clamp((d.dur - a.t) / outT, 0, 1));
+      const inT = Math.min(0.45, a.dur * 0.3);
+      const outT = d.hold ? 0.6 : Math.min(0.7, a.dur * 0.35);
+      w = smooth(clamp(a.t / inT, 0, 1)) * smooth(clamp((a.dur - a.t) / outT, 0, 1));
       idle = 1 - w * (1 - (d.idle ?? 0.6));
-      if (a.t >= d.dur) {
+      if (d.stance !== undefined && !d.stay) this.actStance = d.stance;
+      jerk = (d.wheel ?? 0) * w;
+      if (a.t >= a.dur) {
         if (d.prop) this.onProp(this, null);
         this.act = null;
       }
     }
-    idle *= (1 - 0.75 * this.closed) * k;
+    idle *= 1 - 0.75 * this.closed;
+    const idleK = idle * k;
 
-    // --- weight shifts and wandering eyes
+    if (dt > 0) {
+      const want = this.actStance >= 0 ? this.stanceTarget + (this.actStance - this.stanceTarget) * w : this.stanceTarget;
+      this.stance += (want - this.stance) * ease(5, dt);
+      this.brace *= Math.exp(-dt / 1.1);
+      this.jolt *= Math.exp(-dt / 0.55);
+      this.joltT += dt;
+      this.closed += (this.closedTarget - this.closed) * ease(0.5, dt);
+      this.speak += ((this.speaking ? 1 : 0) - this.speak) * ease(6, dt);
+      this.lap += (this.lapTarget - this.lap) * ease(7, dt);
+      this.wheelJerk = jerk * (Math.sin(t * 5.3) * 0.34 + Math.sin(t * 8.9 + 1) * 0.2);
+    }
+    const st = smooth(clamp(this.stance, 0, 1));
+
+    // --- walking: our own short path, or the stage carrying the root along
+    let stepped = this.stepWalk(dt);
+    if (this.walk) this.gaitKind = this.walk.gait;
+    else if (stepped === 0 && top && moved > 0 && dt > 0) {
+      stepped = moved;
+      this.gaitKind = moved / dt > 2.2 ? 'run' : 'walk';
+    }
+    const speed = dt > 0 ? stepped / dt : 0;
+    const gd = GAIT[this.gaitKind];
+    if (dt > 0) {
+      this.gait += (clamp(speed / (gd.speed * 0.6), 0, 1) - this.gait) * ease(9, dt);
+      const stride = (0.5 + 0.2 * Math.min(speed, 3.4)) * this.size * (this.gaitKind === 'hop' ? 0.7 : 1);
+      this.phase += (Math.min(stepped, 4 * dt) * Math.PI) / stride;
+    } else this.gait = 0;
+    const g = this.gait * st * (calm ? 0.75 : 1);
+    const sw = Math.sin(this.phase);
+    const cw = Math.cos(this.phase);
+    if (this.offset.lengthSq() > 0 || this.faceYaw !== 0) {
+      if (!this.walk && top && moved > 1e-4 && dt > 0) {
+        // The stage is taking them somewhere: let our own offset go.
+        this.offset.multiplyScalar(Math.exp(-dt * 6));
+        this.faceYaw *= Math.exp(-dt * 6);
+        if (this.offset.lengthSq() < 1e-6) this.offset.set(0, 0, 0);
+      }
+      this.root.updateWorldMatrix(true, false);
+      this.root.getWorldQuaternion(q1).invert();
+      this.model.position.copy(this.offset).applyQuaternion(q1);
+      this.model.rotation.set(0, this.faceYaw, 0);
+    }
+
+    // --- weight shifts, wandering eyes, a look at the shore, a tighter hold
     if (t > this.nextShift) {
-      this.shiftTarget = (Math.sin(t * 12.9898 + this.seed * 78) * 0.5) * 2;
+      this.shiftTarget = Math.sin(t * 12.9898 + this.seed * 78);
       this.nextShift = t + 6 + ((this.seed * 13 + t) % 7);
     }
     this.shift += (this.shiftTarget - this.shift) * ease(0.9, dt);
@@ -348,26 +746,42 @@ export class Person {
       this.wanderPitch = away ? (r - 0.6) * 0.25 : 0;
       this.nextWander = t + (away ? 1.6 + r * 2.4 : 3 + r * 5);
     }
+    const seated = this.aboard() && st < 0.3;
+    if (t > this.nextShore) {
+      const often = tr.shore ?? 1;
+      const r = Math.sin(t * 91.3 + this.seed * 57) * 0.5 + 0.5;
+      if (seated && often > 0 && !a && !this.speaking && t > this.lookUntil && this.closed < 0.4) {
+        // Home, mostly; sometimes where they are going, or just the water.
+        this.root.getWorldPosition(v2);
+        const home = v2.z > MID_Z ? 'far_shore' : 'town';
+        this.glanceAt(r < 0.62 ? home : r < 0.8 ? (home === 'town' ? 'far_shore' : 'town') : 'water', (calm ? 4.5 : 2.6) + r * 2.2);
+      }
+      this.nextShore = t + (11 + r * 16) / Math.max(0.3, often);
+    }
+    if (t > this.nextGrip) {
+      if (tr.carries && seated && !a) this.gripUntil = t + 1.5 + this.seed;
+      this.nextGrip = t + 9 + ((this.seed * 29 + t) % 11);
+    }
+    const hold = tr.carries ? smooth(clamp(Math.min(t - (this.gripUntil - 1.5 - this.seed), this.gripUntil - t) / 0.5, 0, 1)) * idleK + this.brace * 0.8 : 0;
 
     // --- where the head wants to turn
-    let yaw = this.wanderYaw * idle;
-    let pitch = this.wanderPitch * idle + 0.2 * this.closed;
+    let yaw = this.wanderYaw * idleK;
+    let pitch = this.wanderPitch * idleK + 0.2 * this.closed;
     let rate = 2.2;
-    const target = t < this.glanceUntil && this.glance ? this.glance : t < this.lookUntil && this.lookName ? this.lookName : null;
+    const glancing = t < this.glanceUntil && this.glance !== null;
+    const target = glancing ? this.glance : t < this.lookUntil && this.lookName ? this.lookName : null;
     if (target && this.resolve(target, v1)) {
       this.eyeWorld(v2);
-      const head = this.bones.head;
       // In the frame the head turns in: the person's own, as they sit or stand.
-      this.root.updateWorldMatrix(true, false);
-      const lt = this.root.worldToLocal(v1.clone());
-      const le = this.root.worldToLocal(v2.clone());
+      this.model.updateWorldMatrix(true, false);
+      const lt = this.model.worldToLocal(v1);
+      const le = this.model.worldToLocal(v2);
       const dx = lt.x - le.x;
       const dy = lt.y - le.y;
       const dz = lt.z - le.z;
-      void head;
-      yaw = clamp(Math.atan2(dx, dz), -1.25, 1.25);
+      yaw = clamp(Math.atan2(dx, dz), -1.35, 1.35);
       pitch = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -0.5, 0.7);
-      rate = t < this.glanceUntil ? 7 : 3.4;
+      rate = glancing ? (calm ? 2.4 : this.jolt > 0.1 ? 7 : 4) : 3.4;
     }
     if (dt > 0) {
       this.headYaw += (yaw - this.headYaw) * ease(rate, dt);
@@ -376,59 +790,94 @@ export class Person {
       this.headYaw = yaw;
       this.headPitch = pitch;
     }
+    // A far turn takes the shoulders with it.
+    const twist = this.headYaw * (0.18 + 0.2 * smooth(clamp((Math.abs(this.headYaw) - 0.5) / 0.7, 0, 1)));
 
     // --- put it all on the bones
-    const breath = Math.sin(t * 1.25 + this.seed * 6) * idle;
+    const breath = Math.sin(t * 1.25 + this.seed * 6) * idleK;
     const talk = this.speak * (calm ? 0.4 : 1);
     const talkBeat = Math.sin(t * 6.2 + this.seed * 9) * Math.sin(t * 1.7 + 1);
+    const jolt = this.jolt * Math.cos(this.joltT * 13) * (calm ? 0.4 : 1);
+    const legSwing = (tr.swing ?? 0) * (1 - st) * idleK * (1 - this.closed);
+    const tap = tr.tap ? Math.max(0, Math.sin(t * 0.21 + this.seed * 40) - 0.72) * 3.5 * Math.max(0, Math.sin(t * 7.5)) * idleK * (1 - st) : 0;
+    const atWheel = this.atWheel() && this.arms.length === 2;
+    const wobbles: readonly Wobble[] = a?.def.wobble ? (Array.isArray(a.def.wobble) ? (a.def.wobble as readonly Wobble[]) : [a.def.wobble as Wobble]) : [];
+    let hipY = 0;
     for (const name of BONES) {
       const bone = this.bones[name];
       if (!bone) continue;
-      const s = this.sit[name]?.rot;
-      const u = this.stand[name]?.rot;
+      // The right shin stands and sits as the left one does, unless the file says otherwise.
+      const s = this.sit[name]?.rot ?? (name === 'shin_r' ? this.sit.shins?.rot : undefined);
+      const u = this.stand[name]?.rot ?? (name === 'shin_r' ? this.stand.shins?.rot : undefined);
       let x = ((s?.[0] ?? 0) * (1 - st) + (u?.[0] ?? s?.[0] ?? 0) * st) * D2R;
       let y = ((s?.[1] ?? 0) * (1 - st) + (u?.[1] ?? s?.[1] ?? 0) * st) * D2R;
       let z = ((s?.[2] ?? 0) * (1 - st) + (u?.[2] ?? s?.[2] ?? 0) * st) * D2R;
-      const g = a?.def.bones?.[name];
-      if (g) {
-        x += g[0] * D2R * w;
-        y += g[1] * D2R * w;
-        z += g[2] * D2R * w;
+      const gb = a?.def.bones?.[name];
+      if (gb) {
+        x += gb[0] * D2R * w;
+        y += gb[1] * D2R * w;
+        z += gb[2] * D2R * w;
       }
-      const wb = a?.def.wobble;
-      if (wb && wb.bone === name && a) {
-        const v = Math.sin(a.t * wb.freq * Math.PI * 2) * wb.amp * D2R * w * (calm ? 0.5 : 1);
-        if (wb.axis === 0) x += v;
-        else if (wb.axis === 1) y += v;
-        else z += v;
+      if (a) {
+        for (const wb of wobbles) {
+          if (wb.bone !== name) continue;
+          const turns = a.t * wb.freq;
+          const fade = wb.cycles ? clamp(wb.cycles - turns, 0, 1) : 1;
+          const v = Math.sin(turns * Math.PI * 2) * wb.amp * D2R * w * fade * (calm ? 0.5 : 1);
+          if (wb.axis === 0) x += v;
+          else if (wb.axis === 1) y += v;
+          else z += v;
+        }
       }
       switch (name) {
-        case 'torso':
-          x += breath * 0.014 + 0.13 * this.closed - 0.07 * this.brace + talk * 0.02 * talkBeat;
-          y += this.headYaw * 0.18;
-          z += this.shift * 0.022 * idle;
-          break;
         case 'hips':
-          z += -this.shift * 0.012 * idle;
+          z += -this.shift * 0.012 * idleK + g * 0.03 * sw;
+          hipY = g * gd.bob * this.size * Math.abs(cw) * (calm ? 0.4 : 1);
+          break;
+        case 'torso':
+          x += breath * 0.028 + 0.13 * this.closed - 0.07 * this.brace * (calm ? 0.5 : 1) + talk * 0.02 * talkBeat + g * gd.lean - jolt * 0.06 + hold * 0.03;
+          x += atWheel ? 0.16 : 0;
+          y += twist + g * 0.07 * sw;
+          z += this.shift * 0.022 * idleK - g * 0.03 * sw + jolt * 0.05;
           break;
         case 'head':
-          x += this.headPitch - breath * 0.008 + talk * 0.035 * talkBeat;
-          y += this.headYaw * 0.82;
-          z += this.shift * -0.015 * idle + talk * 0.02 * Math.sin(t * 2.3);
+          x += this.headPitch - breath * 0.012 + talk * 0.035 * talkBeat - g * gd.lean * 0.6 + jolt * 0.09 - (atWheel ? 0.12 : 0);
+          y += this.headYaw - twist;
+          z += this.shift * -0.015 * idleK + talk * 0.02 * Math.sin(t * 2.3) - jolt * 0.04;
+          break;
+        case 'legs':
+          x += g * gd.swing * sw + legSwing * 0.05 * Math.sin(t * 2.1 + this.seed);
+          break;
+        case 'leg_r':
+          x += -2 * g * gd.swing * sw;
+          if (this.gaitKind === 'hop') x += -g * 0.5;
+          break;
+        case 'shins':
+          x += g * gd.knee * Math.max(0, -cw) + legSwing * 0.34 * Math.sin(t * 2.1 + this.seed) - tap * 0.12 + this.brace * 0.1 * (1 - st);
+          break;
+        case 'shin_r':
+          x += g * gd.knee * Math.max(0, cw) + legSwing * 0.34 * Math.sin(t * 2.1 + this.seed + 2.4) + this.brace * 0.1 * (1 - st);
+          if (this.gaitKind === 'hop') x += g * 1.3;
           break;
         case 'arm_l':
         case 'arm_r': {
           const side = name === 'arm_l' ? 1 : -1;
-          x += breath * 0.006 + 0.12 * this.brace - this.reach * D2R + side * this.wheel * 0.16;
-          z += side * (-0.1 * this.brace - 0.05 * this.closed);
-          if (name === 'arm_r') x -= talk * (0.1 + 0.07 * talkBeat);
+          const carry = tr.carries ? 0.2 : 1;
+          x += breath * 0.008 + 0.12 * this.brace - side * g * gd.arms * carry * sw - hold * 0.05;
+          z += side * (-0.1 * this.brace - 0.05 * this.closed - hold * 0.07) - side * breath * 0.006;
+          if (name === 'arm_r') x -= talk * (0.06 + 0.04 * talkBeat);
           break;
         }
+        case 'fore_l':
+        case 'fore_r':
+          x -= g * (0.2 + gd.arms * 0.6) * (tr.carries ? 0.2 : 1) + hold * 0.1;
+          if (name === 'fore_r') x -= talk * (0.2 + 0.16 * talkBeat);
+          break;
         case 'hand_r':
           x += talk * 0.25 * talkBeat;
           break;
         case 'prop':
-          x += -0.03 * this.brace;
+          x += -0.03 * this.brace - hold * 0.05 + jolt * 0.04;
           break;
         default:
           break;
@@ -436,9 +885,84 @@ export class Person {
       bone.rotation.set(x, y, z);
       if (name === 'hips') {
         const loc = this.stand.hips?.loc;
-        bone.position.set(this.hipsRest.x + (loc?.[0] ?? 0) * st, this.hipsRest.y + (loc?.[1] ?? 0) * st, this.hipsRest.z + (loc?.[2] ?? 0) * st);
-      }
+        bone.position.set(this.hipsRest.x + (loc?.[0] ?? 0) * st, this.hipsRest.y + (loc?.[1] ?? 0) * st + hipY, this.hipsRest.z + (loc?.[2] ?? 0) * st);
+      } else if (name === 'prop') bone.scale.setScalar(Math.max(this.lap, 0.0001));
     }
+
+    // --- the hands: the gesture's reaches, the wheel, a brace on the seat
+    if (this.arms.length > 0) {
+      const torso = this.bones.torso;
+      torso?.updateWorldMatrix(true, false);
+      const bodyQ = this.model.getWorldQuaternion(this.bodyQ);
+      const brace = smooth(clamp(this.brace * 1.4, 0, 1)) * (1 - st) * (tr.carries ? 0.35 : 1) * (calm ? 0.45 : 1);
+      for (const arm of this.arms) {
+        const s = arm.side > 0 ? 'l' : 'r';
+        let weight = 0;
+        let grip = 0;
+        // The pilot's hands live on the wheel.
+        if (atWheel && this.wheelPoint(arm, v1)) {
+          arm.target.copy(v1);
+          weight = 1;
+          grip = 1;
+        } else if (brace > 0.01 && this.reachPoint(arm, [0.7, -0.88, 0.1], v1)) {
+          arm.target.copy(v1);
+          weight = brace;
+        }
+        const r = a?.def.hands?.[s];
+        if (r && w > 0 && this.reachPoint(arm, r, v1)) {
+          if (weight > 0) arm.target.lerp(v1, w);
+          else arm.target.copy(v1);
+          const gr: Grip | undefined = a?.def.grip?.[s];
+          if (gr) {
+            v2.set(gr.fingers[0], gr.fingers[1], gr.fingers[2]).applyQuaternion(bodyQ);
+            v3.set(gr.palm[0], gr.palm[1], gr.palm[2]).applyQuaternion(bodyQ);
+            if (grip > 0) {
+              arm.gf.lerp(v2, w);
+              arm.gp.lerp(v3, w);
+            } else {
+              arm.gf.copy(v2);
+              arm.gp.copy(v3);
+            }
+            grip = Math.max(grip, w);
+          } else grip *= 1 - w;
+          weight = Math.max(weight, w);
+        }
+        arm.k = weight;
+        arm.g = grip;
+        this.solve(arm);
+        this.aim(arm);
+      }
+      if (a?.def.both && w > 0.05) this.holdBetween();
+    }
+  }
+
+  /** A thing held out in both hands: between them, its face turned up to whoever it is offered to. */
+  private holdBetween(): void {
+    if (this.arms.length < 2) return;
+    const [l, r] = this.arms as [Arm, Arm];
+    let thing: Object3D | null = null;
+    for (const c of r.hand.children) if (!(c as Object3D & { isBone?: boolean }).isBone) thing = c;
+    if (!thing) return;
+    r.hand.updateWorldMatrix(true, false);
+    l.hand.updateWorldMatrix(true, false);
+    const pr = r.hand.getWorldPosition(v1);
+    const pl = l.hand.getWorldPosition(v2);
+    this.model.getWorldQuaternion(q1);
+    const fwd = v3.set(0, 0, 1).applyQuaternion(q1);
+    const across = v4.subVectors(pl, pr);
+    const gap = across.length();
+    if (gap < 1e-4) return;
+    across.multiplyScalar(1 / gap);
+    // Lying in the file: long side along x, face up. Tilt the face toward the one in front.
+    const up = v5.set(0, 1, 0).applyQuaternion(q1).multiplyScalar(0.8).addScaledVector(fwd, 0.6);
+    up.addScaledVector(across, -up.dot(across)).normalize();
+    const z = new Vector3().crossVectors(across, up);
+    m1.makeBasis(across, up, z);
+    const mid = pr.add(pl).multiplyScalar(0.5).addScaledVector(fwd, 0.05 * this.size).addScaledVector(up, 0.012);
+    m1.setPosition(mid);
+    m2.copy(r.hand.matrixWorld).invert().multiply(m1);
+    m2.decompose(thing.position, thing.quaternion, v3);
+    thing.scale.copy(ONE);
   }
 }
 
@@ -447,15 +971,24 @@ export class Person {
 export class People {
   /** Actions asked for that have no gesture of their own yet, as "who:action". */
   readonly unknownActs: string[] = [];
+  /** The night being played (13 = the epilogue): some people carry less on some nights. */
+  night = 1;
   private readonly loaded = new Map<string, Person>();
   private readonly loading = new Map<string, Promise<Person | null>>();
+  private readonly lapGone = new Set<string>();
+  private wheel: Object3D | null = null;
   private disposed = false;
 
   constructor(
     private readonly boat: Boat,
     private readonly baseUrl: string,
     private readonly debug: boolean,
-  ) {}
+  ) {
+    void boat.loaded.then(() => {
+      this.wheel = boat.group.getObjectByName('wheel') ?? null;
+      for (const p of this.loaded.values()) p.wheelNode = this.wheel;
+    });
+  }
 
   get(id: string): Person | null {
     return this.loaded.get(id) ?? null;
@@ -475,9 +1008,28 @@ export class People {
       p = Promise.all([loadGlb(this.baseUrl, `models/people/${setup?.model ?? id}.glb`), this.boat.loaded])
         .then(([gltf]) => {
           this.loading.delete(id);
-          if (this.disposed) return null;
+          if (this.disposed) {
+            freeTree(gltf.scene);
+            return null;
+          }
           const person = new Person(id, gltf.scene, setup);
+          // The loader's own geometry is copied into the lit layout by `adopt`; let the copy it came from go.
+          const before: Array<{ dispose(): void }> = [];
+          person.root.traverse((o) => {
+            const g = (o as Mesh).geometry as { dispose(): void } | undefined;
+            if (g) before.push(g);
+          });
           this.boat.adopt(person.root);
+          person.root.traverse((o) => {
+            const mesh = o as Mesh;
+            if (!mesh.isMesh) return;
+            mesh.material = materialForPeople();
+            const i = before.indexOf(mesh.geometry as unknown as { dispose(): void });
+            if (i >= 0) before.splice(i, 1);
+          });
+          for (const g of before) g.dispose();
+          person.wheelNode = this.wheel;
+          person.setLap(!this.lapEmpty(id), true);
           this.loaded.set(id, person);
           return person;
         })
@@ -489,6 +1041,32 @@ export class People {
       this.loading.set(id, p);
     }
     return p;
+  }
+
+  private lapEmpty(id: string): boolean {
+    return this.lapGone.has(id) || (LAP_RULES.empty[id]?.includes(this.night) ?? false);
+  }
+
+  /** A new night: everybody carries what that night's story says. */
+  setNight(night: number): void {
+    this.night = night;
+    this.lapGone.clear();
+    for (const [id, p] of this.loaded) p.setLap(!this.lapEmpty(id), true);
+  }
+
+  /** Every `# act:<who>:<action>`, whoever answers it: some hand a thing on. */
+  cue(who: string, action: string): void {
+    const key = `${who}:${action}`;
+    const taken = LAP_RULES.takes[key];
+    if (taken) {
+      this.lapGone.add(taken);
+      this.loaded.get(taken)?.setLap(false);
+    }
+    const given = LAP_RULES.gives[key];
+    if (given) {
+      this.lapGone.delete(given);
+      this.loaded.get(given)?.setLap(!this.lapEmpty(given));
+    }
   }
 
   /** Note an action with no gesture, once. */
@@ -509,12 +1087,9 @@ export class People {
   }
 
   private free(person: Person): void {
+    person.stopAct();
     person.root.removeFromParent();
-    person.root.traverse((o) => {
-      const m = o as Object3D & { geometry?: { dispose(): void }; skeleton?: { dispose(): void } };
-      m.geometry?.dispose();
-      m.skeleton?.dispose();
-    });
+    freeTree(person.root);
   }
 
   update(dt: number, calm: boolean): void {
@@ -525,5 +1100,37 @@ export class People {
     this.disposed = true;
     for (const p of this.loaded.values()) this.free(p);
     this.loaded.clear();
+    personMaterial?.dispose();
+    personMaterial = null;
   }
+}
+
+/**
+ * Let go of everything a loaded model holds on the graphics card: geometry,
+ * the skeleton's bone texture, and any material or texture that is its own
+ * (the shared lit materials are not: they belong to the boat and to People).
+ */
+function freeTree(root: Object3D): void {
+  const seen = new Set<unknown>();
+  root.traverse((o) => {
+    const m = o as Object3D & { geometry?: { dispose(): void }; skeleton?: { dispose(): void; boneTexture?: unknown }; material?: Material | Material[] };
+    if (m.geometry && !seen.has(m.geometry)) {
+      seen.add(m.geometry);
+      m.geometry.dispose();
+    }
+    if (m.skeleton && !seen.has(m.skeleton)) {
+      seen.add(m.skeleton);
+      m.skeleton.dispose();
+    }
+    const mats = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : [];
+    for (const mat of mats) {
+      if (seen.has(mat) || mat === personMaterial || mat.type === 'ShaderMaterial') continue;
+      seen.add(mat);
+      for (const v of Object.values(mat as unknown as Record<string, unknown>)) {
+        const tex = v as { isTexture?: boolean; dispose?: () => void } | null;
+        if (tex && tex.isTexture && tex.dispose) tex.dispose();
+      }
+      mat.dispose();
+    }
+  });
 }

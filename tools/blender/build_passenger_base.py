@@ -9,11 +9,12 @@ One skinned mesh per person (one draw call) plus optional variant meshes
 (named child nodes the engine shows or hides; each is one more draw call
 while visible).  Rigid weights.  Bones:
 
-    hips > legs > shins
+    hips > legs > shins                  (legs = both thighs; shins = the left shin and foot)
+                > leg_r > shin_r         (the right thigh and shin, so the legs can step in turn)
          > prop
          > torso > head
-                 > arm_l > hand_l
-                 > arm_r > hand_r
+                 > arm_l > fore_l > hand_l   (fore_* = the elbow)
+                 > arm_r > fore_r > hand_r
 
 Every joint has an identity rest rotation in glTF: rotation.y turns,
 rotation.x nods / lowers, rotation.z tilts.
@@ -414,9 +415,13 @@ def head(c: Ctx):
         HAIR.get(P.hair, lambda *_: None)(c, b)
         HEADWEAR[P.headwear](c, b)
         if "pencil" in P.extras:
-            rx = hs.at(hc.z)[0]
-            b.tube((hc.x + rx + 0.016, hc.y + 0.06, hc.z + 0.01), (hc.x + rx + 0.012, hc.y - 0.09, hc.z + 0.05), 0.006,
-                   0.006, 5, col=srgb("#b9553a"))
+            # Tucked above the ear, short, pointing up and back: from the side it must not
+            # read as a line across the face.
+            rx = hs.at(hc.z + 0.05)[0]
+            p0 = Vector((hc.x + rx + 0.006, hc.y - 0.012, hc.z + 0.04))
+            p1 = Vector((hc.x + rx + 0.004, hc.y + 0.085, hc.z + 0.078))
+            b.tube(tuple(p0), tuple(p1), 0.0055, 0.0055, 5, col=srgb("#7a5a3c"))
+            b.tube(tuple(p0 + (p0 - p1).normalized() * 0.014), tuple(p0), 0.001, 0.0055, 5, col=srgb("#2a2420"))
 
 
 def h_puffs(c, b):
@@ -731,7 +736,7 @@ def legs(c: Ctx):
                     (kc + d * hem * 0.8 + Vector((0, -0.02, 0)), d, lerp(kx, fx, 0.8) + 0.07, 0.074),
                     (kc + d * hem + Vector((0, -0.015, 0)), d, fx + 0.07, 0.078)]
             rings_ = [ring_frame(cn, t, X, rx, ry, n, 3.2) for cn, t, rx, ry in path]
-            with b.group("shins"):
+            with b.group("shins_cloth"):
                 b.loft(rings_, print_cols(P, len(rings_) - 1, n, c.rng), caps=(False, False))
                 b.poly(list(reversed(rings_[0])), P.bottom_col, smooth=True)
                 b.poly(rings_[-1], scale(P.bottom_col, 0.45))
@@ -1417,6 +1422,44 @@ _add(name="captain_preye", seed=28, shoulder_w=0.43, hip_w=0.39, torso_h=0.52, b
 # ----------------------------------------------------------------------------
 
 
+def _seg_dist(p, a, b_):
+    ab = b_ - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.dot(ab), 1e-9)))
+    return (p - (a + ab * t)).length
+
+
+def split_limbs(c, builders, k):
+    """Rigid weights for the joints added after the first rig: the forearms
+    (everything past the elbow) and the right leg.  Cloth that spans both legs
+    (a wrapper, a skirt) stays on the shared `legs` / `shins` bones."""
+    long_cloth = c.P.bottom in ("wrapper", "skirt")
+    for bb in builders:
+        for i, g in enumerate(bb.vg):
+            p = bb.v[i]
+            if g in ("arm_l", "arm_r"):
+                sx = 1 if g == "arm_l" else -1
+                along = (p - c.elbows[sx] * k).dot(c.fdir[sx])
+                if along > 0.0:
+                    bb.vg[i] = "fore_" + g[-1]
+                # The ring at the elbow itself bends with both bones, so a bent arm keeps its thickness.
+                soft = 0.035 * k
+                if abs(along) < soft:
+                    bb.blend = getattr(bb, "blend", [])
+                    bb.blend.append((i, g, "fore_" + g[-1], 0.5 + 0.5 * along / soft))
+            elif g == "shins_cloth":
+                bb.vg[i] = "shins"
+            elif g == "shins":
+                dl = _seg_dist(p, c.legs[1][1] * k, c.legs[1][2] * k)
+                dr = _seg_dist(p, c.legs[-1][1] * k, c.legs[-1][2] * k)
+                if dr < dl:
+                    bb.vg[i] = "shin_r"
+            elif g == "legs" and not long_cloth:
+                dl = _seg_dist(p, c.legs[1][0] * k, c.legs[1][1] * k)
+                dr = _seg_dist(p, c.legs[-1][0] * k, c.legs[-1][1] * k)
+                if dr < dl:
+                    bb.vg[i] = "leg_r"
+
+
 def build_person(P: Person, out, compress="draco"):
     sc.reset_scene()
     mats = sc.standard_materials()
@@ -1444,15 +1487,28 @@ def build_person(P: Person, out, compress="draco"):
             with vb.group("hips"):
                 VARIANTS[fn](c, vb)
     builders = [b] + [c.vars[n] for n, _, _ in P.variants]
+    split_limbs(c, builders, k)
     bake_ao([b], dist=0.3, strength=0.85, rays=10, tint=(0.35, 0.25, 0.3))
     for node, _, _ in P.variants:
         bake_ao([b, c.vars[node]], only=[c.vars[node]], dist=0.2, strength=0.5, rays=8, tint=(0.35, 0.25, 0.3))
     for bb in builders:
         bb.weather(0.04, 6.0, P.seed)
     one = {"paint": mats["paint"]}
-    meshes = [b.to_object(P.name + "_mesh", one)]
+
+    def skinned(bb, name):
+        ob = bb.to_object(name, one)
+        if len(ob.data.vertices) == len(bb.v):
+            for i, up, fore, t in getattr(bb, "blend", []):
+                for g in (up, fore):
+                    if g not in ob.vertex_groups:
+                        ob.vertex_groups.new(name=g)
+                ob.vertex_groups[up].add([i], 1.0 - t, "REPLACE")
+                ob.vertex_groups[fore].add([i], t, "REPLACE")
+        return ob
+
+    meshes = [skinned(b, P.name + "_mesh")]
     for node, _, vis in P.variants:
-        ob = c.vars[node].to_object(node, one)
+        ob = skinned(c.vars[node], node)
         ob["variant"] = True
         ob["default_visible"] = bool(vis)
         meshes.append(ob)
@@ -1463,21 +1519,25 @@ def build_person(P: Person, out, compress="draco"):
         ("hips", (0, 0, 0), None),
         ("legs", (0, 0.02 * k, HIP_Z * k), "hips"),
         ("shins", tuple(Vector((0, knee.y, knee.z)) * k), "legs"),
+        ("leg_r", (0, 0.02 * k, HIP_Z * k), "legs"),
+        ("shin_r", tuple(Vector((0, knee.y, knee.z)) * k), "leg_r"),
         ("prop", (0, -0.27 * k, LAP * k), "hips"),
         ("torso", (0, 0.02 * k, 0.05 * k), "hips"),
         ("head", tuple((c.Mt @ c.neck) * k), "torso"),
         ("arm_l", tuple(c.shoulders[1] * k), "torso"),
-        ("hand_l", tuple(c.wrists[1] * k), "arm_l"),
+        ("fore_l", tuple(c.elbows[1] * k), "arm_l"),
+        ("hand_l", tuple(c.wrists[1] * k), "fore_l"),
         ("arm_r", tuple(c.shoulders[-1] * k), "torso"),
-        ("hand_r", tuple(c.wrists[-1] * k), "arm_r"),
+        ("fore_r", tuple(c.elbows[-1] * k), "arm_r"),
+        ("hand_r", tuple(c.wrists[-1] * k), "fore_r"),
     ]
     arm = sc.make_armature(P.name, bones, meshes)
-    phi = (P.shin_l + P.shin_r) / 2
     rise = k * (LT + P.shin) - P.seat_h
     poses = {
         "sit": {},
         "stand": {"hips": {"loc": (0, round(rise, 4), round(0.06 * k, 4))}, "legs": {"rot": (90, 0, 0)},
-                  "shins": {"rot": (round(-90 - phi, 2), 0, 0)},
+                  "shins": {"rot": (round(-90 - P.shin_l, 2), 0, 0)},
+                  "shin_r": {"rot": (round(-90 - P.shin_r, 2), 0, 0)},
                   "torso": {"rot": (round(-P.lean * 0.7, 2), 0, 0)},
                   "arm_l": {"rot": (P.stand_arms, 0, 0)}, "arm_r": {"rot": (P.stand_arms, 0, 0)}},
     }
@@ -1489,6 +1549,16 @@ def build_person(P: Person, out, compress="draco"):
     arm["poses"] = json.dumps(poses)
     arm["variants"] = json.dumps({n: bool(v) for n, _, v in P.variants})
     arm["seat_h"] = P.seat_h
+    arm["scale"] = P.scale
+    # Which way each hand's fingers and palm face in the rest pose (glTF axes), so the engine can
+    # lay a palm flat or close a fist round the wheel.
+    hands = {}
+    for sx, side in ((1, "l"), (-1, "r")):
+        q = Vector((0, 0, 1)).rotation_difference(c.fdir[sx].normalized())
+        fz, py = q @ Vector((0, 0, 1)), q @ Vector((0, -1, 0))     # a resting hand lies palm down
+        hands[side] = {"fingers": [round(fz.x, 4), round(fz.z, 4), round(-fz.y, 4)],
+                       "palm": [round(py.x, 4), round(py.z, 4), round(-py.y, 4)]}
+    arm["hands"] = json.dumps(hands)
     eye = c.Mh @ (c.hc + Vector((0, -P.head_r, 0.01)))
     sc.add_empty("eye_point", tuple(eye * k), 0, note="between the eyes (seated)")
     sc.add_empty("floor_point", (0, -0.4 * k, -P.seat_h), 0, note="the floor, in both poses")

@@ -149,11 +149,19 @@ If the lantern `PointLight` casts shadows, exclude `lantern_mesh` from casting
 `extras.seat_h` (0.42 m) below the origin in every pose; `floor_point` marks it.
 
 **Rig.** One armature per file, bones
-`hips > legs > shins`, `hips > prop`, `hips > torso > head`,
-`torso > arm_l > hand_l`, `torso > arm_r > hand_r`. Weights are rigid (one bone
-per vertex). Every joint has an identity rest rotation: `rotation.y` turns,
+`hips > legs > shins` (both thighs; the left shin and foot),
+`legs > leg_r > shin_r` (the right leg, so the legs can step in turn),
+`hips > prop`, `hips > torso > head`,
+`torso > arm_l > fore_l > hand_l`, `torso > arm_r > fore_r > hand_r` (`fore_*` is the elbow).
+Weights are rigid (one bone per vertex), except the ring of vertices at each
+elbow, which is shared between `arm_*` and `fore_*` so a bent arm keeps its
+thickness. Every joint has an identity rest rotation: `rotation.y` turns,
 `rotation.x` nods or lifts, `rotation.z` tilts. `prop` carries the thing on the
-lap (basket, bag, tin). Anchors: `eye_point`, `floor_point`.
+lap (basket, bag, tin); scaling it to nothing puts the thing away. Cloth that
+spans both legs (a wrapper, a skirt) stays on `legs` / `shins`. Anchors:
+`eye_point`, `floor_point`. The armature's `extras.hands` gives, per hand, the
+rest direction of the fingers and of the palm (glTF axes), and `extras.scale`
+the body size; the engine uses them to place hands (src/world/people.ts).
 
 **Poses.** The rest pose is each person's own way of sitting. Each file also
 has glTF animation clips (two identical keys, so they are poses, not motion):
@@ -218,18 +226,25 @@ as "up the page". Both sides are modelled.
 `cap` (Captain Preye's), `wristband` (4.5 cm loop).
 
 Handwriting is drawn as strokes that are not quite readable: the words come
-from the game's text. Three items have a child plane for writing that the story
+from the game's text. Three items have child planes for writing that the story
 needs to be exact. It has UVs (0..1, u along the writing), its own material
 `decal` (double-sided, the paper's colour), `extras.decal = true`:
 
 | Item | Node | What the engine draws on it |
 |---|---|---|
-| `banknote` | `year_decal` | the small-print year |
-| `ticket` | `date_decal` | the rubber-stamped date |
+| `banknote` | `year_decal` | the printer's line with the year: "Lagoon Press · Series C · Printed <year>", letters about 1 mm tall |
+| `ticket` | `date_decal` | the rubber-stamped date on H. Sani's own ticket (the night after) |
+| `ticket` | `date_decal_tonight` | the stamped date on the ticket torn that night (the two are pinned together) |
 | `wristband` | `date_decal` | the date in Ese's hand (a flat plane across the curved band) |
 
-The banknote is an invented design ("Kelewe Lagoon Board", fifty, a boat and a
-lantern); it copies no real currency.
+What each says is decided in one place, `decalText` in `src/world/items.ts`.
+
+The banknote is ONE invented design, used for the object in the ledger's viewer
+and for the note the girl holds out: "KELEWE LAGOON BANK", "500", "FIVE
+HUNDRED", serial "KL 4471908 C", a ferry and a lantern; on the back "Payable to
+the bearer at any counter on the lagoon". It copies no real currency and names
+no unit. Nothing on it is the reserved yellow (the foil is brass, the thread
+grey).
 
 ## Writing a new model script
 

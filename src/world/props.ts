@@ -7,7 +7,8 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, type ShaderMaterial } from 'three';
 import { MeshBuilder } from './build';
 import { env } from './env';
-import { CANOES, LOGS, NETS, logPosition, netPoles } from './layout';
+import { nightLogPosition } from './hazards';
+import { CANOES, LOGS, NETS, netPoles } from './layout';
 import type { LightDef } from './lights';
 import { LAMP, type TownState } from './town';
 import { waveHeight, waveSlope } from './waves';
@@ -211,7 +212,8 @@ export function createProps(material: ShaderMaterial, town: TownState): Props {
       for (const item of items) {
         let { x, z, heading } = item;
         if (item.log >= 0) {
-          const p = logPosition(LOGS[item.log] as (typeof LOGS)[number], time);
+          // Tonight's logs: where they lie differs night by night (hazards.ts).
+          const p = nightLogPosition(item.log, time);
           x = p.x;
           z = p.z;
           heading = p.heading;

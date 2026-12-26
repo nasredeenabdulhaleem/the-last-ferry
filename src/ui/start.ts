@@ -1,9 +1,11 @@
 /**
  * The start screen. Continue comes first, with the night, its title and a
- * picture of how the town looks now. Then New game, the three saves, Replay,
- * Continue on another device, Settings and Credits.
+ * picture of how the town looks now: always the player's own story, never a
+ * replay. Replays are listed under it, each named as a separate copy. Then
+ * New game, the three saves, Replay, Continue on another device, Settings
+ * and Credits.
  */
-import { SAVE_TEXT, formatPlaytime, nightLabel, type SaveMeta } from '../save';
+import { SAVE_TEXT, formatPlaytime, nightLabel, nightLabelInline, type SaveMeta } from '../save';
 import type { UiContext } from './context';
 import { append, clear, h, icon } from './dom';
 import { openCredits, openReplay, openSaves, openTransfer } from './menus';
@@ -62,9 +64,14 @@ export function createStartView(ctx: UiContext): StartView {
 
   const refresh = (): void => {
     clear(col);
-    const cont = saves.getContinue();
+    const recent = saves.getContinue();
     const slots = saves.listSlots();
     const any = slots.some((s) => s.state !== 'empty');
+    // The first card is the original story. If the last thing played was a replay, it is the
+    // story that replay was copied from; the replay itself is listed below, named as a copy.
+    const mains = slots.flatMap((s) => (s.main ? [s.main] : [])).sort((a, b) => b.updatedAt - a.updatedAt);
+    const cont = recent?.kind === 'replay' ? (slots.find((s) => s.slot === recent.slot)?.main ?? mains[0] ?? null) : (recent ?? null);
+    const replays = slots.flatMap((s) => s.branches).sort((a, b) => b.updatedAt - a.updatedAt);
     append(col, h('h1.lf-title', null, h('span', null, 'Kelewe · 11:40 pm'), 'The Last Ferry'), h('p.lf-tag', null, 'You pilot the last ferry of the night.'));
 
     if (warning) {
@@ -104,7 +111,7 @@ export function createStartView(ctx: UiContext): StartView {
           h(
             'span',
             null,
-            h('b', null, cont.kind === 'replay' ? 'Continue the replay' : 'Continue'),
+            h('b', null, replays.length > 0 ? 'Continue your story' : 'Continue'),
             h('strong', null, nightLabel(cont.night, title)),
             h('small', null, [where, `${formatPlaytime(cont.playtimeMs)} played`, SAVE_TEXT.slotName(cont.slot)].filter(Boolean).join(' · ')),
           ),
@@ -121,6 +128,35 @@ export function createStartView(ctx: UiContext): StartView {
           h('span.txt', null, h('span', null, h('b', null, 'Begin'), h('strong', null, 'Night 1: Exact Change'), h('small', null, 'About twelve minutes a night')), h('span.go', { 'aria-hidden': 'true' }, icon('next'))),
         ),
       );
+    }
+
+    if (replays.length > 0) {
+      const box = h('section.lf-replays', { 'aria-label': 'Replays' }, h('h2', null, 'Replays', h('small', null, 'Separate copies. Your story above is untouched.')));
+      for (const r of replays.slice(0, 3)) {
+        const where = SCENE_WORDS[r.scene] ?? '';
+        box.append(
+          h(
+            'button.lf-list-btn',
+            {
+              type: 'button',
+              'data-act': 'continue-replay',
+              'data-id': r.id,
+              'aria-label': `Continue the replay, a separate copy: ${r.label || 'Replay'}. Now on ${nightLabel(r.night, r.nightTitle)}.`,
+              onclick: () => void run(() => game.continueGame(r.id)),
+            },
+            h(
+              'span',
+              null,
+              h('b.tag', null, 'Replay · a copy'),
+              h('strong', null, r.label || 'Replay'),
+              h('small', null, [`Now on ${nightLabelInline(r.night, r.nightTitle)}`, where, SAVE_TEXT.slotName(r.slot)].filter(Boolean).join(' · ')),
+            ),
+            icon('next'),
+          ),
+        );
+      }
+      if (replays.length > 3) box.append(h('p.lf-foot', null, `${replays.length - 3} more under Saves.`));
+      col.append(box);
     }
 
     const menu = h('div.lf-menu');

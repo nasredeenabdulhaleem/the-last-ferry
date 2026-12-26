@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RIDE, applyBump, bumpSeverity, newRide, roughness, stepRide } from './ride';
+import { RIDE, applyBump, bumpSeverity, newRide, pounding, stepRide } from './ride';
+import { RIDE_TUNING as T } from './rideTuning';
 
 const calm = { rudder: 0, rudderRate: 0, speed: 0.85, waveScale: 1 };
 
@@ -34,16 +35,43 @@ describe('ride smoothness', () => {
     expect(r.average).toBeLessThan(1);
   });
 
-  it('sawing at the wheel and pounding through a storm wear it down', () => {
-    expect(roughness(calm)).toBe(0);
-    expect(roughness({ ...calm, rudderRate: 3 })).toBeGreaterThan(0.3);
-    expect(roughness({ ...calm, rudder: 1 })).toBeGreaterThan(0.2);
-    expect(roughness({ ...calm, waveScale: 2.4, speed: 1 })).toBeGreaterThan(0.4);
-    // Easing off in a storm is the smooth way through.
-    expect(roughness({ ...calm, waveScale: 2.4, speed: 0.4 })).toBe(0);
+  it('non-stop sawing at the wheel turns it rough within about ten seconds; one firm correction does not', () => {
+    // The rudder as boat.ts moves it: it follows the wheel with a lag of 0.9 s.
+    const sail = (wheel: (t: number) => number, seconds: number): number => {
+      const r = newRide();
+      let rudder = 0;
+      const dt = 1 / 30;
+      for (let t = 0; t < seconds; t += dt) {
+        const next = rudder + (wheel(t) - rudder) * (1 - Math.exp(-dt / 0.9));
+        stepRide(r, dt, { ...calm, rudder: next, rudderRate: (next - rudder) / dt });
+        rudder = next;
+      }
+      return r.smoothness;
+    };
+    expect(sail((t) => (Math.floor(t / 0.8) % 2 === 0 ? 1 : -1), 12)).toBeLessThan(T.roughBelow);
+    // Lean on the wheel for a second and a half to go round something, then let go.
+    expect(sail((t) => (t < 1.5 ? 0.7 : 0), 12)).toBe(1);
+    // A patient dodge: over, hold, back.
+    expect(sail((t) => (t < 2 ? -0.6 : t < 5 ? 0 : t < 7 ? 0.6 : 0), 14)).toBeGreaterThan(0.95);
+  });
+
+  it('holding the wheel hard over at speed wears it down slowly; a big swell taken fast only slows recovery', () => {
     const r = newRide();
-    for (let i = 0; i < 300; i++) stepRide(r, 1 / 30, { ...calm, waveScale: 2.4, speed: 1 });
-    expect(r.smoothness).toBeLessThan(0.8);
+    for (let i = 0; i < 300; i++) stepRide(r, 1 / 30, { ...calm, rudder: 1, speed: 1 });
+    expect(r.smoothness).toBeLessThan(0.75);
+    expect(r.smoothness).toBeGreaterThan(0.6);
+    expect(pounding(calm)).toBe(0);
+    expect(pounding({ ...calm, waveScale: 2.4, speed: 1 })).toBeGreaterThan(0.5);
+    // Easing off in a storm is the smooth way through.
+    expect(pounding({ ...calm, waveScale: 2.4, speed: 0.4 })).toBe(0);
+    const fast = applyBump(newRide(), 0.5);
+    const slow = applyBump(newRide(), 0.5);
+    for (let i = 0; i < 150; i++) {
+      stepRide(fast, 1 / 30, { ...calm, waveScale: 2.4, speed: 1 });
+      stepRide(slow, 1 / 30, { ...calm, waveScale: 2.4, speed: 0.4 });
+    }
+    expect(fast.smoothness).toBeLessThan(slow.smoothness);
+    expect(fast.smoothness).toBeGreaterThan(applyBump(newRide(), 0.5).smoothness);
   });
 
   it('ignores a frozen frame', () => {

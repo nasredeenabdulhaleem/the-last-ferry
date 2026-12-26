@@ -49,6 +49,7 @@ const ICONS: Readonly<Record<string, string>> = {
   minus: '<path d="M5.5 12h13"/>',
   eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/>',
   skip: '<path d="M6 6l7 6-7 6M17.5 6v12"/>',
+  spray: '<path d="M3.5 17c2-2 4-2 6 0s4 2 6 0 3.5-1.5 5-.5"/><path d="M7 11.5v.4M11 7.5v.4M15.5 10.5v.4M18.5 6.5v.4M12 12.5v.4"/>',
 };
 
 /** An inline SVG icon, drawn with the current text colour. Always decorative: give the button a label. */

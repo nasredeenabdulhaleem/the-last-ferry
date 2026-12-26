@@ -1,0 +1,1914 @@
+{
+  "url": "http://127.0.0.1:4325/",
+  "speed": 20,
+  "night1": {
+    "talkative": {
+      "night": 1,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 1,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 1,
+          "fresh": true
+        }
+      ],
+      "picks": 16,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 1,
+        "nextNight": 2,
+        "nextTitle": "Smoke",
+        "available": true
+      },
+      "unknown": {
+        "cams": [],
+        "acts": [],
+        "looks": [],
+        "shows": [],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "audio": {
+        "state": "running",
+        "heard": {
+          "sfx": {
+            "shutter": 1,
+            "pencil": 6,
+            "boots_squeak": 3,
+            "bell_twice": 1,
+            "ticket_tear": 1,
+            "engine_start": 1,
+            "locker": 1,
+            "tin_whistle_faint": 1,
+            "engine_muffle": 1,
+            "tin_whistle_far": 1,
+            "paper_crisp": 1
+          },
+          "speak": 103,
+          "music": 6,
+          "radio": 4,
+          "bell": 0
+        }
+      },
+      "savePoints": [
+        "1:recap",
+        "1:jetty",
+        "1:boarding",
+        "1:crossing",
+        "1:fog",
+        "1:shore",
+        "1:dawn",
+        "1:lastbeat"
+      ],
+      "lines": 110,
+      "storyMode": false,
+      "errors": []
+    },
+    "silent-story-mode": {
+      "night": 1,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 1,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 1,
+          "fresh": true
+        }
+      ],
+      "picks": 16,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 1,
+        "nextNight": 2,
+        "nextTitle": "Smoke",
+        "available": true
+      },
+      "unknown": {
+        "cams": [],
+        "acts": [],
+        "looks": [],
+        "shows": [],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "audio": {
+        "state": "running",
+        "heard": {
+          "sfx": {
+            "shutter": 1,
+            "boots_squeak": 3,
+            "bell_twice": 1,
+            "ticket_tear": 1,
+            "pencil": 4,
+            "paper_crisp": 2,
+            "engine_start": 1,
+            "tin_whistle_faint": 1,
+            "engine_muffle": 1,
+            "tin_whistle_far": 1
+          },
+          "speak": 87,
+          "music": 6,
+          "radio": 4,
+          "bell": 0
+        }
+      },
+      "savePoints": [
+        "1:recap",
+        "1:jetty",
+        "1:boarding",
+        "1:crossing",
+        "1:fog",
+        "1:shore",
+        "1:dawn",
+        "1:lastbeat"
+      ],
+      "lines": 92,
+      "storyMode": true,
+      "errors": []
+    }
+  },
+  "reload": {
+    "before": {
+      "phase": "crossing",
+      "line": "Listen to that. Twenty-two years, and it still coughs like him.",
+      "route": 40,
+      "seats": [
+        "risi",
+        "dauda",
+        "girl"
+      ]
+    },
+    "saved": {
+      "id": "m-wbual3nr2",
+      "night": 1,
+      "scene": "crossing",
+      "updatedAt": 1798277516398,
+      "playtimeMs": 54048,
+      "thumb": 6979
+    },
+    "menuScreen": "menu",
+    "continueCard": {
+      "night": 1,
+      "scene": "crossing",
+      "thumb": 6979
+    },
+    "after": {
+      "phase": "crossing",
+      "line": "Listen to that. Twenty-two years, and it still coughs like him.",
+      "route": 40,
+      "seats": [
+        "risi",
+        "dauda",
+        "girl"
+      ]
+    },
+    "tapsToSameLine": 0,
+    "same": true,
+    "linesBefore": [
+      "MAMA RISI: He never told anybody anything. That was his whole problem.",
+      "SUNNY: Dedication time. Kunle says: Ifeoma, three days to go.",
+      "SUNNY: Ifeoma has not replied. Ifeoma, the whole lagoon is waiting.",
+      "MAMA RISI: That girl has sense. Let her think.",
+      "DAUDA: Think what? The rice is already bought.",
+      "DAUDA: Listen to that. Twenty-two years, and it still coughs like him."
+    ],
+    "errors": []
+  },
+  "nights": {
+    "1": {
+      "night": 1,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 1,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 1,
+          "fresh": true
+        },
+        {
+          "night": 1,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 1,
+          "fresh": true
+        }
+      ],
+      "picks": 14,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 1,
+        "nextNight": 2,
+        "nextTitle": "Smoke",
+        "available": true
+      },
+      "unknown": {
+        "cams": [],
+        "acts": [],
+        "looks": [],
+        "shows": [],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 25,
+        "triangles": 117230,
+        "geometries": 26,
+        "textures": 12,
+        "programs": 11,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 2
+      }
+    },
+    "2": {
+      "night": 2,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 2,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 2,
+          "fresh": true
+        },
+        {
+          "night": 2,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 2,
+          "fresh": true
+        }
+      ],
+      "picks": 81,
+      "seconds": 9,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 2,
+        "nextNight": 3,
+        "nextTitle": "The Wrong Suit",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "shop_long",
+          "risi_and_shore",
+          "close:key",
+          "risi_and_far_town",
+          "bow_to_town",
+          "close:seat"
+        ],
+        "acts": [
+          "ebi:sniff",
+          "risi:cover_face",
+          "ebi:foot_on_cooler",
+          "felix:polish_gauge",
+          "felix:lower_voice",
+          "risi:turn_key",
+          "risi:close_fist",
+          "tari:lie_down",
+          "tari:hold_key"
+        ],
+        "looks": [],
+        "shows": [],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 26,
+        "triangles": 119648,
+        "geometries": 25,
+        "textures": 14,
+        "programs": 11,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 3
+      }
+    },
+    "3": {
+      "night": 3,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 3,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 3,
+          "fresh": true
+        },
+        {
+          "night": 3,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 3,
+          "fresh": true
+        }
+      ],
+      "picks": 36,
+      "seconds": 7,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 3,
+        "nextNight": 4,
+        "nextTitle": "Yellow Boots",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "rack_to_bow",
+          "close:letter",
+          "stern_pair",
+          "close:cooler"
+        ],
+        "acts": [
+          "dauda:touch_coins",
+          "kunle2:give_letter",
+          "dauda:cast_rope",
+          "ifeoma:short_laugh",
+          "ifeoma:cover_ears",
+          "crab:claw_out",
+          "tonye:hold_jacket_high",
+          "tari:tie_up",
+          "tari:give_letter",
+          "ifeoma:laugh_wet",
+          "ifeoma:fold_envelope"
+        ],
+        "looks": [],
+        "shows": [],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 26,
+        "triangles": 119614,
+        "geometries": 28,
+        "textures": 16,
+        "programs": 11,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 3
+      }
+    },
+    "4": {
+      "night": 4,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 4,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 4,
+          "fresh": true
+        },
+        {
+          "night": 4,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 4,
+          "fresh": true
+        }
+      ],
+      "picks": 32,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 4,
+        "nextNight": 5,
+        "nextTitle": "Gate Nine",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "clinic_window",
+          "jetty_run",
+          "ese_to_boot",
+          "gate_road",
+          "walkway",
+          "gatehouse_door",
+          "bank",
+          "close:coins"
+        ],
+        "acts": [
+          "ese:sleep",
+          "tari:lift_rope",
+          "nengi:run",
+          "nengi:point_radio",
+          "tari:show_ledger",
+          "zainab:read_book",
+          "nengi:lean_in",
+          "nengi:lift_whistle",
+          "nengi:nod_off",
+          "tari:blanket",
+          "ese:hold_cuffs",
+          "tari:cross_walkway",
+          "boma:at_door",
+          "nengi:sulk",
+          "nengi:count_coins",
+          "boma:lead_across"
+        ],
+        "looks": [
+          "clinic",
+          "walkway"
+        ],
+        "shows": [
+          "gate_lamp_blink",
+          "boot_out"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 28,
+        "triangles": 121814,
+        "geometries": 29,
+        "textures": 17,
+        "programs": 11,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 4
+      }
+    },
+    "5": {
+      "night": 5,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 5,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 5,
+          "fresh": true
+        },
+        {
+          "night": 5,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 5,
+          "fresh": true
+        }
+      ],
+      "picks": 26,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 5,
+        "nextNight": 6,
+        "nextTitle": "The Same Woman",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "gatehouse",
+          "close:locker"
+        ],
+        "acts": [
+          "boma:fold_letter",
+          "tari:offer_key",
+          "risi:compare_keys",
+          "boma:show_hand",
+          "boma:walk_resort_road",
+          "boma:give_photos",
+          "dauda:unwrap_book",
+          "tari:count_lines"
+        ],
+        "looks": [],
+        "shows": [
+          "nengi_asleep"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 29,
+        "triangles": 123574,
+        "geometries": 28,
+        "textures": 15,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 4
+      }
+    },
+    "6": {
+      "night": 6,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 6,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 6,
+          "fresh": true
+        },
+        {
+          "night": 6,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 6,
+          "fresh": true
+        }
+      ],
+      "picks": 30,
+      "seconds": 7,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 6,
+        "nextNight": 7,
+        "nextTitle": "Dead Air",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "close:tickets"
+        ],
+        "acts": [
+          "felix:cover_pocket",
+          "felix:cap_on",
+          "ebi:lift_cooler",
+          "ebi:check_cooler",
+          "felix:touch_pocket",
+          "halima:look_at_radio",
+          "halima:open_file",
+          "halima2:open_file",
+          "dauda:beckon",
+          "halima2:read_old_ledger",
+          "halima2:uncap_pen",
+          "halima2:sign_old_ledger",
+          "halima2:write_note",
+          "tari:give_ticket",
+          "halima2:lay_ticket"
+        ],
+        "looks": [
+          "ticket"
+        ],
+        "shows": [
+          "old_ledger_signed"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 27,
+        "triangles": 119115,
+        "geometries": 28,
+        "textures": 14,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 3
+      }
+    },
+    "7": {
+      "night": 7,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 7,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 7,
+          "fresh": true
+        },
+        {
+          "night": 7,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 7,
+          "fresh": true
+        }
+      ],
+      "picks": 64,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 7,
+        "nextNight": 8,
+        "nextTitle": "The Man Who Owned the Far Shore",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "note_times"
+        ],
+        "acts": [
+          "sunny:raise_hand",
+          "sunny:small_bow",
+          "zainab:gather_books",
+          "tonye:hide_blade",
+          "kunle:show_ring",
+          "tonye:hug_propeller",
+          "zainab:mark_books",
+          "tonye:bend_blade",
+          "sunny:stop_mouthing",
+          "sunny:open_flask",
+          "sunny:write_notebook",
+          "sunny:show_key",
+          "dauda:pour_tea",
+          "sunny:notebook_on_sill",
+          "sunny:read_old_ledger",
+          "sunny:carry_transmitter",
+          "tari:carry_transmitter",
+          "sunny:clip_wires",
+          "tari:turn_pages"
+        ],
+        "looks": [
+          "station"
+        ],
+        "shows": [],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 25,
+        "triangles": 117230,
+        "geometries": 26,
+        "textures": 14,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 2
+      }
+    },
+    "8": {
+      "night": 8,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 8,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 8,
+          "fresh": true
+        },
+        {
+          "night": 8,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 8,
+          "fresh": true
+        }
+      ],
+      "picks": 31,
+      "seconds": 7,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 8,
+        "nextNight": 9,
+        "nextTitle": "What You Told Me Not to Say",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "close:watch",
+          "lobby_doors",
+          "bench",
+          "steps_dawn"
+        ],
+        "acts": [
+          "dauda:give_recorder",
+          "dauda:back_to_booth",
+          "wariso:unbuckle_watch",
+          "felix:tap_pocket",
+          "zainab:hop_away",
+          "wariso:lay_watch",
+          "dauda:throw_rope",
+          "wariso:swallow_words",
+          "wariso_tonight:raise_glass",
+          "wariso_tonight:check_watch",
+          "wariso:check_bare_wrist",
+          "wariso:wring_cuff",
+          "wariso:foot_on_gunwale",
+          "tari:press_record",
+          "wariso:count_steps"
+        ],
+        "looks": [],
+        "shows": [
+          "recorder"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 30,
+        "triangles": 122251,
+        "geometries": 29,
+        "textures": 15,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 5
+      }
+    },
+    "9": {
+      "night": 9,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 9,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 9,
+          "fresh": true
+        },
+        {
+          "night": 9,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 9,
+          "fresh": true
+        }
+      ],
+      "picks": 26,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 9,
+        "nextNight": 10,
+        "nextTitle": "Full Boat",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "helm_storm",
+          "bow_storm",
+          "landing_storm",
+          "close:old_ledger",
+          "close:cap"
+        ],
+        "acts": [
+          "dauda:hide_hands",
+          "dauda:tip_coins",
+          "tari:cast_bow_rope",
+          "tonye:bail",
+          "zainab:eyes_shut",
+          "dauda:hook_elbows",
+          "tari:hold_line",
+          "tari:fight_wheel",
+          "dauda:hand_on_shoulder",
+          "dauda:turn_hands",
+          "tari:open_old_ledger",
+          "dauda:shoulder_bump",
+          "dauda:draw_bag",
+          "tari:untie_bag"
+        ],
+        "looks": [
+          "booth_note",
+          "hands"
+        ],
+        "shows": [
+          "booth_note"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 26,
+        "triangles": 121630,
+        "geometries": 26,
+        "textures": 13,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 2
+      }
+    },
+    "10": {
+      "night": 10,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 10,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 10,
+          "fresh": true
+        },
+        {
+          "night": 10,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 10,
+          "fresh": true
+        }
+      ],
+      "picks": 22,
+      "seconds": 6,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 10,
+        "nextNight": 11,
+        "nextTitle": "The Third Seat",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "close:wristband"
+        ],
+        "acts": [
+          "dauda:hold_up_list",
+          "dauda:read_list",
+          "sunny:grip_both",
+          "sunny:loosen",
+          "tari:wake_ebi",
+          "blessing2:come_down",
+          "blessing2:child_greets_boat"
+        ],
+        "looks": [],
+        "shows": [
+          "boats_gathered"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 34,
+        "triangles": 131058,
+        "geometries": 39,
+        "textures": 23,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 8
+      }
+    },
+    "11": {
+      "night": 11,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 11,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 11,
+          "fresh": true
+        },
+        {
+          "night": 11,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 11,
+          "fresh": true
+        }
+      ],
+      "picks": 38,
+      "seconds": 8,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 11,
+        "nextNight": 12,
+        "nextTitle": "Nobody from Tomorrow",
+        "available": true
+      },
+      "unknown": {
+        "cams": [
+          "boats",
+          "log",
+          "fuel_can"
+        ],
+        "acts": [
+          "tari2:turn_away",
+          "tari2:point",
+          "tari2:steer_asleep",
+          "tari2:look_down",
+          "tari2:lower_brim",
+          "dauda:make_room",
+          "tari2:look_at_lamp"
+        ],
+        "looks": [],
+        "shows": [
+          "old_ledger_on_counter"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 28,
+        "triangles": 119184,
+        "geometries": 32,
+        "textures": 16,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 3
+      }
+    },
+    "12": {
+      "night": 12,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 12,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "crossing.low_street",
+          "scene": "crossing",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "crossing.gate",
+          "scene": "crossing",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "crossing.last",
+          "scene": "crossing",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 12,
+          "fresh": true
+        },
+        {
+          "night": 12,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 12,
+          "fresh": true
+        }
+      ],
+      "picks": 17,
+      "seconds": 11,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 12,
+        "nextNight": null,
+        "nextTitle": "Morning",
+        "available": false
+      },
+      "unknown": {
+        "cams": [
+          "road_out",
+          "low_street",
+          "blessing_window",
+          "gate_wide",
+          "fuel_gauge",
+          "lamp_into_fog"
+        ],
+        "acts": [
+          "tari:thumb_pages",
+          "tari:wipe_seat",
+          "nengi:hold_tari",
+          "dauda:run_torch",
+          "ebi:stand_in_boat",
+          "tonye:arrive",
+          "nengi:count_fingers",
+          "ese:pass_baby",
+          "tari:take_baby",
+          "nengi:hold_baby",
+          "blessing:rock_baby",
+          "felix:hold_order",
+          "boma:wave_torch",
+          "halima:wait_ladder",
+          "tari:open_ledger",
+          "tari:miss_post",
+          "dauda:hand_down",
+          "dauda:push_off",
+          "nengi:slip",
+          "tari:catch_hood",
+          "tari:fold_blanket",
+          "nengi:hold_rail",
+          "nengi:let_go",
+          "tari:cap_on",
+          "risi:pace_plot",
+          "kunle:hang_bunting",
+          "boma:sit_steps"
+        ],
+        "looks": [],
+        "shows": [
+          "boats_moored",
+          "old_ledger_open",
+          "seat_three_wet",
+          "cap_on_hook",
+          "chalk_back_soon",
+          "chalk_dont_go",
+          "flask_two_cups",
+          "windows_many",
+          "boats_lit",
+          "tonye_boat",
+          "boats_follow",
+          "resort_chained",
+          "risi_hill_open",
+          "gate_order",
+          "proof_photos",
+          "proof_wariso",
+          "proof_old_ledger",
+          "torches_gate_road",
+          "boats_loading",
+          "tonye_arrives"
+        ],
+        "hotspots": [],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "stats": {
+        "drawCalls": 35,
+        "triangles": 132162,
+        "geometries": 39,
+        "textures": 23,
+        "programs": 12,
+        "width": 1440,
+        "height": 900,
+        "pixelRatio": 1,
+        "people": 9
+      }
+    },
+    "13": {
+      "night": 13,
+      "completed": true,
+      "phases": [
+        "recap",
+        "jetty",
+        "boarding",
+        "crossing",
+        "fog",
+        "shore",
+        "dawn",
+        "lastbeat"
+      ],
+      "saves": [
+        {
+          "night": 13,
+          "path": "recap",
+          "scene": "recap",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "jetty",
+          "scene": "jetty",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "boarding",
+          "scene": "boarding",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "crossing",
+          "scene": "crossing",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "fog",
+          "scene": "fog",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "shore",
+          "scene": "shore",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "dawn",
+          "scene": "dawn",
+          "savedNight": 13,
+          "fresh": true
+        },
+        {
+          "night": 13,
+          "path": "lastbeat",
+          "scene": "lastbeat",
+          "savedNight": 13,
+          "fresh": true
+        }
+      ],
+      "picks": 18,
+      "seconds": 9,
+      "screen": "nextcard",
+      "nextCard": {
+        "night": 13,
+        "nextNight": null,
+        "nextTitle": "The Last Ferry",
+        "available": false
+      },
+      "unknown": {
+        "cams": [
+          "note_year",
+          "road_out"
+        ],
+        "acts": [
+          "girl:fold_note",
+          "girl:rehearse",
+          "girl:walk_fog",
+          "tari:coil_rope",
+          "girl:play_whistle",
+          "girl:stand_on_post"
+        ],
+        "looks": [],
+        "shows": [
+          "patience_scratched",
+          "dauda_asleep"
+        ],
+        "hotspots": [
+          "boots"
+        ],
+        "sfx": [],
+        "sfxGuessed": []
+      },
+      "errors": [],
+      "viaJump": true
+    }
+  },
+  "failures": []
+}

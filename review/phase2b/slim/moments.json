@@ -1,0 +1,378 @@
+[
+  {
+    "name": "01-jetty",
+    "scene": "jetty",
+    "t": 12,
+    "note": "The Old Jetty before departure: ferry alongside, town and its landmark lights behind."
+  },
+  {
+    "name": "02-start",
+    "scene": "start",
+    "t": 12,
+    "note": "Where the game begins: the usual view, moored."
+  },
+  {
+    "name": "03-crossing",
+    "scene": "crossing",
+    "t": 14,
+    "note": "Open water, clear night, the usual view."
+  },
+  {
+    "name": "04-bank-outside",
+    "scene": "bank-outside",
+    "t": 12,
+    "note": "Mid-lagoon: the fog bank ahead as a soft wall."
+  },
+  {
+    "name": "05-fog-enter",
+    "scene": "fog-enter",
+    "t": 12,
+    "note": "Entering the fog (11:58): colour starts to drain."
+  },
+  {
+    "name": "06-fog-deep",
+    "scene": "fog-deep",
+    "t": 12,
+    "note": "Deep inside: only the boat and the lantern's glow."
+  },
+  {
+    "name": "07-fog-exit",
+    "scene": "fog-exit",
+    "t": 12,
+    "note": "Leaving the fog, resort lights ahead."
+  },
+  {
+    "name": "08-far-shore",
+    "scene": "far-shore",
+    "t": 12,
+    "note": "The Far Shore: rows of resort lights, the road, the pier lamp."
+  },
+  {
+    "name": "09-arrival",
+    "scene": "arrival",
+    "t": 12,
+    "note": "Coming alongside the far jetty."
+  },
+  {
+    "name": "10-look-back",
+    "scene": "look-back",
+    "t": 12,
+    "note": "Looking back at the Old Jetty town, lights and reflections."
+  },
+  {
+    "name": "11-shop-dark",
+    "scene": "shop-dark",
+    "t": 12,
+    "note": "Same view with Mama Risi's shop burned: does the gap read?"
+  },
+  {
+    "name": "12-hero",
+    "scene": "hero",
+    "t": 12,
+    "note": "The ferry three-quarter rear with the lantern."
+  },
+  {
+    "name": "13-talk",
+    "scene": "talk",
+    "t": 12,
+    "note": "Into the boat: the test passenger seated, checks people against boat scale and light."
+  },
+  {
+    "name": "14-turn",
+    "scene": "turn",
+    "t": 12,
+    "note": "Wake in a hard turn, seen from above."
+  },
+  {
+    "name": "15-broadside",
+    "scene": "broadside",
+    "t": 12,
+    "note": "Side on, low: waterline, lantern on the water."
+  },
+  {
+    "name": "16-gate",
+    "scene": "gate",
+    "t": 12,
+    "note": "Gate Nine upstream with its sodium work-lights."
+  },
+  {
+    "name": "17-hazards",
+    "scene": "hazards",
+    "t": 12,
+    "note": "Sandbank with reeds, canoe with a lamp, net poles."
+  },
+  {
+    "name": "18-mist",
+    "scene": "mist",
+    "t": 20,
+    "note": "Weather: mist."
+  },
+  {
+    "name": "19-heat-lightning",
+    "scene": "heat-lightning",
+    "t": 12,
+    "note": "Weather: heat lightning, caught mid-flash."
+  },
+  {
+    "name": "20-drizzle",
+    "scene": "drizzle",
+    "t": 12,
+    "note": "Weather: drizzle."
+  },
+  {
+    "name": "21-storm",
+    "scene": "storm",
+    "t": 31,
+    "note": "Weather: storm."
+  },
+  {
+    "name": "22-calm",
+    "scene": "calm",
+    "t": 12,
+    "note": "Weather: dead calm, stars in the water."
+  },
+  {
+    "name": "23-steps-1",
+    "scene": "steps-1",
+    "t": 12,
+    "note": "Jetty steps, water at step 1."
+  },
+  {
+    "name": "24-steps-3",
+    "scene": "steps-3",
+    "t": 12,
+    "note": "Jetty steps, water at step 3."
+  },
+  {
+    "name": "25-stern",
+    "scene": "crossing",
+    "t": 12,
+    "camera": "stern",
+    "note": "Low stern camera, through the wheelhouse."
+  },
+  {
+    "name": "26-no-mast",
+    "scene": "look-back",
+    "t": 12,
+    "town": {
+      "radio-station": {
+        "state": "dark"
+      }
+    },
+    "note": "Look back with the radio mast dark."
+  },
+  {
+    "name": "27-no-clinic",
+    "scene": "look-back",
+    "t": 12,
+    "town": {
+      "clinic": {
+        "state": "dark"
+      }
+    },
+    "note": "Look back with the clinic dark."
+  },
+  {
+    "name": "28-wedding",
+    "scene": "look-back",
+    "t": 12,
+    "town": {
+      "wedding-hall": {
+        "state": "wedding"
+      }
+    },
+    "note": "The wedding hall dressed for the wedding."
+  },
+  {
+    "name": "29-school-open",
+    "scene": "look-back",
+    "t": 12,
+    "town": {
+      "school": {
+        "state": "open"
+      }
+    },
+    "note": "The school opened as a shelter."
+  },
+  {
+    "name": "30-gathering",
+    "scene": "jetty",
+    "t": 12,
+    "town": {
+      "boats": {
+        "lit": 1
+      },
+      "jetty-crowd": {
+        "lit": 1
+      }
+    },
+    "note": "Boats with pole lamps and the crowd with lanterns on the jetty."
+  },
+  {
+    "name": "31-gathering-far",
+    "scene": "look-back",
+    "t": 12,
+    "town": {
+      "boats": {
+        "lit": 1
+      },
+      "jetty-crowd": {
+        "lit": 1
+      },
+      "school": {
+        "state": "open"
+      }
+    },
+    "note": "The gathering from the water."
+  },
+  {
+    "name": "32-resort-dark",
+    "scene": "far-shore",
+    "t": 12,
+    "town": {
+      "resort-west": {
+        "state": "dark"
+      },
+      "resort-east": {
+        "state": "dark"
+      },
+      "resort-lobby": {
+        "state": "candle"
+      },
+      "resort-pool": {
+        "state": "dark"
+      }
+    },
+    "note": "The resort dark but for one candle."
+  },
+  {
+    "name": "33-resort-party",
+    "scene": "far-shore",
+    "t": 12,
+    "town": {
+      "resort-lobby": {
+        "state": "party"
+      }
+    },
+    "note": "The resort with its party lights."
+  },
+  {
+    "name": "34-resort-flooded",
+    "scene": "arrival",
+    "t": 12,
+    "town": {
+      "resort-lobby": {
+        "state": "flooded"
+      },
+      "resort-pool": {
+        "state": "dark"
+      }
+    },
+    "note": "Water in the lobby."
+  },
+  {
+    "name": "35-gate-signal",
+    "scene": "gate",
+    "t": 13.6,
+    "town": {
+      "gate-lamp": {
+        "state": "signal"
+      }
+    },
+    "note": "Gate Nine: the lamp over shutter nine mid-blink."
+  },
+  {
+    "name": "36-gate-open",
+    "scene": "gate",
+    "t": 12,
+    "town": {
+      "gate-nine": {
+        "state": "open"
+      }
+    },
+    "note": "Gate Nine with its shutters raised."
+  },
+  {
+    "name": "37-steps-6",
+    "scene": "steps-1",
+    "t": 12,
+    "env": {
+      "waterLevel": 1.4
+    },
+    "note": "Jetty steps, water at step 6."
+  },
+  {
+    "name": "38-town-far",
+    "scene": "bank-outside",
+    "t": 12,
+    "camera": "astern",
+    "note": "The Old Jetty town from mid-lagoon."
+  },
+  {
+    "name": "39-town-far-no-shop",
+    "scene": "bank-outside",
+    "t": 12,
+    "camera": "astern",
+    "town": {
+      "mama-risi": {
+        "state": "burned"
+      }
+    },
+    "note": "Same, shop burned."
+  },
+  {
+    "name": "40-shop-burned-near",
+    "scene": "jetty",
+    "t": 12,
+    "town": {
+      "mama-risi": {
+        "state": "burned"
+      }
+    },
+    "note": "The burned shop from the jetty."
+  },
+  {
+    "name": "41-gate-near",
+    "scene": "gate",
+    "t": 12,
+    "camera": {
+      "offset": [
+        -420,
+        14,
+        40
+      ],
+      "look": [
+        -900,
+        24,
+        60
+      ],
+      "fov": 30,
+      "turnWithBoat": 0
+    },
+    "note": "Gate Nine closer."
+  },
+  {
+    "name": "42-town-far-no-mast",
+    "scene": "bank-outside",
+    "t": 12,
+    "camera": "astern",
+    "note": "The Old Jetty town from mid-lagoon.",
+    "town": {
+      "radio-station": {
+        "state": "dark"
+      }
+    }
+  },
+  {
+    "name": "43-town-far-no-clinic",
+    "scene": "bank-outside",
+    "t": 12,
+    "camera": "astern",
+    "note": "The Old Jetty town from mid-lagoon.",
+    "town": {
+      "clinic": {
+        "state": "dark"
+      }
+    }
+  }
+]

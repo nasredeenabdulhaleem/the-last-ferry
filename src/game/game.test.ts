@@ -168,6 +168,33 @@ describe('night 1, start to finish, with no picture', () => {
     expect(story.world.autopilot).toBe(true);
   });
 
+  it('a bump turns the ride rough at once and says so; the next losable line is lost; story mode shrugs it off', async () => {
+    const play = async (storyMode: boolean): Promise<{ rig: Rig; rides: Array<{ ride: number; phase: string }> }> => {
+      const rides: Array<{ ride: number; phase: string }> = [];
+      let bumped = false;
+      const rig = await playNight1(talkative, (r) => {
+        r.game.applySettings({ storyMode });
+        r.game.events.on('ride', (e) => rides.push({ ride: e.ride, phase: r.game.phase }));
+        // The hull clips something as soon as the crossing begins. The water itself stays calm (smoothness 1).
+        r.game.events.on('phase', (p) => {
+          if (p.phase !== 'crossing' || bumped) return;
+          bumped = true;
+          r.world.bump(0.3);
+          // The event is out before any line has asked for the ride.
+          expect(rides.length).toBe(storyMode ? 0 : 1);
+        });
+      });
+      return { rig, rides };
+    };
+    const hit = await play(false);
+    expect(hit.rides[0]).toEqual({ ride: ROUGH, phase: 'crossing' });
+    // The test clock does not wait, so the rough spell covers the lines that follow at once.
+    expect(hit.rig.transcript.some((l) => l.endsWith(': —'))).toBe(true);
+    const story = await play(true);
+    expect(story.rides).toEqual([]);
+    expect(story.rig.transcript.some((l) => l.endsWith(': —'))).toBe(false);
+  });
+
   it('random players always reach the end', async () => {
     for (let seed = 1; seed <= 12; seed++) {
       const rig = await playNight1(seeded(seed), (r) => (r.world.smoothness = seed % 2 ? 1 : 0.2));

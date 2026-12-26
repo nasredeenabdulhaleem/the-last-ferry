@@ -29,20 +29,36 @@ export interface Quality {
   readonly mistSheets: number;
   /** Rain streaks at full storm. */
   readonly rainStreaks: number;
+  /** The first bloom level is this fraction of the picture (2 = half size, 4 = quarter). */
+  readonly bloomDivisor: number;
+  /** Drifting layers inside the fog bank and fine detail in its edge. Off: one soft layer. */
+  readonly fogDetail: boolean;
+  /** The town keeps its small parts (window frames, rails, posts). Off: walls, roofs and lights only. */
+  readonly townDetail: boolean;
 }
 
+/**
+ * The three tiers. `low` is a different picture, not a slightly smaller one: in
+ * the owner's order it gives up resolution first (fewer pixels, quarter-size
+ * bloom, no multisampling), then reflections (four lamp streaks, and the water
+ * shader only loops over four), then fog layers (four sheets, one layer in the
+ * bank), and it draws a coarser sea and a plainer town.
+ */
 export const QUALITY: Readonly<Record<QualityName, Quality>> = {
   low: {
     name: 'low',
     maxPixelRatio: 1.5,
-    pixelBudget: 1_000_000,
-    waterRings: 72,
-    waterSpokes: 96,
+    pixelBudget: 620_000,
+    waterRings: 48,
+    waterSpokes: 72,
     msaa: 0,
     bloomLevels: 3,
-    reflections: 5,
-    mistSheets: 6,
-    rainStreaks: 500,
+    reflections: 4,
+    mistSheets: 4,
+    rainStreaks: 700,
+    bloomDivisor: 4,
+    fogDetail: false,
+    townDetail: false,
   },
   medium: {
     name: 'medium',
@@ -54,7 +70,10 @@ export const QUALITY: Readonly<Record<QualityName, Quality>> = {
     bloomLevels: 4,
     reflections: 8,
     mistSheets: 12,
-    rainStreaks: 1100,
+    rainStreaks: 2200,
+    bloomDivisor: 2,
+    fogDetail: true,
+    townDetail: true,
   },
   high: {
     name: 'high',
@@ -66,7 +85,10 @@ export const QUALITY: Readonly<Record<QualityName, Quality>> = {
     bloomLevels: 5,
     reflections: 12,
     mistSheets: 22,
-    rainStreaks: 2200,
+    rainStreaks: 4400,
+    bloomDivisor: 2,
+    fogDetail: true,
+    townDetail: true,
   },
 };
 

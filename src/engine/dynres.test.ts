@@ -53,3 +53,18 @@ describe('pixel budget', () => {
     }
   });
 });
+
+describe('quality tiers', () => {
+  it('low is genuinely cheaper than medium: pixels first, then reflections, then fog layers, then geometry', () => {
+    const { low, medium, high } = QUALITY;
+    expect(low.pixelBudget).toBeLessThan(medium.pixelBudget * 0.5);
+    expect(low.bloomDivisor).toBeGreaterThan(medium.bloomDivisor);
+    expect(low.reflections).toBeLessThanOrEqual(medium.reflections / 2);
+    expect(low.mistSheets).toBeLessThan(medium.mistSheets / 2);
+    expect(low.fogDetail).toBe(false);
+    expect(medium.fogDetail).toBe(true);
+    const tris = (q: typeof low): number => q.waterRings * q.waterSpokes * 2 + q.rainStreaks * 2;
+    expect(tris(low)).toBeLessThan(tris(medium) * 0.4);
+    expect(tris(medium)).toBeLessThan(tris(high));
+  });
+});

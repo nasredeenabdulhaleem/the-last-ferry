@@ -86,14 +86,22 @@ export interface Env {
   lightning: number;
   /** Overall brightness of the finished picture. */
   exposure: number;
+  /** 0..1 low pale haze hugging the water (mist): the horizon goes, lamps grow halos, the sky above stays. */
+  haze: number;
+  /** 0..1 a low bank of cloud standing on the far horizon. Heat lightning lives inside it. */
+  cloudBank: number;
 }
 
 /**
  * Deep blue-green night and warm lantern gold: the base palette.
  *
- * `nengiYellow` is reserved. It is the yellow of Nengi's boots and may only be
- * used for things that belong to a character. No lamp, window, hull or prop in
- * the world may use it (see env.test.ts).
+ * `nengiYellow` is reserved: the ONE yellow. It is the yellow of the boots of
+ * Nengi and of the hooded girl, exactly as modelled (NENGI_YELLOW in
+ * tools/blender/build_passenger_base.py), and of the small tick beside her
+ * name in the dialogue (`--lf-nengi` in src/ui/ui.css). Nothing else may use
+ * it or come near it: no lamp, window, hull, prop, banknote or piece of
+ * interface (nengiYellow.test.ts reads every colour in the source and fails
+ * if one does; town.test.ts guards the town's lamps).
  */
 export const PALETTE = {
   nightDeep: 0x04161c,
@@ -101,7 +109,7 @@ export const PALETTE = {
   nightHaze: 0x16434a,
   moonSilver: 0xa9c8cf,
   lanternGold: 0xffb65c,
-  nengiYellow: 0xffd400,
+  nengiYellow: 0xf2c230,
 } as const;
 
 export const ENV_DEFAULTS: Readonly<Env> = Object.freeze({
@@ -133,69 +141,82 @@ export const ENV_DEFAULTS: Readonly<Env> = Object.freeze({
   rain: 0,
   lightning: 0,
   exposure: 1,
+  haze: 0,
+  cloudBank: 0,
 }) as Readonly<Env>;
 
 /** What each weather changes, on top of the defaults. */
 export const WEATHER_PRESETS: Readonly<Record<Weather, Partial<Env>>> = {
   clear: {},
+  // Low white haze on the water: the horizon gone, lamps in halos, a soft moon and a few stars above it.
   mist: {
-    fogDensity: 0.0042,
-    fogColor: 0x24505a,
-    skyHorizon: 0x1c4650,
+    fogDensity: 0.0019,
+    fogColor: 0x2d5a62,
+    skyHorizon: 0x24525b,
     fogLayers: 1,
-    starIntensity: 0.12,
-    cloud: 0.45,
-    moonIntensity: 0.6,
-    waveScale: 0.55,
-    chop: 0.3,
-    wind: 0.08,
+    haze: 1,
+    starIntensity: 0.3,
+    cloud: 0.3,
+    moonIntensity: 0.75,
+    waveScale: 0.5,
+    chop: 0.22,
+    wind: 0.06,
   },
+  // A dark, close, dry night: the scene stays dark and the horizon's cloud bank flickers from inside.
   'heat-lightning': {
-    fogDensity: 0.0007,
-    fogColor: 0x173843,
-    skyHorizon: 0x163646,
-    starIntensity: 0.45,
-    cloud: 0.8,
-    moonIntensity: 0.45,
-    waveScale: 0.75,
-    chop: 0.4,
+    fogDensity: 0.00055,
+    fogColor: 0x10303a,
+    skyHorizon: 0x0f3040,
+    starIntensity: 0.6,
+    cloud: 0.42,
+    cloudBank: 1,
+    moonIntensity: 0.22,
+    ambientIntensity: 0.48,
+    waveScale: 0.7,
+    chop: 0.36,
     wind: 0.1,
   },
+  // Fine rain: rings on the water, soft glows, no stars.
   drizzle: {
-    fogDensity: 0.0017,
-    fogColor: 0x1b3d47,
-    skyHorizon: 0x163640,
+    fogDensity: 0.002,
+    fogColor: 0x1d424c,
+    skyHorizon: 0x183a44,
     fogLayers: 0.7,
+    haze: 0.22,
     starIntensity: 0,
     cloud: 0.95,
     moonIntensity: 0.3,
     rain: 0.4,
-    waveScale: 1.1,
-    chop: 0.7,
-    wind: 0.35,
+    waveScale: 0.95,
+    chop: 0.6,
+    wind: 0.3,
   },
+  // Heavy sea, whitecaps, slanting rain under a black deck of cloud; lightning lights the whole lagoon.
   storm: {
-    fogDensity: 0.0024,
-    fogColor: 0x142e37,
-    skyHorizon: 0x0c2830,
+    fogDensity: 0.0026,
+    fogColor: 0x0f262e,
+    skyHorizon: 0x0a2028,
+    skyZenith: 0x01060a,
     fogLayers: 0.35,
+    cloudBank: 0.5,
     starIntensity: 0,
     cloud: 1,
-    moonIntensity: 0.1,
-    ambientIntensity: 0.42,
+    moonIntensity: 0.06,
+    ambientIntensity: 0.4,
     rain: 1,
     waveScale: 2.3,
     chop: 1,
     wind: 1,
   },
+  // A mirror: stars doubled, no wind.
   calm: {
     fogDensity: 0.0003,
     fogLayers: 0.3,
     waveScale: 0.08,
     chop: 0.03,
     wind: 0,
-    starIntensity: 1.25,
-    cloud: 0.1,
+    starIntensity: 1.3,
+    cloud: 0.08,
   },
 };
 
@@ -277,6 +298,12 @@ export const envUniforms = {
   /** Compass bearing (x, z) of the current flash. */
   uLightningDir: { value: new Vector2(0, 1) },
   uExposure: { value: 1 },
+  /** 0 = deep night, 1 = first light (env.timeOfNight). */
+  uDawn: { value: 0 },
+  /** Low pale haze on the water (env.haze). */
+  uHaze: { value: 0 },
+  /** Low cloud bank on the horizon (env.cloudBank). */
+  uCloudBank: { value: 0 },
   /** Tileable noise: r and g are two soft cloud fields, b and a a surface slope. See noise.ts. */
   uNoise: { value: null as Texture | null },
 } satisfies Record<string, IUniform>;
@@ -326,6 +353,9 @@ export function syncEnvUniforms(): void {
   u.uLanternColor.value.setHex(env.lanternColor).multiplyScalar(env.lanternIntensity);
   u.uRain.value = env.rain;
   u.uExposure.value = env.exposure;
+  u.uDawn.value = env.timeOfNight;
+  u.uHaze.value = env.haze;
+  u.uCloudBank.value = env.cloudBank;
   // The bank is the fog colour made paler and greyer, with a little moon on it.
   const fog = u.uFogColor.value;
   const grey = fog.r * 0.2126 + fog.g * 0.7152 + fog.b * 0.0722;
@@ -415,6 +445,9 @@ uniform float uRain;
 uniform float uLightning;
 uniform vec2 uLightningDir;
 uniform float uExposure;
+uniform float uDawn;
+uniform float uHaze;
+uniform float uCloudBank;
 uniform sampler2D uNoise;
 
 float envHash12(vec2 p) {

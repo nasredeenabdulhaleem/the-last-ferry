@@ -109,6 +109,7 @@ export const LAMP = {
   bareBulb: 0xfff0d2,
   clinicGreen: 0xb8ffd6,
   mastRed: 0xff3524,
+  guyAmber: 0xff9440,
   onAir: 0xff5a48,
   fluorescent: 0xcfe6ff,
   champagne: 0xfff0cf,
@@ -130,7 +131,11 @@ export const LAMP = {
   candle: 0xffb070,
   ember: 0xff4a18,
   smoke: 0x8fa2ac,
+  /** Smoke where the ember still lights it from below. */
+  smokeWarm: 0xb08a78,
   gateLamp: 0xeaf4ff,
+  /** White water under a raised shutter. */
+  spill: 0xc4dcdc,
   poleLamp: 0xffb46a,
   crowdLantern: 0xffb878,
 } as const;
@@ -212,6 +217,9 @@ function houses(): BuildingDef[] {
   }
   return out;
 }
+
+/** The radio mast: its height, where the guy wires leave it (share of the height) and how far out they are pegged. */
+export const MAST = { height: 64, guyTop: 0.74, guyReach: 24 } as const;
 
 /** How far the middle of each pier is from the moored ferry's centre line. */
 export const JETTY_OFFSET = 6.3;
@@ -300,22 +308,34 @@ const LANDMARKS: BuildingDef[] = [
       {
         at: [0, 2.0, 4.6],
         color: LAMP.kerosene,
-        size: 4.6,
-        power: 3.2,
+        size: 5.4,
+        power: 4.2,
         shape: 'soft',
         rhythm: 'flicker',
         period: 0.9,
-        reflect: 3.6,
-        spread: 7,
+        reflect: 5.2,
+        spread: 9,
         casts: true,
-        minPixels: 4.5,
+        minPixels: 7.5,
       },
       // What is left after the fire: one ember low in the ruin, and smoke standing over it.
-      { at: [1.2, 1.3, 2.2], color: LAMP.ember, size: 0.7, power: 2.6, shape: 'point', rhythm: 'pulse', period: 3.7, reflect: 0.7, minPixels: 1.8, when: 'burned' },
-      { at: [0.6, 1.8, 1.6], color: LAMP.ember, size: 3.2, power: 0.5, shape: 'soft', rhythm: 'pulse', period: 5.3, phase: 0.3, when: 'burned' },
-      { at: [0.4, 4.5, 0], color: LAMP.smoke, size: 3.4, power: 0.22, shape: 'soft', rhythm: 'pulse', period: 9, when: 'burned' },
-      { at: [1.6, 9.5, -0.5], color: LAMP.smoke, size: 4.6, power: 0.16, shape: 'soft', rhythm: 'pulse', period: 11, phase: 0.4, when: 'burned' },
-      { at: [3.4, 15, -1], color: LAMP.smoke, size: 6, power: 0.1, shape: 'soft', rhythm: 'pulse', period: 13, phase: 0.7, when: 'burned' },
+      // One ember: small, deep red, breathing. The only light left where the widest glow in town used to be.
+      { at: [1.2, 1.3, 2.2], color: LAMP.ember, size: 0.8, power: 3.2, shape: 'point', rhythm: 'pulse', period: 3.7, reflect: 1.3, minPixels: 2.8, when: 'burned' },
+      { at: [0.6, 1.8, 1.6], color: LAMP.ember, size: 3.4, power: 0.42, shape: 'soft', rhythm: 'pulse', period: 5.3, phase: 0.3, when: 'burned' },
+      // A thin column of smoke standing over the ruin, leaning down the wind and catching the jetty lamp:
+      // soft puffs that overlap, each a little further over and a little fainter. Seen from mid-lagoon as a grey thread.
+      ...Array.from({ length: 11 }, (_, i): LampDef => ({
+        at: [0.5 + i * i * 0.16, 3.6 + i * 3.4, -0.2 * i],
+        color: i < 2 ? LAMP.smokeWarm : LAMP.smoke,
+        size: 3.4 + i * 0.5,
+        power: 0.62 - i * 0.04,
+        shape: 'soft',
+        rhythm: 'pulse',
+        period: 6 + (i % 4) * 1.9,
+        phase: i * 0.37,
+        minPixels: 2.2 + i * 0.22,
+        when: 'burned',
+      })),
       { at: [-2.6, 2.3, 4.9], color: LAMP.kerosene, size: 0.5, power: 2.2, shape: 'point', rhythm: 'flicker', period: 0.7, phase: 0.4 },
       { at: [2.4, 2.3, 4.9], color: LAMP.kerosene, size: 0.5, power: 2.0, shape: 'point', rhythm: 'flicker', period: 1.1, phase: 0.7 },
     ],
@@ -401,24 +421,36 @@ const LANDMARKS: BuildingDef[] = [
     roofKind: 'flat',
     lamps: [
       {
-        at: [5.5, 52, 0],
+        at: [5.5, MAST.height, 0],
         color: LAMP.mastRed,
-        size: 1.5,
-        power: 4.2,
-        shape: 'point',
+        size: 2.2,
+        power: 5.2,
+        shape: 'star',
         rhythm: 'blink',
         period: 3.2,
         duty: 0.5,
-        reflect: 2.6,
-        minPixels: 3.4,
+        reflect: 3.6,
+        minPixels: 5.5,
       },
       // Steady reds down the mast: with the blink on top, a dotted red line no other light makes.
-      { at: [5.5, 39, 0], color: LAMP.mastRed, size: 0.8, power: 2.2, shape: 'point', rhythm: 'steady', minPixels: 1.9 },
-      { at: [5.5, 26, 0], color: LAMP.mastRed, size: 0.8, power: 2.2, shape: 'point', rhythm: 'steady', minPixels: 1.9 },
-      { at: [5.5, 13, 0], color: LAMP.mastRed, size: 0.8, power: 2.0, shape: 'point', rhythm: 'steady', minPixels: 1.9, reflect: 1.1 },
+      { at: [5.5, MAST.height * 0.75, 0], color: LAMP.mastRed, size: 0.9, power: 2.6, shape: 'point', rhythm: 'steady', minPixels: 2.6 },
+      { at: [5.5, MAST.height * 0.5, 0], color: LAMP.mastRed, size: 0.9, power: 2.6, shape: 'point', rhythm: 'steady', minPixels: 2.6 },
+      { at: [5.5, MAST.height * 0.25, 0], color: LAMP.mastRed, size: 0.9, power: 2.4, shape: 'point', rhythm: 'steady', minPixels: 2.6, reflect: 1.4 },
+      // Small ambers down the two guy wires that face the water: with the reds they draw a tall narrow tent.
+      ...[-1, 1].flatMap((side): LampDef[] =>
+        [0.3, 0.6, 0.9].map((t): LampDef => ({
+          at: [5.5 + side * (0.6 + (MAST.guyReach - 0.6) * t), MAST.height * MAST.guyTop * (1 - t), 0.6 + (MAST.guyReach - 0.6) * t],
+          color: LAMP.guyAmber,
+          size: 0.5,
+          power: 1.7,
+          shape: 'point',
+          rhythm: 'steady',
+          minPixels: 1.9,
+        })),
+      ),
       { at: [-1.8, 2.5, 4.2], color: LAMP.onAir, size: 1.2, power: 2.4, shape: 'bar', rhythm: 'steady', reflect: 0.8 },
     ],
-    signature: 'The tallest thing in town: a slow red blink on top of the mast, three steady reds in a line below it, a red bar at its foot.',
+    signature: 'The tallest thing in town: a slow red blink on top of the mast, three steady reds in a line below it, small ambers down its guy wires like a tent, a red bar at its foot.',
   },
   {
     id: 'school',
@@ -435,9 +467,19 @@ const LANDMARKS: BuildingDef[] = [
     wall: 0xb9b3a0,
     roof: 0x5c4a40,
     roofKind: 'pitch',
-    windows: { rows: 2, cols: 9, color: LAMP.fluorescent, lit: 0.5, seed: 9, size: [2.2, 1.2] },
+    windows: { rows: 2, cols: 9, color: LAMP.fluorescent, lit: 0.78, seed: 9, size: [2.2, 1.2] },
     lamps: [
-      { at: [0, 4.6, 5], color: LAMP.fluorescent, size: 2.0, power: 2.0, shape: 'bar', rhythm: 'steady', reflect: 1.2, spread: 24, minPixels: 3 },
+      { at: [0, 4.6, 5], color: LAMP.fluorescent, size: 2.0, power: 1.6, shape: 'bar', rhythm: 'steady', reflect: 1.6, spread: 30, minPixels: 3 },
+      // The row of classroom windows: seven cold dots in a level line, high above every other light.
+      ...Array.from({ length: 7 }, (_, i): LampDef => ({
+        at: [-14.4 + i * 4.8, 4.7, 5.1],
+        color: LAMP.fluorescent,
+        size: 0.9,
+        power: 2.3,
+        shape: 'point',
+        rhythm: 'steady',
+        minPixels: 2.5,
+      })),
       // Opened as a shelter: every room lit, lanterns in the yard.
       { at: [0, 4.6, 5.2], color: LAMP.fluorescent, size: 3.4, power: 3.2, shape: 'bar', rhythm: 'steady', reflect: 2, spread: 30, minPixels: 4.5, when: 'open' },
       { at: [-12, 1.6, 9], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 0.8, minPixels: 1.6, when: 'open' },
@@ -445,7 +487,7 @@ const LANDMARKS: BuildingDef[] = [
       { at: [6, 1.6, 9.5], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 0.9, phase: 0.6, minPixels: 1.6, when: 'open' },
       { at: [14, 1.6, 10], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 1.3, phase: 0.8, minPixels: 1.6, when: 'open' },
     ],
-    signature: 'High above everything else on the hill: a long, cold, blue-white bar of classroom windows.',
+    signature: 'High above everything else on the hill: a level row of seven cold blue-white classroom windows.',
   },
   {
     id: 'wedding-hall',
@@ -594,7 +636,14 @@ const LANDMARKS: BuildingDef[] = [
       { at: [0, 17.5, 12.5], color: LAMP.balcony, size: 3.2, power: 3.0, shape: 'soft', rhythm: 'steady', reflect: 2.6, spread: 16 },
       { at: [0, 26.5, 0], color: LAMP.resortWhite, size: 1.2, power: 3.2, shape: 'star', rhythm: 'pulse', period: 6, reflect: 1, minPixels: 2.4 },
       // The power is out: one candle in the lobby doorway.
-      { at: [-3, 2.2, 11.6], color: LAMP.candle, size: 0.5, power: 2.6, shape: 'point', rhythm: 'flicker', period: 0.6, reflect: 1.6, minPixels: 2.4, when: 'candle' },
+      { at: [-3, 2.2, 11.6], color: LAMP.candle, size: 0.7, power: 3.6, shape: 'point', rhythm: 'flicker', period: 0.6, reflect: 3.4, minPixels: 4.2, when: 'candle' },
+      { at: [-3, 2.4, 11.2], color: LAMP.candle, size: 2.6, power: 0.5, shape: 'soft', rhythm: 'flicker', period: 0.8, phase: 0.3, minPixels: 6, when: 'candle' },
+      // Flooded: the terrace is black water, so the lobby's doors are doubled in it down to the lagoon,
+      // and a few chairs' worth of pale flotsam catches the light.
+      { at: [0, 1.25, 20], color: LAMP.balcony, size: 4.6, power: 2.6, shape: 'bar', rhythm: 'flicker', period: 2.3, reflect: 3, spread: 26, minPixels: 6.5, when: 'flooded' },
+      { at: [0, 5.5, 16], color: LAMP.balcony, size: 3.4, power: 1.5, shape: 'tall', rhythm: 'flicker', period: 3.1, phase: 0.2, minPixels: 4.5, when: 'flooded' },
+      { at: [-9, 1.25, 26], color: LAMP.balcony, size: 1.6, power: 1.2, shape: 'bar', rhythm: 'flicker', period: 1.7, phase: 0.4, minPixels: 2.6, when: 'flooded' },
+      { at: [10, 1.25, 30], color: LAMP.balcony, size: 1.6, power: 1.1, shape: 'bar', rhythm: 'flicker', period: 2.9, phase: 0.7, minPixels: 2.6, when: 'flooded' },
       // The party: coloured bulbs strung along the terrace, beating slowly.
       ...Array.from({ length: 14 }, (_, i): LampDef => ({
         at: [-26 + i * 4, 5.2 - Math.sin(((i % 4) / 3) * Math.PI) * 0.5, 24],
@@ -704,19 +753,38 @@ const LANDMARKS: BuildingDef[] = [
     roof: 0x3a4244,
     roofKind: 'flat',
     lamps: [
-      ...Array.from({ length: 10 }, (_, i): LampDef => ({
-        at: [-146 + i * 32.4, 41.5, 12],
+      // Nine work-lights, one on each pier but the last: the line stops short of shutter nine,
+      // where the single white lamp hangs lower, alone.
+      ...Array.from({ length: 9 }, (_, i): LampDef => ({
+        at: [-145.8 + i * 32.4, 41.5, 12],
         color: LAMP.sodium,
-        size: 1.5,
-        power: 3.0,
+        size: 1.7,
+        power: 3.4,
         shape: 'star',
         rhythm: 'steady',
+        minPixels: 3.2,
       })),
-      { at: [-60, 41, 12], color: LAMP.sodium, size: 2, power: 2.6, shape: 'soft', rhythm: 'steady', reflect: 2.6, spread: 130 },
-      { at: [70, 41, 12], color: LAMP.sodium, size: 2, power: 2.6, shape: 'soft', rhythm: 'steady', reflect: 2.6, spread: 130 },
-      { at: [0, 58, 0], color: LAMP.beacon, size: 1.5, power: 3.6, shape: 'point', rhythm: 'pulse', period: 2.2, reflect: 1 },
+      { at: [-82, 41, 12], color: LAMP.sodium, size: 2, power: 2.6, shape: 'soft', rhythm: 'steady', reflect: 2.6, spread: 120 },
+      { at: [48, 41, 12], color: LAMP.sodium, size: 2, power: 2.6, shape: 'soft', rhythm: 'steady', reflect: 2.6, spread: 120 },
+      { at: [0, 58, 0], color: LAMP.beacon, size: 1.5, power: 3.6, shape: 'point', rhythm: 'pulse', period: 2.2, reflect: 1, minPixels: 2.6 },
+      // Open: white water boils out under every raised shutter, and two amber warning lamps flash on the tower.
+      ...Array.from({ length: 9 }, (_, i): LampDef => ({
+        at: [-129.6 + i * 32.4, 2.2, 15],
+        color: LAMP.spill,
+        size: 2.4,
+        power: 1.5,
+        shape: 'bar',
+        rhythm: 'flicker',
+        period: 0.5 + (i % 3) * 0.13,
+        phase: i * 0.21,
+        minPixels: 3.4,
+        when: 'open',
+      })),
+      { at: [0, 2.4, 15], color: LAMP.spill, size: 2.4, power: 1.5, shape: 'soft', rhythm: 'steady', reflect: 3, spread: 260, when: 'open' },
+      { at: [-5, 52, 3], color: LAMP.guyAmber, size: 1.3, power: 3.6, shape: 'point', rhythm: 'blink', period: 1.1, duty: 0.45, minPixels: 3, when: 'open' },
+      { at: [5, 52, 3], color: LAMP.guyAmber, size: 1.3, power: 3.6, shape: 'point', rhythm: 'blink', period: 1.1, duty: 0.45, phase: 0.5, minPixels: 3, when: 'open' },
     ],
-    signature: 'A long dark wall upstream with a level row of orange sodium work-lights and a quick red beacon on its tower.',
+    signature: 'A long dark wall upstream with a level row of nine orange sodium work-lights and a quick red beacon on its tower. Open: a line of white water at its foot and two amber lamps flashing in turn.',
   },
   {
     id: 'gate-lamp',
@@ -734,8 +802,8 @@ const LANDMARKS: BuildingDef[] = [
     roof: 0x3a4244,
     roofKind: 'flat',
     lamps: [
-      { at: [0, 31, 0], color: LAMP.gateLamp, size: 1.5, power: 3.2, shape: 'star', rhythm: 'steady', reflect: 2, minPixels: 3 },
-      { at: [0, 31, 0], color: LAMP.gateLamp, size: 1.7, power: 4, shape: 'star', rhythm: 'double', period: 4.5, reflect: 2.4, minPixels: 3.6, when: 'signal' },
+      { at: [0, 31, 0], color: LAMP.gateLamp, size: 1.9, power: 4.4, shape: 'star', rhythm: 'steady', reflect: 3.4, minPixels: 5 },
+      { at: [0, 31, 0], color: LAMP.gateLamp, size: 2.1, power: 5, shape: 'star', rhythm: 'double', period: 4.5, reflect: 3.6, minPixels: 5.6, when: 'signal' },
     ],
     signature: 'One cold white lamp alone over the last shutter, away from the row of orange work-lights. As a signal it blinks twice, then waits.',
   },
@@ -966,5 +1034,6 @@ export function tooCloseToNengiYellow(color: number): boolean {
   const nb = PALETTE.nengiYellow & 255;
   // A saturated yellow: red and green both high and close together, blue low.
   const saturatedYellow = r > 200 && g > 185 && b < 110 && Math.abs(r - g) < 60;
-  return saturatedYellow || Math.hypot(r - nr, g - ng, b - nb) < 60;
+  // 40: lantern gold (#ffb65c), the palette's other warm colour, is 47 away from the boots and must pass.
+  return saturatedYellow || Math.hypot(r - nr, g - ng, b - nb) < 40;
 }

@@ -3,7 +3,7 @@
  * plain functions of world time, so a screenshot at time t always shows the
  * same sky.
  */
-import type { Weather } from './env';
+import { env, envUniforms, onEnvChange, type Weather } from './env';
 
 function hash(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -47,4 +47,52 @@ export function gustAt(t: number): number {
   const slow = Math.sin(t * 0.21) * 0.5 + Math.sin(t * 0.083 + 1.7) * 0.5;
   const fast = Math.sin(t * 1.3 + 0.4) * 0.2;
   return Math.max(0, Math.min(1, 0.5 + slow * 0.45 + fast));
+}
+
+/*
+ * Reduced motion. The comfort setting calms more than the hull's roll: the
+ * swell itself is lowered at its source (`env.waveScale`, which the water, the
+ * hull, the camera on the hull and everything afloat all read), so a storm no
+ * longer heaves the picture up and down. The sea still looks like a storm:
+ * whitecaps, chop and rain do not depend on the swell's height.
+ */
+let motionCalm = false;
+/** The swell the weather asked for, before the comfort setting lowered it. */
+let wantedSwell = env.waveScale;
+
+/** The swell scale drawn for a wanted one. Calm: a normal night's swell drops to 0.6, a storm's 2.3 to about 0.76. */
+export function calmedSwell(scale: number, calm: boolean): number {
+  if (!calm) return scale;
+  return Math.min(scale, 1) * 0.6 + Math.max(0, scale - 1) * 0.12;
+}
+
+function applySwell(): void {
+  const drawn = calmedSwell(wantedSwell, motionCalm);
+  env.waveScale = drawn;
+  envUniforms.uWaveScale.value = drawn;
+}
+
+onEnvChange((e) => {
+  wantedSwell = e.waveScale;
+  if (motionCalm) applySwell();
+});
+
+/** World calls this from `setReducedMotion`. */
+export function setMotionCalm(on: boolean): void {
+  if (on === motionCalm) return;
+  // While calm, env.waveScale holds the lowered value: `wantedSwell` remembers the real one.
+  motionCalm = on;
+  applySwell();
+}
+
+export function isMotionCalm(): boolean {
+  return motionCalm;
+}
+
+/**
+ * Multiplier for anything that bobs with the hull (the camera's share of the
+ * heave, sway of hanging things): 1 normally, 0.4 under reduced motion.
+ */
+export function motionScale(): number {
+  return motionCalm ? 0.4 : 1;
 }

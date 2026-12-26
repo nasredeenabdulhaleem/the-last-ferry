@@ -7,6 +7,10 @@
  *   npm run play -- --only night1      just the two night-1 runs and the reload test
  *   npm run play -- --speed 30 --no-build --url http://localhost:5173/
  *   npm run play -- --out review/phase3   where play-report.json goes (default shots/story)
+ *   npm run play -- --port 4400 --dist /tmp/d   own port and build folder (two runs side by side)
+ *   npm run play -- --base /the-last-ferry/     build and serve under a sub-path, as GitHub Pages does
+ *   npm run play -- --no-census           skip the census of cue ids
+ *   npm run play -- --strict              also fail when any cue id has no answer
  *
  * What is checked:
  *   - night 1 from New game to the night-2 title card, twice: talkative
@@ -19,13 +23,20 @@
  *     the same line (or the save point just before it);
  *   - then nights 2, 3 ... in Story mode with random choices: which nights
  *     reach their end, and every cam / act / look / show / hotspot / sfx id
- *     the picture or the sound had no answer to, per night.
+ *     the picture or the sound had no answer to, per night;
+ *   - the census: one random path meets only some of a night's cues, so every
+ *     cam / act / look / show / hide / sfx id WRITTEN in story/*.ink is also fed
+ *     to the real page's picture and sound on its own night, and the ids with
+ *     no answer are counted and listed per night. (A close-up of a prop the
+ *     story has not shown yet can be counted here although it works in play.)
  *
- * Exit code 1 if a night-1 check fails. Later nights only report.
+ * Exit code 1 if a night-1 check fails, or if the page logged an error, a
+ * failed request or an HTTP error anywhere in the run. Cue ids with no answer
+ * are counted and printed, and fail the run only with --strict.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { launch, openGame, root, serve } from './lib.mjs';
+import { launch, openGame, root, serve, serveArgs } from './lib.mjs';
 
 const argv = process.argv.slice(2);
 const val = (f, d) => (argv.includes(f) ? argv[argv.indexOf(f) + 1] : d);
@@ -35,12 +46,19 @@ const only = val('--only', null);
 const outDir = resolve(root, val('--out', 'shots/story'));
 const PHASES = ['jetty', 'boarding', 'crossing', 'fog', 'shore', 'dawn', 'lastbeat'];
 
-const server = await serve({ url: val('--url', null), build: !argv.includes('--no-build'), port: 4325 });
+const server = await serve(serveArgs(argv, 4325));
 const { browser, gl } = await launch(server.baseUrl);
 console.log(`Playing at ${server.baseUrl} (WebGL via ${gl}), story ${speed}x`);
 
 const failures = [];
-const report = { url: server.baseUrl, speed, night1: {}, reload: null, nights: {}, failures };
+const report = { url: server.baseUrl, speed, night1: {}, reload: null, nights: {}, census: null, unknownTotals: null, failures };
+const KINDS = ['cams', 'acts', 'looks', 'shows', 'hotspots', 'sfx', 'sfxGuessed'];
+const countsOf = (u) => KINDS.filter((k) => (u[k] ?? []).length).map((k) => `${k} ${u[k].length}`).join(', ');
+/** Console errors, page errors, failed requests and HTTP errors of every part of the run. */
+const allErrors = [];
+const noteErrors = (where, errors) => {
+  for (const e of errors) allErrors.push(`${where}: ${e}`);
+};
 const fail = (msg) => {
   failures.push(msg);
   console.log(`  FAIL ${msg}`);
@@ -154,7 +172,7 @@ try {
       if (!saved) fail(`${run.name}: no save point at ${p}`);
       else if (!(saved.fresh && saved.savedNight === 1)) fail(`${run.name}: the save at ${p} was not written (${JSON.stringify(saved)})`);
     }
-    if (log.errors.length) fail(`${run.name}: ${log.errors.length} console/request error(s): ${log.errors.slice(0, 4).join(' | ')}`);
+    noteErrors(`night 1 ${run.name}`, log.errors);
     if (sfxFired === 0) fail(`${run.name}: no sound cue reached the sound port`);
     if (audio.heard.speak === 0) fail(`${run.name}: no spoken line reached the sound port`);
     if (u.sfx.length) fail(`${run.name}: unknown sfx ids ${u.sfx.join(', ')}`);
@@ -203,7 +221,7 @@ try {
     if (after.phase !== before.phase) fail(`reload: phase ${after.phase} after, ${before.phase} before`);
     if (JSON.stringify(after.seats) !== JSON.stringify(before.seats)) fail('reload: the seats changed');
     if (cont && cont.thumb > 27400) fail(`reload: the thumbnail is ${cont.thumb} chars (over 20 KB)`);
-    if (log.errors.length) fail(`reload: ${log.errors.slice(0, 4).join(' | ')}`);
+    noteErrors('reload', log.errors);
     await session.context.close();
   }
 
@@ -229,11 +247,12 @@ try {
       seenUnknown = u;
       res.errors = log.errors.slice(errorsSeen);
       errorsSeen = log.errors.length;
+      noteErrors(`night ${night}`, res.errors);
       res.stats = await G(page, () => ({ ...window.__ferry.stats(), people: window.__ferry.game.people().length }));
       report.nights[night] = res;
       const list = Object.entries(res.unknown).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(', ')}`).join(' | ');
       console.log(`  night ${String(night).padStart(2)}: ${res.completed ? 'completed' : 'STOPPED'} in ${res.seconds}s, ${res.picks} choices, phases ${res.phases.join('>')}${res.errors.length ? `, ${res.errors.length} error(s): ${res.errors.slice(0, 2).join(' | ')}` : ''}`);
-      if (list) console.log(`            no answer yet for ${list}`);
+      if (list) console.log(`            met on this path, no answer yet (${countsOf(res.unknown)}): ${list}`);
       if (!res.completed) {
         console.log(`            stuck at ${JSON.stringify(res.stuckAt ?? res.screen)}`);
         break;
@@ -265,13 +284,102 @@ try {
       const res = await playNight(page, 13, { pick: 'random', seed: 113 });
       res.unknown = await unknown(page);
       res.errors = log.errors.slice();
+      noteErrors('epilogue', res.errors);
       res.viaJump = true;
       report.nights[13] = res;
       const list = Object.entries(res.unknown).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(', ')}`).join(' | ');
       console.log(`  epilogue: ${res.completed ? 'completed' : 'STOPPED'} in ${res.seconds}s, ${res.picks} choices, phases ${res.phases.join('>')}${res.errors.length ? `, ${res.errors.length} error(s): ${res.errors.slice(0, 2).join(' | ')}` : ''}`);
-      if (list) console.log(`            no answer yet for ${list}`);
+      if (list) console.log(`            met on this path, no answer yet (${countsOf(res.unknown)}): ${list}`);
       if (!res.completed) console.log(`            stuck at ${JSON.stringify(res.stuckAt ?? res.screen)}`);
     }
+    await session.context.close();
+  }
+
+  // ---------------------------------------------------------------- the census of cue ids
+  if (only !== 'night1' && !argv.includes('--no-census') && !val('--url', null)?.startsWith('https:')) {
+    console.log('\nCensus: every cue id written in story/*.ink, fed to the picture and the sound on its own night');
+    const storyDir = resolve(root, 'story');
+    const cues = {};
+    for (const f of readdirSync(storyDir).filter((f) => /^(night\d\d|epilogue)\.ink$/.test(f)).sort()) {
+      const night = f === 'epilogue.ink' ? 13 : Number(f.slice(5, 7));
+      if (night > lastNight) continue;
+      const c = (cues[night] = { cam: new Set(), act: new Set(), look: new Set(), show: new Set(), sfx: new Set() });
+      for (const line of readFileSync(resolve(storyDir, f), 'utf8').split('\n')) {
+        if (line.trim().startsWith('//')) continue;
+        for (const m of line.matchAll(/#\s*(cam|act|look|show|hide|sfx):([^#\]\n]+)/g)) {
+          const v = m[2].trim();
+          if (v && !v.includes('{')) c[m[1] === 'hide' ? 'show' : m[1]].add(v);
+        }
+      }
+    }
+    const session = await fresh();
+    const { page, log } = session;
+    await G(page, () => window.__ferry.game.newGame(0));
+    await G(page, () => window.__ferry.game.game.applySettings({ lineAdvance: 'tap', storyMode: true }));
+    await G(page, () => window.__ferry.game.setSpeed(1));
+    report.census = {};
+    const totals = Object.fromEntries(KINDS.map((k) => [k, new Set()]));
+    for (const night of Object.keys(cues).map(Number).sort((a, b) => a - b)) {
+      if (night > 1 && !(await G(page, (n) => window.__ferry.game.jump(n), night))) {
+        console.log(`  night ${night}: would not open`);
+        continue;
+      }
+      await sleep(1500);
+      const c = Object.fromEntries(Object.entries(cues[night]).map(([k, set]) => [k, [...set]]));
+      await G(page, (c) => {
+        const g = window.__ferry.game;
+        const w = g.world;
+        const a = g.game.audio;
+        const safe = (what, fn) => {
+          try {
+            fn();
+          } catch (e) {
+            console.error(`census: ${what} threw ${e}`);
+          }
+        };
+        for (const s of c.sfx) safe(`sfx:${s}`, () => a.sfx(s.split(':')[0]));
+        for (const x of c.act) safe(`act:${x}`, () => w.act({ who: x.split(':')[0], action: x.split(':').slice(1).join(':') }));
+        for (const x of c.look) safe(`look:${x}`, () => w.look({ who: x.split(':')[0] === 'tari' ? 'dauda' : x.split(':')[0], target: x.split(':').slice(1).join(':') }));
+        for (const x of c.show) safe(`show:${x}`, () => w.show(x, true));
+      }, c);
+      await sleep(2500);
+      for (const name of c.cam) {
+        await G(page, (n) => {
+          try {
+            window.__ferry.game.world.cam(n);
+          } catch (e) {
+            console.error(`census: cam:${n} threw ${e}`);
+          }
+        }, name);
+      }
+      await sleep(800);
+      const u = await unknown(page);
+      // The page's lists grow over the nights: an id unknown on an earlier night is unknown here too.
+      const of = (k, list) => list.filter((x) => u[k].includes(x) || u[k].includes(x.split(':')[0]));
+      const res = {
+        written: { cams: c.cam.length, acts: c.act.length, looks: c.look.length, shows: c.show.length, sfx: c.sfx.length },
+        unknown: {
+          cams: of('cams', c.cam),
+          acts: of('acts', c.act),
+          looks: [...new Set(c.look.map((x) => x.split(':').slice(1).join(':')))].filter((t) => u.looks.includes(t)),
+          shows: of('shows', c.show),
+          hotspots: [],
+          sfx: c.sfx.filter((x) => u.sfx.includes(x.split(':')[0])),
+          sfxGuessed: c.sfx.filter((x) => u.sfxGuessed.includes(x.split(':')[0])),
+        },
+      };
+      report.census[night] = res;
+      for (const k of KINDS) for (const x of res.unknown[k]) totals[k].add(x);
+      const w = res.written;
+      const n = res.unknown;
+      console.log(`  night ${String(night).padStart(2)}: no answer for cams ${n.cams.length}/${w.cams}, acts ${n.acts.length}/${w.acts}, looks ${n.looks.length}/${w.looks}, shows ${n.shows.length}/${w.shows}, sfx ${n.sfx.length}/${w.sfx} (guessed ${n.sfxGuessed.length})`);
+      for (const k of KINDS) if (n[k].length) console.log(`            ${k}: ${n[k].join(', ')}`);
+    }
+    // Hotspots only exist on a played path: take them from the runs above.
+    for (const r of [...Object.values(report.night1), ...Object.values(report.nights)]) for (const x of r.unknown?.hotspots ?? []) totals.hotspots.add(x);
+    report.unknownTotals = Object.fromEntries(KINDS.map((k) => [k, totals[k].size]));
+    console.log(`  whole story, ids with no answer: ${KINDS.map((k) => `${k} ${totals[k].size}`).join(', ')}`);
+    noteErrors('census', log.errors);
     await session.context.close();
   }
 } finally {
@@ -280,9 +388,21 @@ try {
 }
 
 mkdirSync(outDir, { recursive: true });
+report.errors = allErrors;
 writeFileSync(resolve(outDir, 'play-report.json'), `${JSON.stringify(report, null, 2)}\n`);
 console.log(`\nReport: ${resolve(outDir, 'play-report.json')}`);
 if (failures.length) {
   console.error(`\n${failures.length} failure(s):\n  ${failures.join('\n  ')}`);
   process.exitCode = 1;
 } else console.log('All night-1 checks passed.');
+if (allErrors.length) {
+  console.error(`\n${allErrors.length} console, page or request error(s):\n  ${allErrors.slice(0, 40).join('\n  ')}`);
+  process.exitCode = 1;
+}
+if (argv.includes('--strict')) {
+  const missing = Object.entries(report.unknownTotals ?? {}).filter(([k, n]) => n > 0 && k !== 'sfxGuessed');
+  if (missing.length) {
+    console.error(`\n--strict: cue ids with no answer: ${missing.map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    process.exitCode = 1;
+  }
+}

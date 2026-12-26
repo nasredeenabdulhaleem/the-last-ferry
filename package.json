@@ -20,6 +20,8 @@
     "story:read": "node tools/reader/read.mjs",
     "shots": "node tools/shots/shots.mjs",
     "shots:story": "node tools/shots/story.mjs",
+    "shots:slim": "node tools/shots/slim-review.mjs",
+    "shots:og": "node tools/shots/og.mjs",
     "check": "npm run story:build && npm run typecheck && npm run story:check && npm run test && npm run build",
     "play": "node tools/shots/play.mjs",
     "cast": "node tools/shots/gen-cast.mjs"

@@ -61,6 +61,10 @@ const storySfxIds = existsSync(storyDir)
 
 let rows;
 let live;
+/** The same renders with the sound files of assets/audio/sfx/ in place of the synthesized sounds (null if there are no files). */
+let sampled = null;
+let sampleFiles = 0;
+let sampleProblems = [];
 const pageErrors = [];
 try {
   const page = await browser.newPage();
@@ -69,10 +73,25 @@ try {
     if (m.type() === 'error' || m.type() === 'warn') pageErrors.push(m.text());
   });
   await page.goto(`${base}src/audio/__render__/harness.html?render=1${wavDir ? '&wav=1' : ''}`);
-  await page.waitForFunction('window.__renderResults || window.__renderError', { timeout: 180000 });
+  await page.waitForFunction('window.__renderResults || window.__renderError', { timeout: 900000 });
   const error = await page.evaluate('window.__renderError');
   if (error) throw new Error(`render failed in the page: ${error}`);
   rows = await page.evaluate('window.__renderResults');
+  {
+    const samplePage = await browser.newPage();
+    samplePage.on('pageerror', (e) => pageErrors.push(`with files: ${e}`));
+    samplePage.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warn') pageErrors.push(`with files: ${m.text()}`);
+    });
+    await samplePage.goto(`${base}src/audio/__render__/harness.html?render=1&samples=1`);
+    await samplePage.waitForFunction('window.__renderResults || window.__renderError', { timeout: 900000 });
+    const sampleError = await samplePage.evaluate('window.__renderError');
+    if (sampleError) throw new Error(`render with sound files failed in the page: ${sampleError}`);
+    sampleFiles = await samplePage.evaluate('window.__sampleFiles');
+    sampleProblems = await samplePage.evaluate('window.__sampleProblems');
+    if (sampleFiles > 0) sampled = await samplePage.evaluate('window.__renderResults');
+    await samplePage.close();
+  }
   const livePage = await browser.newPage();
   livePage.on('pageerror', (e) => pageErrors.push(`live: ${e}`));
   livePage.on('console', (m) => {
@@ -168,6 +187,40 @@ if (dead && radio) {
   check(dead.rms < radio.rms * 0.05, `a dead radio is still audible (rms ${dead.rms.toExponential(2)})`);
   check(radio.low < 0.2, 'radio has too much bass to sound like a small speaker');
 }
+// With the sound files in place of the synthesized sounds: nothing may be silent or clip, and the mix must still
+// answer to the game the same way. (What a file sounds like is for ears.)
+if (sampled) {
+  const sby = (name) => sampled.find((r) => r.name.startsWith(name));
+  for (const row of sampled) {
+    check(!row.bad, `with files, ${row.name}: contains NaN or infinite samples`);
+    check(row.peak < 1, `with files, ${row.name}: clips (peak ${row.peak.toFixed(3)})`);
+    if (!row.name.startsWith('radio: dead')) check(row.rms > 2e-4, `with files, ${row.name}: silent (rms ${row.rms.toExponential(2)})`);
+  }
+  const rel = (a, b, k, what) => {
+    const x = sby(a);
+    const y = sby(b);
+    if (x && y) check(y.rms > x.rms * k, `with files: ${what} (${x.rms.toFixed(4)} -> ${y.rms.toFixed(4)})`);
+  };
+  rel('engine idle', 'engine full ahead', 1, 'engine no louder at full ahead than at idle');
+  rel('rain drizzle', 'rain storm', 1.5, 'storm rain is not clearly louder than drizzle');
+  rel('water, still boat', 'water, full speed', 1.3, 'water is not louder at speed in a swell');
+  rel('generators, mid-lagoon', 'generators, at the old jetty', 2, 'generators do not fade with distance');
+  const sClear = sby('at the old jetty, night 1');
+  const sFog = sby('same place and sounds, fog depth 1');
+  if (sClear && sFog) {
+    check(sFog.centroidHz < sClear.centroidHz * 0.7, `with files: fog does not dull the sound (${sClear.centroidHz.toFixed(0)} -> ${sFog.centroidHz.toFixed(0)} Hz)`);
+    check(sFog.width < sClear.width * 0.6, `with files: fog does not narrow the stereo picture (${sClear.width.toFixed(2)} -> ${sFog.width.toFixed(2)})`);
+  }
+  // A file should sit near the level of the sound it replaces (within 12 dB), or the mix has moved.
+  for (const row of sampled) {
+    const before = rows.find((r) => r.name === row.name);
+    if (!before || before.rms < 2e-4 || !/^(cue |engine|water|rain|frogs|generators)/.test(row.name)) continue;
+    const db = 20 * Math.log10(row.rms / before.rms);
+    if (Math.abs(db) > 12) problems.push(`with files, ${row.name}: ${db > 0 ? '+' : ''}${db.toFixed(1)} dB against the synthesized sound`);
+  }
+}
+for (const p of sampleProblems) problems.push(`sound file ignored: ${p}`);
+
 // The live engine.
 check(live.stateBefore === 'locked', `live: state before the first touch was ${live.stateBefore}`);
 check(live.earlyDuration > 0.5, 'live: speak() before unlock returned no duration');
@@ -191,7 +244,7 @@ for (const e of pageErrors) problems.push(`page: ${e}`);
 // ---------------------------------------------------------------- output
 
 if (asJson) {
-  console.log(JSON.stringify({ rows, live, problems }, null, 2));
+  console.log(JSON.stringify({ rows, sampled, sampleFiles, live, problems }, null, 2));
 } else {
   const pad = (s, n) => String(s).padEnd(n);
   const num = (v, n, d) => v.toFixed(d).padStart(n);
@@ -206,6 +259,17 @@ if (asJson) {
       `${pad(r.name.slice(0, 74), 74)} ${num(r.seconds, 5, 1)} ${num(r.active, 6, 2)} ${num(r.peak, 6, 3)} ${num(r.rms, 7, 4)} ${num(r.centroidHz, 8, 0)} ${num(r.width, 5, 2)} ${num(r.low, 6, 2)} ${num(r.high, 6, 2)}`,
     );
     if (r.extra) for (const [k, v] of Object.entries(r.extra)) console.log(`     ${k}: ${typeof v === 'number' ? v.toFixed(4) : v}`);
+  }
+  if (sampled) {
+    console.log(`\n-- with the ${sampleFiles} sound files of assets/audio/sfx/ (only the sounds a file changes)`);
+    console.log(`${pad('sound', 74)} ${'rms'.padStart(7)} ${'was'.padStart(7)} ${'dB'.padStart(6)} ${'centroid'.padStart(8)} ${'was'.padStart(6)} ${'width'.padStart(5)}`);
+    for (const r of sampled) {
+      const b = rows.find((x) => x.name === r.name);
+      if (!b || (Math.abs(b.rms - r.rms) < 1e-6 && Math.abs(b.centroidHz - r.centroidHz) < 1)) continue;
+      console.log(`${pad(r.name.slice(0, 74), 74)} ${num(r.rms, 7, 4)} ${num(b.rms, 7, 4)} ${num(20 * Math.log10(r.rms / Math.max(1e-9, b.rms)), 6, 1)} ${num(r.centroidHz, 8, 0)} ${num(b.centroidHz, 6, 0)} ${num(r.width, 5, 2)}`);
+    }
+  } else {
+    console.log('\n-- no sound files in assets/audio/sfx/: everything is synthesized');
   }
   console.log('\n-- live engine (real AudioContext in headless Chrome)');
   console.log(`     states: locked -> ${live.states.join(' -> ')}`);

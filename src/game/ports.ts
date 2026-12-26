@@ -263,8 +263,14 @@ export interface AudioPort {
   music(id: string | null): void;
   /** `# radio:on|cut|static|off`: the set itself. */
   radio(state: RadioSet): void;
-  /** A spoken line begins. */
-  speak(line: SpokenLine): void;
+  /**
+   * A spoken line begins. When a recording plays for it, the port may return
+   * a promise of the recording's length in seconds: in timed mode the line
+   * then stays up until the voice has finished.
+   */
+  speak(line: SpokenLine): void | Promise<number>;
+  /** Optional. Every `# sfx:<id>` the night about to be played can ask for, so their sound files can be fetched ahead in idle moments. */
+  prepare?(sfxIds: readonly string[]): void;
   /** The line was skipped or ended early. */
   stopSpeech(): void;
   /** The bell on the boat. */

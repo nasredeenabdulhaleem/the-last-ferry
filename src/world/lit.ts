@@ -130,6 +130,12 @@ void main() {
   light += uLanternColor * (nl * fall * 3.4);
   spec += uLanternColor * pow(max(dot(N, normalize(L + V)), 0.0), mix(10.0, 90.0, gloss)) * gloss * fall * 4.0;
 
+  #ifdef PERSON
+    vec3 personRim = vec3(0.0);
+    // The lantern wraps further round a person than round a plank: no black faces under a hood.
+    light += uLanternColor * ((1.0 - nl) * fall * 0.9);
+  #endif
+
   // Nearby lamps (jetty lamps, a shop front, a canoe's lamp).
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     vec3 tl = uLampPos[i].xyz - vWorld;
@@ -138,7 +144,16 @@ void main() {
     float f = 1.0 / (1.0 + ld2 * 4.0 / (reach * reach));
     f *= clamp(1.0 - ld2 / (reach * reach * 9.0), 0.0, 1.0);
     vec3 ldir = tl * inversesqrt(max(ld2, 1e-4));
-    light += uLampCol[i] * (clamp(dot(N, ldir) * 0.75 + 0.25, 0.0, 1.0) * f);
+    #ifdef PERSON
+      // People: a lamp reaches a little further and wraps round a face, so somebody
+      // standing by the booth bulb or under the jetty lamp is seen from the water.
+      float pf = 1.0 / (1.0 + ld2 * 1.6 / (reach * reach));
+      pf *= clamp(1.0 - ld2 / (reach * reach * 16.0), 0.0, 1.0);
+      light += uLampCol[i] * (clamp(dot(N, ldir) * 0.55 + 0.45, 0.0, 1.0) * pf * 1.25);
+      personRim += uLampCol[i] * (pf * clamp(dot(N, ldir) * 0.5 + 0.5, 0.0, 1.0));
+    #else
+      light += uLampCol[i] * (clamp(dot(N, ldir) * 0.75 + 0.25, 0.0, 1.0) * f);
+    #endif
     spec += uLampCol[i] * pow(max(dot(N, normalize(ldir + V)), 0.0), mix(10.0, 90.0, gloss)) * gloss * f;
   }
 
@@ -149,6 +164,16 @@ void main() {
   // A moonlit rim keeps dark shapes readable against dark water.
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
   color += (uAmbient * 0.5 + uMoonColor * 0.05) * rim * (0.35 + 0.65 * up) * (0.25 + albedo * 2.0);
+
+  #ifdef PERSON
+    // People read as shapes first: a cool edge from the moon's side of the sky, a warm one
+    // from whatever lamp is near, and never quite as dark as the night behind them.
+    float edge = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+    float moonSide = clamp(dot(N, uMoonDir) * 0.6 + 0.55, 0.0, 1.0);
+    color += (uMoonColor * 0.34 + uAmbient * 0.9) * edge * moonSide * (0.35 + albedo * 1.6);
+    color += personRim * edge * (0.12 + albedo * 0.9);
+    color += albedo * (uAmbient * 0.55 + uMoonColor * 0.05);
+  #endif
 
   // Glow (windows, lamp glass, the radio dial).
   color += vColor * vSurf.x;
@@ -162,9 +187,11 @@ void main() {
 }
 `;
 
-export function createLitMaterial(opts: { doubleSided?: boolean; name?: string } = {}): ShaderMaterial {
+export function createLitMaterial(opts: { doubleSided?: boolean; name?: string; person?: boolean } = {}): ShaderMaterial {
   return new ShaderMaterial({
     name: opts.name ?? 'lit',
+    // People get a little light of their own (PERSON above): the same uniforms, one more program.
+    defines: opts.person ? { PERSON: 1 } : {},
     uniforms: { ...envUniforms, ...lampUniforms, ...groupUniforms },
     vertexShader: LIT_VERTEX,
     fragmentShader: LIT_FRAGMENT,

@@ -1,6 +1,7 @@
+import { hazardsForNight } from './hazards';
 import { describe, expect, it } from 'vitest';
 import { FOG_BANK, fogDepthAt } from './env';
-import { CANOES, FAR_JETTY, NETS, OLD_JETTY, SANDBANKS, STEPS, netPoles, sandbankDepth, staticObstacles, stepAtWaterLevel, stepTopY, waterLevelForStep, LOGS, logPosition } from './layout';
+import { CANOES, FAR_JETTY, NETS, OLD_JETTY, SANDBANKS, STEPS, netPoles, sandbankDepth, staticObstacles, stepAtWaterLevel, stepTopY, waterLevelForStep, logPosition } from './layout';
 import { CLOCK, CROSSING, FOG_ENTER_DEPTH, FOG_PROGRESS, autopilot, buildPath, clockMinutes, formatClock } from './path';
 
 describe('the crossing line', () => {
@@ -33,21 +34,25 @@ describe('the crossing line', () => {
     expect(straight.headingAt(10)).toBeCloseTo(0, 6);
   });
 
-  it('keeps clear of every fixed hazard and sandbank', () => {
+  it('keeps clear of every fixed hazard and sandbank, with room for the hull and to spare', () => {
     const fixed = staticObstacles().filter((o) => o.kind !== 'jetty');
     for (let s = 0; s <= CROSSING.length; s += 3) {
       const p = CROSSING.pointAt(s);
       expect(sandbankDepth(p.x, p.z)).toBe(0);
-      for (const o of fixed) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(o.radius + 12);
+      // Half the hull is 1.35 m: at least 5 m of open water either side of her on the line.
+      for (const o of fixed) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(o.radius + 1.35 + 5);
     }
   });
 
-  it('is never crossed by a drifting log', () => {
-    for (const log of LOGS) {
-      for (let t = 0; t < log.period; t += log.period / 40) {
-        const p = logPosition(log, t);
-        const { lateral } = CROSSING.project(p.x, p.z);
-        expect(Math.abs(lateral)).toBeGreaterThan(8);
+  it('is never crossed by a drifting log, on any night', () => {
+    for (let night = 1; night <= 12; night++) {
+      for (const log of hazardsForNight(night).logs) {
+        for (let t = 0; t < log.period; t += log.period / 40) {
+          const p = logPosition(log, t);
+          const { lateral } = CROSSING.project(p.x, p.z);
+          // Log radius 1.5 + half the hull 1.35: she passes down the middle untouched.
+          expect(Math.abs(lateral)).toBeGreaterThan(1.5 + 1.35 + 1.2);
+        }
       }
     }
   });

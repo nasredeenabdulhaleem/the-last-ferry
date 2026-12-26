@@ -318,7 +318,12 @@ export class Game {
     this.detach.push(
       this.world.onHotspotPick((id) => void this.pickHotspot(id)),
       this.world.onBump((severity) => {
-        if (this.inCrossing()) this.rideTracker.bump(severity, this.clock.now());
+        // Story mode keeps the ride smooth whatever the hull meets (ports.ts: setAutopilot).
+        if (!this.inCrossing() || this.settings.storyMode) return;
+        const before = this.rideTracker.ride;
+        const ride = this.rideTracker.bump(severity, this.clock.now());
+        // Tell the passengers and the screen at once, not at the next line.
+        if (ride !== before) this.events.emit('ride', { ride });
       }),
       this.audio.onCaption((c) => {
         if (!c.quiet) this.events.emit('caption', { text: c.text, durationMs: c.duration * 1000 });
@@ -812,6 +817,8 @@ export class Game {
     this.rideTracker.reset();
 
     this.audio.setNight(night);
+    // Every sound the night's story can ask for, so the sound can have them ready.
+    if (data) this.audio.prepare?.([...new Set([...data.json.matchAll(/sfx:([a-z0-9_]+)/g)].map((m) => m[1] as string))]);
     this.audio.setPhase(this._scene.phase);
     this.audio.radio(this._scene.radio);
     this.pushSettings(this.settings);
@@ -1051,7 +1058,17 @@ export class Game {
       }
       this.addLog({ night: this.night, kind: 'speech', speaker: line.speaker, text: line.text });
       const ms = this.scaled(speechMs(line.text));
-      this.speak(line, ms);
+      const shownAt = this.clock.now();
+      const voice = this.speak(line, ms);
+      // A recorded voice that runs longer than the line's own time: in timed mode the line waits for it.
+      if (timed && voice) void voice.then((seconds) => {
+        const p = this.pending;
+        if (run !== this.run || this._line?.line !== line || !p || p.choice || p.remaining === null || !(seconds > 0)) return;
+        const now = this.clock.now();
+        const left = this.scaled(seconds * 1000 + 300) + beat - (now - shownAt);
+        const current = p.remaining - (p.timer !== null ? now - p.startedAt : 0);
+        if (left > current + 100) this.retime(left);
+      }, () => undefined);
       if (timed) await present({ line, mode: 'timed', durationMs: ms + beat }, this.scaled(TIMING.tapGuard));
       else await present({ line, mode: 'tap', durationMs: ms }, Math.max(this.scaled(TIMING.tapGuard), beat));
       this.audio.stopSpeech();
@@ -1079,8 +1096,8 @@ export class Game {
     await this.wait(this.scaled(TIMING.sound) + beat, { skippable: true, acceptAt: beat });
   }
 
-  private speak(line: StoryLine, durationMs: number): void {
-    this.audio.speak({
+  private speak(line: StoryLine, durationMs: number): void | Promise<number> {
+    return this.audio.speak({
       speakerId: line.speakerId,
       text: line.text,
       lineId: line.tags.id ? slug(line.tags.id) : hashLineId(line.text),

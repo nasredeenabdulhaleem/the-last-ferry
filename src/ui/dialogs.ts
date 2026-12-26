@@ -1,6 +1,6 @@
 /** Modal dialogs: one stack, focus kept inside, Escape closes the top one. */
 import type { Game } from '../game';
-import { append, h, icon, trapFocus } from './dom';
+import { append, focusables, h, icon, trapFocus } from './dom';
 
 export interface DialogOptions {
   title: string;
@@ -10,6 +10,10 @@ export interface DialogOptions {
   onClose?(): void;
   /** False for a dialog that must be answered (no close button, Escape does nothing). */
   dismissable?: boolean;
+  /** Letter keys that also close it (the log opens with L and closes with L). */
+  closeKeys?: readonly string[];
+  /** A name for the dialog, so that asking for it again closes it instead of stacking a second one. */
+  name?: string;
 }
 
 export interface DialogHandle {
@@ -20,7 +24,7 @@ export interface DialogHandle {
 let serial = 0;
 
 export class DialogStack {
-  private readonly open_: { handle: DialogHandle; dismissable: boolean }[] = [];
+  private readonly open_: { handle: DialogHandle; dismissable: boolean; name: string }[] = [];
 
   constructor(
     private readonly layer: HTMLElement,
@@ -37,6 +41,35 @@ export class DialogStack {
     if (!top) return false;
     if (top.dismissable) top.handle.close();
     return true;
+  }
+
+  /** Close the dialog called `name` if it is open. Returns true if it was. */
+  closeNamed(name: string): boolean {
+    const d = this.open_.find((x) => x.name === name);
+    d?.handle.close();
+    return !!d;
+  }
+
+  /**
+   * A key pressed while a dialog is open, heard at the window before anything else. Keys
+   * aimed inside the top dialog are left to it. Any other key (focus was left on the page
+   * behind, or on a control that has since gone) is kept from the game: Tab comes into the
+   * dialog, Escape closes it, nothing steers the boat.
+   */
+  strayKey(e: KeyboardEvent): void {
+    const top = this.open_[this.open_.length - 1];
+    if (!top) return;
+    const el = top.handle.element;
+    if (e.target instanceof Node && el.contains(e.target)) return;
+    e.stopPropagation();
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const items = focusables(el);
+      (items[e.shiftKey ? items.length - 1 : 0] ?? el).focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      this.closeTop();
+    } else if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
   }
 
   closeAll(): void {
@@ -70,25 +103,26 @@ export class DialogStack {
     const body = h('div.lf-dialog-body');
     const made = options.body(close);
     append(body, ...(Array.isArray(made) ? made : [made]));
-    const dialog = h(`div.lf-dialog${options.narrow ? '.narrow' : ''}`, { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-title` }, head, body);
+    const dialog = h(`div.lf-dialog${options.narrow ? '.narrow' : ''}`, { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-title`, tabindex: '-1' }, head, body);
     const scrim = h('div.lf-scrim', null, dialog);
     scrim.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (e.target === scrim && dismissable) close();
     });
     // Keys typed in a dialog must not steer the boat or reach the game's own shortcuts.
-    for (const type of ['keydown', 'keyup'] as const) {
-      scrim.addEventListener(type, (e) => {
-        if (type === 'keydown' && e.key === 'Escape') {
-          e.preventDefault();
-          if (dismissable) close();
-        }
-        e.stopPropagation();
-      });
-    }
+    // (A key coming up is let through: letting go of a key can only release the wheel.)
+    scrim.addEventListener('keydown', (e) => {
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      const typing = el !== null && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'range'));
+      if (e.key === 'Escape' || (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && options.closeKeys?.includes(e.key))) {
+        e.preventDefault();
+        if (dismissable) close();
+      }
+      e.stopPropagation();
+    });
     const untrap = trapFocus(dialog);
     const handle: DialogHandle = { close, element: dialog };
-    this.open_.push({ handle, dismissable });
+    this.open_.push({ handle, dismissable, name: options.name ?? '' });
     this.layer.append(scrim);
     this.game.setHold(hold, true);
     title.focus();

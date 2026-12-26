@@ -1,5 +1,5 @@
 /** The dialogs: settings, pause, the log, saves, replay, another device, credits. */
-import { SAVE_TEXT, SLOTS, downloadFile, formatPlaytime, nightLabel, type SaveMeta, type Settings, type SlotIndex, type Volumes } from '../save';
+import { SAVE_TEXT, SLOTS, downloadFile, formatPlaytime, nightLabel, nightLabelInline, type SaveMeta, type Settings, type SlotIndex, type Volumes } from '../save';
 import type { UiContext } from './context';
 import { append, clear, h, icon } from './dom';
 import { saveUiPrefs } from './prefs';
@@ -131,7 +131,7 @@ export function openPause(ctx: UiContext): void {
     onClose: () => game.setPaused(false),
     body: (close) => [
       h('p', null, `${nightLabel(game.night, game.nightTitle)}. ${SAVE_TEXT.autosave}`),
-      matchMedia('(pointer: fine)').matches ? h('p', null, 'Keys: A and D steer, W and S for speed. Enter moves on, 1 to 4 reply, Tab opens the ledger, Space rings the bell, L shows earlier lines.') : null,
+      matchMedia('(pointer: fine)').matches ? h('p', null, 'Keys: A and D steer, W and S for speed. Enter moves on. The number keys take what is numbered on screen: a reply, a person on the jetty, a fare in the ledger. When the boat is tied up, the up and down arrows walk through them. Tab opens the ledger, Space rings the bell, L shows earlier lines, Esc pauses.') : null,
       h(
         'div.lf-stack',
         null,
@@ -171,15 +171,19 @@ export function openPause(ctx: UiContext): void {
 
 export function openLog(ctx: UiContext): void {
   const { game } = ctx;
+  // L opens the log and L closes it.
+  if (ctx.dialogs.closeNamed('log')) return;
   ctx.dialogs.open({
     title: 'Earlier lines',
+    name: 'log',
+    closeKeys: ['l', 'L'],
     body: () => {
       const list = h('ol.lf-log');
       const entries = game.log.filter((e) => e.kind !== 'dir' || ctx.prefs.describe);
       if (entries.length === 0) return h('p', null, 'Nothing has been said yet.');
       for (const e of entries) {
-        if (e.kind === 'title') list.append(h('li.title', null, h('span.who', null, `Night ${e.night}`), h('span.what', null, e.text)));
-        else if (e.kind === 'lost') list.append(h('li.lost', null, h('span.who', null, e.speaker), h('span.what', null, '— (lost to the engine and the spray)')));
+        if (e.kind === 'title') list.append(h('li.title', null, h('span.who', null, nightLabel(e.night, '')), h('span.what', null, e.text)));
+        else if (e.kind === 'lost') list.append(h('li.lost', null, h('span.who', null, e.speaker), h('span.what', null, '— (lost to the spray)')));
         else if (e.kind === 'choice') list.append(h('li.choice', null, h('span.who', null, 'Tari'), h('span.what', null, e.text === '…' ? '(says nothing)' : e.text)));
         else if (e.kind === 'ledger') list.append(h('li.ledger', null, h('span.who', null, 'In the ledger'), h('span.what', null, e.text)));
         else if (e.kind === 'sound') list.append(h('li.sound', null, h('span.what', null, `[ ${e.text} ]`)));
@@ -259,7 +263,7 @@ export function openSaves(ctx: UiContext, notice?: string): void {
                 h(
                   'div.lf-branch',
                   null,
-                  h('div.who', null, b.label || 'Replay', h('small', null, `Now on ${nightLabel(b.night, b.nightTitle).replace(/^N/, 'n')} · a separate copy; the original is untouched`)),
+                  h('div.who', null, b.label || 'Replay', h('small', null, `Now on ${nightLabelInline(b.night, b.nightTitle)} · a separate copy; the original is untouched`)),
                   h(
                     'div.lf-row',
                     null,
@@ -387,10 +391,10 @@ export function openTransfer(ctx: UiContext): void {
           return;
         }
         const status = h('p', { role: 'status' }, 'Making the code…');
-        const area = h('textarea', { readonly: true, rows: '5', 'aria-label': 'Your code', 'data-code': 'out' });
+        const area = h('textarea', { readonly: true, rows: '4', 'aria-label': 'Your code', 'data-code': 'out' });
         const copy = h('button.lf-btn.primary', { type: 'button', disabled: true }, 'Copy the code');
         const file = h('button.lf-btn', { type: 'button' }, 'Save as a file');
-        append(pane, h('p.strong', null, SAVE_TEXT.exportExplanation), h('p', null, `This is ${nightLabel(cont.night, cont.nightTitle).replace(/^N/, 'n')}, from ${SAVE_TEXT.slotName(cont.slot).toLowerCase()}.`), area, h('div.lf-row', null, copy, file), status);
+        append(pane, h('p.strong', null, SAVE_TEXT.exportExplanation), h('p', null, `This is ${nightLabelInline(cont.night, cont.nightTitle)}, from ${SAVE_TEXT.slotName(cont.slot).toLowerCase()}.`), area, h('p.lf-note-line', null, SAVE_TEXT.exportCodeNote), h('div.lf-row', null, copy, file), h('p.lf-note-line', null, SAVE_TEXT.exportFileNote), status);
         void saves.exportCode(cont.id).then((r) => {
           if (!r.ok) {
             status.className = 'lf-error';

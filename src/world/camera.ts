@@ -8,6 +8,7 @@
  * and the view springs back.
  */
 import { PerspectiveCamera, Vector3 } from 'three';
+import { motionScale } from './weather';
 
 export interface CameraCue {
   /** Camera position relative to the boat: [to port, above the water, towards the bow], metres. */
@@ -22,6 +23,8 @@ export interface CameraCue {
   readonly inside?: boolean;
   /** A set shot (a close-up of somebody on the jetty): no pull-back on tall screens and no bobbing with the hull. */
   readonly fixed?: boolean;
+  /** `offset` and `look` are places in the world (x, height above the water, z), not in the boat's frame: the boat can sail on and the shot stays. */
+  readonly world?: boolean;
 }
 
 export interface CameraTarget {
@@ -65,6 +68,9 @@ export function createChaseCamera(camera: PerspectiveCamera): ChaseCamera {
   const aim = new Vector3();
   const wantPos = new Vector3();
   const wantAim = new Vector3();
+  let lastX = 0;
+  let lastZ = 0;
+  let haveLast = false;
 
   const mix3 = (a: readonly [number, number, number], b: readonly [number, number, number], t: number): [number, number, number] => [
     lerp(a[0], b[0], t),
@@ -77,7 +83,9 @@ export function createChaseCamera(camera: PerspectiveCamera): ChaseCamera {
       return to;
     },
     setCue(cue, seconds = 0) {
-      if (seconds <= 0) {
+      if (seconds <= 0 || cue.world === true || to.world === true) {
+        // A place in the world and a place on the boat cannot be blended: that is a cut.
+        if (seconds > 0) snapNext = true;
         from = to = cue;
         blend = 1;
         return;
@@ -116,7 +124,9 @@ export function createChaseCamera(camera: PerspectiveCamera): ChaseCamera {
       const follow = lerp(from.turnWithBoat ?? 1, to.turnWithBoat ?? 1, t);
 
       const heading = target.heading * follow;
-      if (cut) camHeading = heading;
+      // A camera in the boat (a face, the book) or stood somewhere in the world is rigid: no swing behind the turn.
+      const rigid = (blend < 0.5 ? from.inside || from.fixed : to.inside || to.fixed) === true;
+      if (cut || rigid) camHeading = heading;
       else camHeading += (heading - camHeading) * ease(reduced ? 0.8 : 1.15, dt);
 
       // The player's look: quick to follow the hand, slow to settle back.
@@ -154,12 +164,33 @@ export function createChaseCamera(camera: PerspectiveCamera): ChaseCamera {
       const s = Math.sin(camHeading);
       const c = Math.cos(camHeading);
       // Port is (cos h, -sin h), the bow is (sin h, cos h).
-      const bob = fixed ? 0 : target.heave * (inside ? 1 : reduced ? 0.1 : 0.35);
+      const bob = fixed ? 0 : target.heave * (inside ? motionScale() : reduced ? 0.1 : 0.35);
       wantPos.set(target.x + rx * c + rz * s, target.waterLevel + Math.max(0.7, height) + bob, target.z - rx * s + rz * c);
       const lookUp = tall ? 1.5 : 0;
       wantAim.set(target.x + lookAt[0] * c + lookAt[2] * s, target.waterLevel + lookAt[1] + lookUp + bob * (inside ? 1 : 0.6), target.z - lookAt[0] * s + lookAt[2] * c);
 
-      if (cut) {
+      const inWorld = (blend < 0.5 ? from.world : to.world) === true;
+      if (inWorld) {
+        wantPos.set(offset[0], target.waterLevel + offset[1], offset[2]);
+        wantAim.set(lookAt[0], target.waterLevel + lookAt[1], lookAt[2]);
+        haveLast = false;
+      }
+      // The easing below is for the camera's own moves. The distance the boat has covered since the last frame is
+      // simply carried, so a fast boat does not leave its camera metres behind (a close-up would miss the face).
+      if (haveLast && !cut) {
+        const dx = target.x - lastX;
+        const dz = target.z - lastZ;
+        if (Math.hypot(dx, dz) < 40) {
+          pos.x += dx;
+          pos.z += dz;
+          aim.x += dx;
+          aim.z += dz;
+        }
+      }
+      lastX = target.x;
+      lastZ = target.z;
+      haveLast = true;
+      if (cut || inWorld) {
         pos.copy(wantPos);
         aim.copy(wantAim);
       } else {

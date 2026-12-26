@@ -2,8 +2,8 @@ import { Quaternion, Vector3 } from 'three';
 import { createAudio, createAudioPort } from './audio';
 import { DynamicResolution, Loop, createEngine, createPost, createSteeringInput, pickQuality, webgl2Available } from './engine';
 import { createGame } from './game';
-import { registerGameDebugPanels } from './game/debugPanels';
 import { createRealWorld } from './game/worldAdapter';
+import { storyYear, withStoryYear } from './game/year';
 import type { FerryHook, FerryStats, GameHook, GameRunTarget, GameSnapshot } from './hook';
 import { MemoryBackend, SafeStorage, createSaveManager, defaultSettings } from './save';
 import { ROUGH, createBrowserNightLoader } from './story';
@@ -100,7 +100,7 @@ function start(): FerryHook {
     return null;
   };
 
-  const real = createRealWorld({ world, canvas, baseUrl: import.meta.env.BASE_URL, year: new Date().getFullYear(), speed: () => speed, debug: debugOn, thumbnail });
+  const real = createRealWorld({ world, canvas, baseUrl: import.meta.env.BASE_URL, get year() { return storyYear(); }, speed: () => speed, debug: debugOn, thumbnail });
   if (playing) world.drive.mode = 'hold';
   let audioUpdate: ((dt: number) => void) | null = null;
 
@@ -243,15 +243,20 @@ function start(): FerryHook {
     const manifest = await loader.manifest();
     // `?mem=1`: saves in memory only (a clean start on every load; tools).
     const storage = params.get('mem') === '1' ? SafeStorage.over(new MemoryBackend()) : undefined;
-    const saves = createSaveManager({
+    // Every save carries the story's own year (src/game/year.ts).
+    const saves = withStoryYear(createSaveManager({
       ...(storage ? { storage } : {}),
       ...(manifest ? { story: { schema: manifest.schema, defaults: manifest.defaults } } : {}),
       settingsBase: defaultSettings({ reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }),
-    });
+    }));
     const sound = createAudio();
     const port = createAudioPort(sound);
     // What the story asked the sound for, counted (tools check that cues really fire).
-    const heard = { sfx: {} as Record<string, number>, speak: 0, music: 0, radio: 0, bell: 0 };
+    const heard = { sfx: {} as Record<string, number>, speak: 0, music: 0, radio: 0, bell: 0, captions: [] as string[] };
+    sound.on('caption', (c) => {
+      heard.captions.push(c.text);
+      if (heard.captions.length > 200) heard.captions.shift();
+    }, { all: true });
     const audio: typeof port = {
       ...port,
       sfx(id) {
@@ -260,7 +265,7 @@ function start(): FerryHook {
       },
       speak(line) {
         heard.speak++;
-        port.speak(line);
+        return port.speak(line);
       },
       music(id) {
         heard.music++;
@@ -295,8 +300,26 @@ function start(): FerryHook {
       // Port is +X here; the engine wants positive to starboard.
       return -Math.atan2(Math.sin(a), Math.cos(a));
     };
+    // The hull against something: a knock and a creak, as hard as it was (a brush with the jetty stays quiet).
+    world.events.on('bump', ({ severity }) => {
+      if (g.screen !== 'playing') return;
+      if (severity < 0.1) sound.cue('creak', { gain: 0.5, caption: false });
+      else sound.cue('bump', { gain: Math.min(1.3, 0.55 + 0.8 * severity) });
+    });
+    // The engine is off at the old jetty as a night opens; the story starts it (`# sfx:engine_start`).
+    let restEngine = true;
     audioUpdate = () => {
       const b = world.boat.state;
+      if (world.crossing.mooredAt === null) {
+        restEngine = false;
+        // Under way with a cold engine (a night resumed past its start line): it starts now.
+        if (g.screen === 'playing' && !sound.getParams().engineOn) sound.update({ engineOn: true });
+      } else if (restEngine && world.crossing.mooredAt === 'old') {
+        restEngine = false;
+        sound.restEngine();
+      }
+      // Tonight's logs and current (src/world/hazards.ts) follow the night being played.
+      if (g.screen === 'playing') world.crossing.setNight(g.night);
       sound.update({
         speed: Math.abs(b.speed),
         throttle: b.throttle,
@@ -327,6 +350,7 @@ function start(): FerryHook {
     g.events.on('ride', ({ ride }) => real.setRough(ride === ROUGH));
     g.events.on('night', ({ night }) => {
       real.setRough(false);
+      restEngine = true;
       // The next night's people, while this one plays (the story file is preloaded by the game itself).
       window.setTimeout(() => real.preloadNight(night + 1), 20_000 / speed);
     });
@@ -341,6 +365,7 @@ function start(): FerryHook {
       const debug = await import('./debug');
       const { auditionPanel } = await import('./audio/audition');
       debug.registerCorePanels({ renderer, loop, world, post, engine, quality: quality.name, stats: () => last });
+      const { registerGameDebugPanels } = await import('./game/debugPanels');
       registerGameDebugPanels(g, debug.registerDebugPanel);
       debug.registerDebugPanel(auditionPanel(sound));
       debug.openDebugOverlay();
@@ -378,6 +403,9 @@ function start(): FerryHook {
       lines.push(`${p.line.prefix}: ${p.line.text}`);
       if (lines.length > 400) lines.shift();
     });
+    /** How often runTo took each choice of a night (kept between calls), so that 'first' does not go round a hub for ever. */
+    const taken = new Map<string, number>();
+    const key = (x: { kind: string; id: string; label: string }): string => `${g.night}:${x.kind}:${x.id}:${x.label}`;
     const matches = (t: GameRunTarget, s: GameSnapshot): boolean => {
       if (t.screen !== undefined && s.screen !== t.screen) return false;
       if (t.night !== undefined && s.night !== t.night) return false;
@@ -387,7 +415,8 @@ function start(): FerryHook {
       if (t.choiceLabel !== undefined && !(s.choices && s.choices.list.some((c) => c.label.includes(t.choiceLabel as string)))) return false;
       return true;
     };
-    gameHook = {
+    // The tools' hook is for `?debug=1`, `?hook=1` and automated browsers (the shots and play tools); players do not get it.
+    if (debugOn || params.get('hook') === '1' || navigator.webdriver === true) gameHook = {
       game: g,
       ui,
       saves,
@@ -395,6 +424,7 @@ function start(): FerryHook {
       state: snapshot,
       async newGame(slot = 0) {
         audio.unlock();
+        taken.clear();
         return g.newGame(slot as 0 | 1 | 2, { overwrite: true });
       },
       async continue() {
@@ -444,9 +474,16 @@ function start(): FerryHook {
                 const pool = bell && picks % 5 === 4 ? [bell] : list;
                 c = pool[Math.floor(random() * pool.length)];
               }
-              if (!c) c = open[0] ?? bell ?? list[0];
+              if (!c) {
+                // The first thing not yet taken; once everything on offer has been taken, the bell; else the least taken.
+                const least = open.reduce<(typeof open)[number] | undefined>((a, x) => (a === undefined || (taken.get(key(x)) ?? 0) < (taken.get(key(a)) ?? 0) ? x : a), undefined);
+                c = least && (taken.get(key(least)) ?? 0) === 0 ? least : (bell ?? least ?? list[0]);
+              }
             }
-            if (c && g.choose(c.index)) picks++;
+            if (c && g.choose(c.index)) {
+              picks++;
+              taken.set(key(c), (taken.get(key(c)) ?? 0) + 1);
+            }
           } else if (s.line || s.screen === 'playing') {
             g.advance();
           }
@@ -464,7 +501,7 @@ function start(): FerryHook {
         sfx: audio.unknownSfx.slice(),
         sfxGuessed: audio.guessedSfx.slice(),
       }),
-      audio: () => ({ ...sound.stats(), state: sound.state, heard: { ...heard, sfx: { ...heard.sfx } } }),
+      audio: () => ({ ...sound.stats(), state: sound.state, params: sound.getParams(), volumes: sound.getVolumes(), heard: { ...heard, sfx: { ...heard.sfx }, captions: heard.captions.slice() } }),
       people: () => [...real.stage.people.all()].filter((p) => p.root.parent !== null).map((p) => p.id),
       thumbnail,
     };

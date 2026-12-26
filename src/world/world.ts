@@ -28,15 +28,16 @@ import { createLights, type Lights } from './lights';
 import { createLitMaterial, groupUniforms } from './lit';
 import { createNoiseTexture } from './noise';
 import { CROSSING } from './path';
+import { buildPlaces, PlacesTown } from './places';
 import { createProps, type Props } from './props';
 import { createRain, type Rain } from './rain';
 import { CAMERA_CUES, DEFAULT_SCENE, SCENES, type CameraCueName, type SceneDef, type SceneName } from './scenes';
 import { createSky } from './sky';
-import { TownState } from './town';
+import type { TownState } from './town';
 import { buildTown } from './townMesh';
 import { createWake, type Wake } from './wake';
 import { createWater } from './water';
-import { gustAt, lightningAt } from './weather';
+import { gustAt, lightningAt, setMotionCalm } from './weather';
 
 /** What the world needs from the player's controls each frame. */
 export interface WorldInput extends BoatInput {
@@ -53,6 +54,8 @@ export interface World {
   readonly town: TownState;
   readonly crossing: Crossing;
   readonly events: Emitter<WorldEvents>;
+  /** The lit material of the town and everything else made in code, for small things added later (story props). */
+  readonly sceneryMaterial: ShaderMaterial;
   readonly sceneName: SceneName;
   /** Resolves when the ferry model is in place. */
   readonly loaded: Promise<void>;
@@ -104,25 +107,30 @@ export function createWorld(quality: Quality, baseUrl: string): World {
   (noise.userData as { shared?: boolean }).shared = true;
   envUniforms.uNoise.value = noise;
 
-  const town = new TownState();
+  const town: TownState = new PlacesTown();
   const crossing = new Crossing();
 
-  const sky = createSky();
-  const water = createWater(quality.waterRings, quality.waterSpokes);
+  const sky = createSky(quality);
+  const water = createWater(quality.waterRings, quality.waterSpokes, 9000, quality);
   const mist: Mist = createMist(quality.mistSheets);
   const rain: Rain = createRain(quality.rainStreaks);
   const wake: Wake = createWake();
   const boat = createBoat(baseUrl);
 
   const sceneryMaterial: ShaderMaterial = createLitMaterial({ doubleSided: true, name: 'scenery' });
-  const built = buildTown(town);
+  const built = buildTown(town, quality);
   const townMesh: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(built.geometry, sceneryMaterial);
   townMesh.name = 'kelewe';
   townMesh.frustumCulled = false;
   const props: Props = createProps(sceneryMaterial, town);
-  const lights: Lights = createLights([...built.lights, ...props.lights]);
+  // The places the story steps ashore at (src/world/places.ts): one more mesh of the same material.
+  const places = buildPlaces(town);
+  const placesMesh: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(places.geometry, sceneryMaterial);
+  placesMesh.name = 'places';
+  placesMesh.frustumCulled = false;
+  const lights: Lights = createLights([...built.lights, ...props.lights, ...places.lights]);
 
-  scene.add(sky.mesh, water.mesh, townMesh, props.mesh, boat.group, wake.mesh, mist.mesh, lights.mesh, rain.mesh);
+  scene.add(sky.mesh, water.mesh, townMesh, placesMesh, props.mesh, boat.group, wake.mesh, mist.mesh, lights.mesh, rain.mesh);
 
   // Building switches drive the shader arrays.
   const applyTown = (): void => {
@@ -200,6 +208,7 @@ export function createWorld(quality: Quality, baseUrl: string): World {
     town,
     crossing,
     events: crossing.events,
+    sceneryMaterial,
     loaded,
     viewportHeight: 900,
     get sceneName() {
@@ -241,6 +250,11 @@ export function createWorld(quality: Quality, baseUrl: string): World {
               fogDepth: crossing.fogDepth,
             }),
           );
+          // A long way behind the story: carried along as well (drive.ts `surge`).
+          if (drive.surge > 0 && crossing.mooredAt === null) {
+            boat.state.x += Math.sin(boat.state.heading) * drive.surge * dt;
+            boat.state.z += Math.cos(boat.state.heading) * drive.surge * dt;
+          }
         } else if (storyMode) {
           const auto = crossing.pilot(boat.state);
           // The player may still nudge the wheel; hands off, the pilot has it.
@@ -320,6 +334,7 @@ export function createWorld(quality: Quality, baseUrl: string): World {
       reducedMotion = on;
       boat.setReducedMotion(on);
       rig.setReducedMotion(on);
+      setMotionCalm(on);
     },
     snapCamera() {
       rig.snap();
@@ -362,6 +377,7 @@ export function createWorld(quality: Quality, baseUrl: string): World {
       props.dispose();
       lights.dispose();
       built.geometry.dispose();
+      places.geometry.dispose();
       sceneryMaterial.dispose();
       noise.dispose();
       envUniforms.uNoise.value = null;

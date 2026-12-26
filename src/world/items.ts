@@ -7,35 +7,36 @@
  * ferry's lantern, and fitted to the stage. Nothing animates: a frame is
  * drawn only when the view, the stage size or the model changes.
  *
- * THE WRITING THAT MUST BE EXACT (three decal planes, drawn here on a canvas)
+ * THE WRITING THAT MUST BE EXACT (decal planes, drawn here on a canvas)
  *
  * `decalText` is the single source of what each decal says.
  *
  *  - banknote `year_decal`: "Lagoon Press · Series C · Printed <year + 1>".
- *    `year` is the year the ledger is written in; the note says the year
- *    after (ledger.ink: "Year on the note is next year's.").
+ *    `year` is the story's own year, kept in the save (src/game/year.ts); the
+ *    note says the year after (ledger.ink: "Year on the note is next year's.").
+ *    It is the only writing here that carries a year.
  *
- *  - Dates. The story names no calendar, so one is fixed here:
+ *  - Dates. The story names no date, so the two dates show only what their
+ *    clues need: a day and a month, no weekday and no year. The calendar:
  *
- *        the evening of night N is the (6 + N)th of October of `year`
+ *        the evening of night N is the (6 + N)th of October
  *        (night 1 = 7 October ... night 12 = 18 October).
  *
  *    October is the height of the flood season on a delta, and the months
- *    people speak of as past (February, March, June) are then behind them.
- *    With the 7th as night 1, in 2026 night 4 (the wedding) is a Saturday and
- *    the weekdays people mention on nights 4, 8, 9, 10 and 12 all agree.
+ *    people speak of as past (February, March, June) are then behind it.
+ *    No weekday is ever written, so the weekdays people mention cannot be
+ *    contradicted whatever year the story is begun in.
  *
- *  - ticket `date_decal`: the ticket in the ledger is H. Sani's own, the one
- *    she "paid with": stamped the night AFTER night 6 (night06.ink: "Hers is
- *    stamped tomorrow"; ledger/n06.ink: "One was stamped on the night. The
- *    other, the night after."). So the stamp reads night 7's date:
- *    "13 OCT <year>".
+ *  - ticket: two tickets pinned together (ledger/n06.ink: "One was stamped
+ *    on the night. The other, the night after."). `date_decal_tonight` is the
+ *    one Tari tore on night 6: "12 OCT". `date_decal` is H. Sani's own, the
+ *    one she "paid with" (night06.ink: "Hers is stamped tomorrow"): "13 OCT".
  *
  *  - wristband `date_decal`: written by Nurse Ese on the day of night 11.
  *    Found on night 10 it is "tomorrow's"; read from night 11 it is "today's"
- *    (ledger/n10.ink). So it reads night 11's date: "17/10/<yy>".
+ *    (ledger/n10.ink). So it reads night 11's date: "17/10".
  *
- *    Ink on paper does not change: the two dates are the same whichever night
+ *    Ink on paper does not change: the dates are the same whichever night
  *    the object is looked at, and `night` does not alter them. It is accepted
  *    so that callers can pass the game's state straight through.
  */
@@ -110,28 +111,34 @@ interface View {
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
 /** Night 1 is the evening of 7 October. */
 const FIRST_NIGHT = { month: 9, day: 7 };
-/** The ticket is stamped on night 7 (the night after night 6); the band is dated night 11. */
+/** The tickets: one torn on night 6, one stamped the night after. The band is dated night 11. */
+const TICKET_TONIGHT = 6;
 const TICKET_NIGHT = 7;
 const BAND_NIGHT = 11;
 
-function dateOfNight(year: number, night: number): { day: number; month: number; year: number } {
-  const d = new Date(Date.UTC(year, FIRST_NIGHT.month, FIRST_NIGHT.day + (night - 1)));
-  return { day: d.getUTCDate(), month: d.getUTCMonth(), year: d.getUTCFullYear() };
+/** Day and month only: the story has its own calendar and no year in it (any non-leap year will do). */
+function dateOfNight(night: number): { day: number; month: number } {
+  const d = new Date(Date.UTC(2001, FIRST_NIGHT.month, FIRST_NIGHT.day + (night - 1)));
+  return { day: d.getUTCDate(), month: d.getUTCMonth() };
 }
 
 const two = (n: number): string => String(n).padStart(2, '0');
 
-/** The text each decal shows. Items without a decal give ''. */
-export function decalText(itemId: string, o: Pick<ItemOptions, 'year' | 'night'>): string {
+/**
+ * The text each decal shows. Items without a decal give ''.
+ * `year` is the story's year (the ledger's); only the banknote prints one, and it prints the year after.
+ * `node` picks a decal on an item that has more than one (the ticket); default: the telling one.
+ */
+export function decalText(itemId: string, o: Pick<ItemOptions, 'year' | 'night'>, node?: string): string {
   const year = Math.round(Number.isFinite(o.year) ? o.year : new Date().getFullYear());
   if (itemId === 'banknote') return `Lagoon Press · Series C · Printed ${year + 1}`;
   if (itemId === 'ticket') {
-    const d = dateOfNight(year, TICKET_NIGHT);
-    return `${two(d.day)} ${MONTHS[d.month] ?? 'OCT'} ${d.year}`;
+    const d = dateOfNight(node === 'date_decal_tonight' ? TICKET_TONIGHT : TICKET_NIGHT);
+    return `${two(d.day)} ${MONTHS[d.month] ?? 'OCT'}`;
   }
   if (itemId === 'wristband') {
-    const d = dateOfNight(year, BAND_NIGHT);
-    return `${two(d.day)}/${two(d.month + 1)}/${two(d.year % 100)}`;
+    const d = dateOfNight(BAND_NIGHT);
+    return `${two(d.day)}/${two(d.month + 1)}`;
   }
   return '';
 }
@@ -155,11 +162,11 @@ interface Drawn {
 
 const DECAL_W = 1024;
 
-function makeCanvas(aspect: number): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; w: number; h: number } | null {
+function makeCanvas(aspect: number, width = DECAL_W): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; w: number; h: number } | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = DECAL_W;
-  canvas.height = Math.max(64, Math.round(DECAL_W / Math.max(0.2, aspect)));
+  canvas.width = width;
+  canvas.height = Math.max(32, Math.round(width / Math.max(0.2, aspect)));
   const g = canvas.getContext('2d');
   if (!g) return null;
   return { canvas, g, w: canvas.width, h: canvas.height };
@@ -176,35 +183,34 @@ function fitFont(g: CanvasRenderingContext2D, text: string, font: (px: number) =
   return size;
 }
 
-/** Small print in the note's dark teal ink: two lines, the year on the second. */
+/** Small print in the note's dark teal ink: one line of capitals, the year a little heavier. */
 function drawNoteImprint(text: string, aspect: number): Drawn | null {
-  const c = makeCanvas(aspect);
+  const c = makeCanvas(aspect, 2048);
   if (!c) return null;
   const { g, w, h } = c;
-  const cut = text.lastIndexOf(' · ');
-  const first = cut > 0 ? text.slice(0, cut) : '';
-  const second = cut > 0 ? text.slice(cut + 3) : text;
-  const serif = (weight: number) => (px: number) => `${weight} ${px.toFixed(1)}px Georgia, "Times New Roman", Times, serif`;
+  const body = text.toUpperCase();
+  const sp = body.lastIndexOf(' ');
+  const lead = sp > 0 ? body.slice(0, sp + 1) : '';
+  const yearStr = sp > 0 ? body.slice(sp + 1) : body;
+  const sans = (weight: number) => (px: number) => `${weight} ${px.toFixed(1)}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
   g.fillStyle = '#14302c';
   g.textBaseline = 'alphabetic';
-  const pad = w * 0.012;
-  const s1 = fitFont(g, first, serif(500), h * 0.3, w - pad * 2);
-  g.globalAlpha = 0.86;
-  g.fillText(first, pad, h * 0.36);
-  // "Printed" then the year, a little heavier: it is the thing to find.
-  const sp = second.lastIndexOf(' ');
-  const lead = sp > 0 ? second.slice(0, sp + 1) : '';
-  const yearStr = sp > 0 ? second.slice(sp + 1) : second;
-  const s2 = fitFont(g, second, serif(700), h * 0.44, w - pad * 2);
-  g.font = serif(500)(s2);
-  g.globalAlpha = 0.9;
-  g.fillText(lead, pad, h * 0.86);
-  const x = pad + g.measureText(lead).width;
-  g.font = serif(700)(s2);
+  // Spaced out as engraved small print is; measured with the spacing on.
+  const spaced = g as CanvasRenderingContext2D & { letterSpacing?: string };
+  const size = fitFont(g, body + '   ', sans(700), h * 0.8, w * 0.985);
+  if ('letterSpacing' in spaced) {
+    spaced.letterSpacing = `${(size * 0.09).toFixed(1)}px`;
+    for (let i = 0; i < 30 && g.measureText(body).width > w * 0.985; i++) spaced.letterSpacing = `${(size * 0.09 * (1 - (i + 1) / 30)).toFixed(1)}px`;
+  }
+  const base = h * 0.5 + size * 0.36;
+  g.font = sans(500)(size);
+  g.globalAlpha = 0.88;
+  g.fillText(lead, 0, base);
+  const x = g.measureText(lead).width;
+  g.font = sans(700)(size);
   g.globalAlpha = 1;
-  g.fillText(yearStr, x, h * 0.86);
-  void s1;
-  return { canvas: c.canvas, textShare: s2 / h };
+  g.fillText(yearStr, x, base);
+  return { canvas: c.canvas, textShare: size / h };
 }
 
 /** A rubber stamp in violet ink: boxed, a little crooked, unevenly inked. */
@@ -315,14 +321,31 @@ function drawHandDate(text: string, aspect: number): Drawn | null {
   return { canvas: c.canvas, textShare: (ch * scale) / h };
 }
 
-/** Which node carries the decal, and how its text is drawn. */
-const DECALS: Record<string, { node: string; draw: (text: string, aspect: number) => Drawn | null; proud?: boolean }> = {
-  banknote: { node: 'year_decal', draw: drawNoteImprint },
-  ticket: { node: 'date_decal', draw: drawStamp },
+/**
+ * Which nodes carry writing, and how it is drawn. The first of an item is its
+ * telling one: "Look closely" goes there.
+ */
+interface DecalSpec {
+  node: string;
+  draw: (text: string, aspect: number) => Drawn | null;
+  proud?: boolean;
+}
+const DECALS: Record<string, DecalSpec[]> = {
+  banknote: [{ node: 'year_decal', draw: drawNoteImprint }],
+  ticket: [
+    { node: 'date_decal', draw: drawStamp },
+    { node: 'date_decal_tonight', draw: drawStamp },
+  ],
   // The band's plane is a flat chord across a curved band: its middle lies under the paper.
   // `proud` draws the writing over the band, and only from the side it is written on.
-  wristband: { node: 'date_decal', draw: drawHandDate, proud: true },
+  wristband: [{ node: 'date_decal', draw: drawHandDate, proud: true }],
 };
+/**
+ * The one object whose small print has to be found: its story text is not
+ * given until the year can be read (ledger.ink, examine_banknote). Every other
+ * object is read as soon as it is picked up.
+ */
+const MUST_BE_FOUND = new Set(['banknote']);
 
 /** The decal's corners in its own space, from its UVs. Canvas (0,0) is the top left. */
 interface DecalFrame {
@@ -357,13 +380,28 @@ function cornerFrame(mesh: Mesh): { tl: Vector3; tr: Vector3; bl: Vector3 } | nu
   return tl && tr && bl ? { tl, tr, bl } : null;
 }
 
-function applyDecal(itemId: string, root: Object3D, o: Pick<ItemOptions, 'year' | 'night'>): DecalFrame | null {
-  const spec = DECALS[itemId];
-  if (!spec) return null;
+/** Writes every decal of the item. Returns the frame of its telling one. */
+function applyDecals(itemId: string, root: Object3D, o: Pick<ItemOptions, 'year' | 'night'>): DecalFrame | null {
+  const specs = DECALS[itemId] ?? [];
+  // A plane marked as a decal that nothing here writes must not show its blank material.
+  const known = new Set(specs.map((s) => s.node));
+  root.traverse((n) => {
+    if ((n as Mesh).isMesh && !known.has(n.name) && !known.has(n.parent?.name ?? '') && (extrasOf(n).decal === true || extrasOf(n.parent ?? n).decal === true)) n.visible = false;
+  });
+  let first: DecalFrame | null = null;
+  specs.forEach((spec, i) => {
+    const frame = applyDecal(itemId, spec, root, o);
+    if (i === 0) first = frame;
+  });
+  return first;
+}
+
+function applyDecal(itemId: string, spec: DecalSpec, root: Object3D, o: Pick<ItemOptions, 'year' | 'night'>): DecalFrame | null {
   let mesh: Mesh | null = null;
   root.traverse((n) => {
     if (mesh || !(n as Mesh).isMesh) return;
-    if (n.name === spec.node || extrasOf(n).decal === true || extrasOf(n.parent ?? n).decal === true) mesh = n as Mesh;
+    // The exporter names the node; the mesh under it may carry the name with a suffix.
+    if (n.name === spec.node || (n.parent?.name === spec.node && extrasOf(n.parent).decal === true)) mesh = n as Mesh;
   });
   const found = mesh as Mesh | null;
   if (!found) return null;
@@ -375,7 +413,7 @@ function applyDecal(itemId: string, root: Object3D, o: Pick<ItemOptions, 'year' 
   };
   if (!frame) return hide();
   const aspect = frame.tl.distanceTo(frame.tr) / Math.max(1e-6, frame.tl.distanceTo(frame.bl));
-  const drawn = spec.draw(decalText(itemId, o), aspect);
+  const drawn = spec.draw(decalText(itemId, o, spec.node), aspect);
   if (!drawn) return hide();
   const map = new CanvasTexture(drawn.canvas);
   map.colorSpace = SRGBColorSpace;
@@ -432,7 +470,7 @@ export async function loadItem(itemId: string, o: ItemOptions): Promise<Object3D
       if (std.isMeshStandardMaterial && std.metalness > 0.7) std.metalness = 0.7;
     }
   });
-  const frame = applyDecal(itemId, root, o);
+  const frame = applyDecals(itemId, root, o);
   if (frame) frames.set(root, frame);
   return root;
 }
@@ -473,6 +511,8 @@ const HELD: Record<string, { tilt: number; spin?: number }> = {
   wristband: { tilt: 0.16 },
 };
 const FLAT: { tilt: number; spin?: number } = { tilt: Math.PI / 2 };
+/** Dark things (soot, navy cloth, a black steel box) get more of the lamp, so their shape can be read. */
+const LIFT: Record<string, number> = { burned_key: 1.5, cap: 1.6, transmitter: 0.9, recording: 0.5, old_ledger: 0.4 };
 
 const FOV = 20;
 /** Share of the stage the object may fill at zoom 1, and the most CSS pixels its long side gets. */
@@ -484,6 +524,17 @@ const READABLE_PX = 10;
 const ZOOM_MAX = 7;
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
+
+/**
+ * What is behind the object in the viewer: the open ledger's page in the pool
+ * of the lantern, falling away to the dark of the wheelhouse. Plain CSS on
+ * the canvas, so it costs nothing to draw and never moves with the object.
+ */
+const PAGE_UNDER_THE_LAMP = [
+  'radial-gradient(ellipse 62% 70% at 46% 44%, rgba(178, 148, 100, 0.5) 0%, rgba(120, 96, 62, 0.4) 34%, rgba(46, 38, 28, 0.3) 62%, rgba(5, 15, 18, 0) 84%)',
+  'repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2.35em, rgba(30, 42, 52, 0.2) 2.35em, rgba(30, 42, 52, 0.2) calc(2.35em + 1px))',
+  'radial-gradient(ellipse 70% 78% at 46% 44%, #6b563a 0%, #4a3b28 38%, #1d1811 66%, #050f12 88%)',
+].join(', ');
 
 /** A dark room with one lantern in it, for what metal reflects and paper catches from all round. */
 function lanternRoom(): { scene: Scene; dispose(): void } {
@@ -511,6 +562,104 @@ function lanternRoom(): { scene: Scene; dispose(): void } {
   };
 }
 
+/** The hand, the eye and the lantern: everything but the object and the canvas. */
+interface Rig {
+  scene: Scene;
+  camera: PerspectiveCamera;
+  /** the hand: pan, yaw, pitch */
+  pivot: Group;
+  /** how the object sits in the hand */
+  pose: Group;
+  /** more lamp from beside the eye, for dark objects (LIFT) */
+  lift: DirectionalLight;
+}
+
+function makeRig(): Rig {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(FOV, 1, 0.01, 10);
+  const pivot = new Group();
+  const pose = new Group();
+  pivot.rotation.order = 'XYZ';
+  pivot.add(pose);
+  scene.add(pivot);
+  // One warm lamp up and to the left, the night's blue from low on the right, a touch of rim.
+  const key = new DirectionalLight(0xffc98c, 1.9);
+  key.position.set(-0.55, 0.75, 1.5);
+  const fill = new DirectionalLight(0x86a9c9, 0.5);
+  fill.position.set(1.2, -0.5, 0.7);
+  const rim = new DirectionalLight(0xffc98a, 0.5);
+  rim.position.set(0.4, 1.0, -1.2);
+  const lift = new DirectionalLight(0xffdcb0, 0);
+  lift.position.set(-0.2, 0.35, 1.6);
+  scene.add(key, fill, rim, lift, new AmbientLight(0x9aa6ad, 0.8));
+  return { scene, camera, pivot, pose, lift };
+}
+
+function lightRig(rig: Rig, renderer: WebGLRenderer): WebGLRenderTarget {
+  const pmrem = new PMREMGenerator(renderer);
+  const room = lanternRoom();
+  const target = pmrem.fromScene(room.scene, 0.03, 0.1, 100);
+  room.dispose();
+  pmrem.dispose();
+  rig.scene.environment = target.texture;
+  rig.scene.environmentIntensity = 0.55;
+  return target;
+}
+
+/** Half the object's width and height as held (metres), and the radius of the ball it turns in. */
+interface Seat {
+  halfW: number;
+  halfH: number;
+  radius: number;
+}
+
+/** Put a loaded model in the hand, turning about its own middle. */
+function seat(rig: Rig, itemId: string, root: Object3D): Seat {
+  const { pivot, pose } = rig;
+  const held = HELD[itemId] ?? FLAT;
+  const spun = new Group();
+  spun.rotation.y = held.spin ?? 0;
+  spun.add(root);
+  pose.rotation.x = held.tilt;
+  pose.add(spun);
+  pose.position.set(0, 0, 0);
+  pivot.position.set(0, 0, 0);
+  pivot.rotation.set(0, 0, 0);
+  pivot.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(pose, true);
+  const mid = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  pose.position.sub(mid);
+  for (const m of metalOf(root)) m.envMapIntensity = 1.5;
+  rig.lift.intensity = LIFT[itemId] ?? 0;
+  return { halfW: Math.max(1e-4, size.x / 2), halfH: Math.max(1e-4, size.y / 2), radius: Math.max(1e-3, size.length() / 2) };
+}
+
+/** CSS pixels per metre at the object's middle, at zoom 1. */
+function pxPerMetre(s: Seat, w: number, h: number, fillW = FILL_W, fillH = FILL_H, longSide = LONG_SIDE_PX): number {
+  const fit = Math.min((w * fillW) / (2 * s.halfW), (h * fillH) / (2 * s.halfH));
+  return Math.max(1, Math.min(fit, longSide / (2 * Math.max(s.halfW, s.halfH))));
+}
+
+/** Put the hand and the eye where the view says. No drawing. `ppm`: pixels per metre at zoom 1. */
+function placeRig(rig: Rig, s: Seat, view: View, width: number, height: number, ppm: number): void {
+  const { camera, pivot, scene } = rig;
+  const dist = s.radius * 9;
+  camera.aspect = width / height;
+  camera.position.set(0, 0, dist);
+  camera.near = Math.max(dist * 0.02, dist - s.radius * 3.2);
+  camera.far = dist + s.radius * 3.2;
+  // Zoom is real closeness: the picture is drawn again at that size, never a stretched one.
+  const atOne = height / (2 * dist * Math.tan((FOV * Math.PI) / 360));
+  camera.zoom = (ppm * clamp(view.zoom, 0.05, 40)) / atOne;
+  camera.updateProjectionMatrix();
+  // Pan 1 brings the right (bottom) edge under the eye.
+  pivot.position.set(-view.panX * s.halfW, view.panY * s.halfH, 0);
+  pivot.rotation.set(-view.pitch, view.yaw, 0);
+  scene.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+}
+
 /** A renderer for the viewer, or null if there is no model for this id. */
 export function createItemRenderer(
   itemId: string,
@@ -531,49 +680,14 @@ export function createItemRenderer(
   let view: View = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
   let width = 0;
   let height = 0;
-  /** Half the object's width and height as held (metres), and the radius of the ball it turns in. */
-  let halfW = 0.05;
-  let halfH = 0.05;
-  let radius = 0.1;
+  let held: Seat = { halfW: 0.05, halfH: 0.05, radius: 0.1 };
 
-  const scene = new Scene();
-  const camera = new PerspectiveCamera(FOV, 1, 0.01, 10);
-  const pivot = new Group(); // the hand: pan, yaw, pitch
-  const pose = new Group(); // how the object sits in the hand
-  pivot.rotation.order = 'XYZ';
-  pivot.add(pose);
-  scene.add(pivot);
-  const key = new DirectionalLight(0xffc98c, 1.7);
-  key.position.set(-0.55, 0.75, 1.5);
-  const fill = new DirectionalLight(0x86a9c9, 0.55);
-  fill.position.set(1.2, -0.5, 0.7);
-  const rim = new DirectionalLight(0xffc98a, 0.5);
-  rim.position.set(0.4, 1.0, -1.2);
-  scene.add(key, fill, rim, new AmbientLight(0x86a6bd, 0.85));
+  const rig = makeRig();
+  const { scene, camera } = rig;
 
-  /** CSS pixels per metre at the object's middle, at zoom 1. */
-  const pxPerMetre = (w: number, h: number): number => {
-    const fit = Math.min((w * FILL_W) / (2 * halfW), (h * FILL_H) / (2 * halfH));
-    return Math.max(1, Math.min(fit, LONG_SIDE_PX / (2 * Math.max(halfW, halfH))));
-  };
-
-  /** Put the hand and the eye where the view says. No drawing. */
   const place = (): void => {
     if (width <= 0 || height <= 0) return;
-    const dist = radius * 9;
-    camera.aspect = width / height;
-    camera.position.set(0, 0, dist);
-    camera.near = Math.max(dist * 0.02, dist - radius * 3.2);
-    camera.far = dist + radius * 3.2;
-    // Zoom is real closeness: the picture is drawn again at that size, never a stretched one.
-    const atOne = height / (2 * dist * Math.tan((FOV * Math.PI) / 360));
-    camera.zoom = (pxPerMetre(width, height) * clamp(view.zoom, 0.05, 40)) / atOne;
-    camera.updateProjectionMatrix();
-    // Same sense as the CSS note: pan 1 brings the right (bottom) edge under the eye.
-    pivot.position.set(-view.panX * halfW, view.panY * halfH, 0);
-    pivot.rotation.set(-view.pitch, view.yaw, 0);
-    scene.updateMatrixWorld(true);
-    camera.updateMatrixWorld(true);
+    placeRig(rig, held, view, width, height, pxPerMetre(held, width, height));
   };
 
   const draw = (): void => {
@@ -607,29 +721,6 @@ export function createItemRenderer(
     draw();
   };
 
-  const adopt = (root: Object3D): void => {
-    item = root;
-    frame = frames.get(root) ?? null;
-    const held = HELD[itemId] ?? FLAT;
-    const spun = new Group();
-    spun.rotation.y = held.spin ?? 0;
-    spun.add(root);
-    pose.rotation.x = held.tilt;
-    pose.add(spun);
-    pose.position.set(0, 0, 0);
-    pivot.position.set(0, 0, 0);
-    pivot.rotation.set(0, 0, 0);
-    pivot.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(pose, true);
-    const mid = box.getCenter(new Vector3());
-    const size = box.getSize(new Vector3());
-    pose.position.sub(mid); // it turns about its own middle
-    halfW = Math.max(1e-4, size.x / 2);
-    halfH = Math.max(1e-4, size.y / 2);
-    radius = Math.max(1e-3, size.length() / 2);
-    for (const m of metalOf(root)) m.envMapIntensity = 1.5;
-  };
-
   /** The decal's corners in the world, as the view now stands. */
   const decalWorld = (): { tl: Vector3; tr: Vector3; bl: Vector3; br: Vector3; mid: Vector3 } | null => {
     if (!frame) return null;
@@ -639,6 +730,33 @@ export function createItemRenderer(
     const bl = frame.bl.clone().applyMatrix4(m);
     const br = tr.clone().add(bl).sub(tl);
     return { tl, tr, bl, br, mid: tl.clone().add(br).multiplyScalar(0.5) };
+  };
+
+  /** Can the telling small print be read as the object is now held? */
+  const detailVisible = (): boolean => {
+    if (disposed || !item || !frame || width <= 0 || height <= 0) return false;
+    place();
+    const d = decalWorld();
+    if (!d) return false;
+    // Facing the eye: along the writing × up the writing points out of the page.
+    const along = d.tr.clone().sub(d.tl);
+    const up = d.tl.clone().sub(d.bl);
+    const out = along.clone().cross(up).normalize();
+    const toEye = camera.position.clone().sub(d.mid).normalize();
+    if (out.dot(toEye) < 0.75) return false;
+    const px = (p: Vector3): { x: number; y: number } => {
+      const n = p.clone().project(camera);
+      return { x: (n.x * 0.5 + 0.5) * width, y: (0.5 - n.y * 0.5) * height };
+    };
+    const pts = [d.tl, d.tr, d.bl, d.br].map(px);
+    // The line may run off the stage; the end of it, where the year is, may not.
+    const [a, b, c, e] = pts;
+    if (!a || !b || !c || !e) return false;
+    const inside = (p: { x: number; y: number }): boolean => p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height;
+    const at = (p: { x: number; y: number }, q: { x: number; y: number }, t: number): { x: number; y: number } => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+    if (![b, e, at(a, b, 0.72), at(c, e, 0.72)].every(inside)) return false;
+    const tall = Math.hypot(c.x - a.x, c.y - a.y) * frame.textShare;
+    return tall >= READABLE_PX - 0.5;
   };
 
   return {
@@ -658,18 +776,13 @@ export function createItemRenderer(
           display: 'block',
           pointerEvents: 'none',
           opacity: '0',
+          background: PAGE_UNDER_THE_LAMP,
           transition: o.reducedMotion ? 'none' : 'opacity 240ms ease-out',
         });
         renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
         renderer.setClearColor(0x000000, 0);
         renderer.outputColorSpace = SRGBColorSpace;
-        const pmrem = new PMREMGenerator(renderer);
-        const room = lanternRoom();
-        envTarget = pmrem.fromScene(room.scene, 0.03, 0.1, 100);
-        room.dispose();
-        pmrem.dispose();
-        scene.environment = envTarget.texture;
-        scene.environmentIntensity = 0.55;
+        envTarget = lightRig(rig, renderer);
         canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
         canvas.addEventListener('webglcontextrestored', ask);
         el.append(canvas);
@@ -691,7 +804,9 @@ export function createItemRenderer(
             disposeItem(root);
             return;
           }
-          adopt(root);
+          item = root;
+          frame = frames.get(root) ?? null;
+          held = seat(rig, itemId, root);
           width = -1; // measure again and draw
           resize();
         },
@@ -708,28 +823,7 @@ export function createItemRenderer(
 
     ...(DECALS[itemId]
       ? {
-          detailVisible(): boolean {
-            if (disposed || !item || !frame || width <= 0 || height <= 0) return false;
-            place();
-            const d = decalWorld();
-            if (!d) return false;
-            // Facing the eye: along the writing × up the writing points out of the page.
-            const along = d.tr.clone().sub(d.tl);
-            const up = d.tl.clone().sub(d.bl);
-            const out = along.clone().cross(up).normalize();
-            const toEye = camera.position.clone().sub(d.mid).normalize();
-            if (out.dot(toEye) < 0.75) return false;
-            const px = (p: Vector3): { x: number; y: number } => {
-              const n = p.clone().project(camera);
-              return { x: (n.x * 0.5 + 0.5) * width, y: (0.5 - n.y * 0.5) * height };
-            };
-            const pts = [d.tl, d.tr, d.bl, d.br].map(px);
-            if (!pts.every((p) => p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height)) return false;
-            const [a, , c] = pts;
-            if (!a || !c) return false;
-            const tall = Math.hypot(c.x - a.x, c.y - a.y) * frame.textShare;
-            return tall >= READABLE_PX - 0.5;
-          },
+          ...(MUST_BE_FOUND.has(itemId) ? { detailVisible } : {}),
           detailView(el: HTMLElement): View {
             const w = el.clientWidth || width;
             const h = el.clientHeight || height;
@@ -747,18 +841,22 @@ export function createItemRenderer(
             height = h0;
             place();
             if (!d) return { yaw: 0, pitch: 0, zoom: 3, panX: 0, panY: 0 };
-            const ppm = pxPerMetre(w, h);
+            const ppm = pxPerMetre(held, w, h);
             const letters = d.tl.distanceTo(d.bl) * frame.textShare * ppm; // px tall at zoom 1
             const long = d.tl.distanceTo(d.tr) * ppm; // px wide at zoom 1
-            // Large enough to read with ease, but the whole line still inside the stage.
-            let zoom = clamp(20 / Math.max(0.1, letters), 1.6, ZOOM_MAX);
-            zoom = Math.max(Math.min(zoom, (w * 0.86) / Math.max(1, long)), Math.min(ZOOM_MAX, (READABLE_PX + 1) / Math.max(0.1, letters)));
+            // Large enough to read with ease; if the stage is narrow the start of the line may run off it.
+            let zoom = clamp(15 / Math.max(0.1, letters), 1.6, ZOOM_MAX);
+            const need = Math.min(ZOOM_MAX, (READABLE_PX + 1.5) / Math.max(0.1, letters));
+            zoom = Math.max(Math.min(zoom, (w * 0.9) / Math.max(1, long)), need);
+            // Bring the end of the line (where the telling word is) to the middle when it cannot all fit.
+            const fits = long * zoom <= w * 0.92;
+            const aim = fits ? d.mid : d.tr.clone().add(d.br).multiplyScalar(0.5).lerp(d.mid, Math.min(1, (w * 0.8) / Math.max(1, long * zoom)));
             return {
               yaw: 0,
               pitch: 0,
               zoom,
-              panX: clamp(d.mid.x / halfW, -1, 1),
-              panY: clamp(-d.mid.y / halfH, -1, 1),
+              panX: clamp(aim.x / held.halfW, -1, 1),
+              panY: clamp(-aim.y / held.halfH, -1, 1),
             };
           },
         }
@@ -802,4 +900,88 @@ function metalOf(root: Object3D): MeshStandardMaterial[] {
     }
   });
   return [...out];
+}
+
+// ------------------------------------------------------------------ small pictures for the objects page
+
+/** Pixels of a thumbnail (drawn at twice the size it is shown at). */
+const THUMB_W = 260;
+const THUMB_H = 156;
+/** How an object is turned for its small picture: a little, so it has a side. */
+const THUMB_VIEW: View = { yaw: -0.22, pitch: 0.14, zoom: 1, panX: 0, panY: 0 };
+
+const thumbs = new Map<string, Promise<string | null>>();
+/** One small renderer shared by every thumbnail; made when first needed, let go when the queue is empty. */
+let thumbShop: { renderer: WebGLRenderer; rig: Rig; env: WebGLRenderTarget } | null = null;
+let thumbQueue: Promise<unknown> = Promise.resolve();
+let thumbsWaiting = 0;
+
+function closeThumbShop(): void {
+  const shop = thumbShop;
+  thumbShop = null;
+  if (!shop) return;
+  shop.rig.scene.environment = null;
+  shop.env.dispose();
+  shop.renderer.renderLists.dispose();
+  shop.renderer.dispose();
+  shop.renderer.forceContextLoss();
+}
+
+async function drawThumb(itemId: string, o: ItemOptions): Promise<string | null> {
+  if (typeof document === 'undefined') return null;
+  let root: Object3D | null = null;
+  let spun: Object3D | null = null;
+  try {
+    root = await loadItem(itemId, o);
+    if (!thumbShop) {
+      const canvas = document.createElement('canvas');
+      canvas.width = THUMB_W;
+      canvas.height = THUMB_H;
+      const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+      renderer.setPixelRatio(1);
+      renderer.setSize(THUMB_W, THUMB_H, false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.outputColorSpace = SRGBColorSpace;
+      const rig = makeRig();
+      thumbShop = { renderer, rig, env: lightRig(rig, renderer) };
+    }
+    const { renderer, rig } = thumbShop;
+    const held = seat(rig, itemId, root);
+    spun = root.parent;
+    placeRig(rig, held, THUMB_VIEW, THUMB_W, THUMB_H, pxPerMetre(held, THUMB_W, THUMB_H, 0.86, 0.84, THUMB_W));
+    renderer.clear();
+    renderer.render(rig.scene, rig.camera);
+    return renderer.domElement.toDataURL('image/png');
+  } catch (err) {
+    console.warn(`[items] no small picture of "${itemId}":`, err);
+    return null;
+  } finally {
+    if (root) disposeItem(root);
+    spun?.removeFromParent();
+  }
+}
+
+/**
+ * A small still picture of the object (a PNG data URL with a clear
+ * background), for the ledger's objects page. Drawn once per object and
+ * writing, then kept; the renderer that draws them is disposed as soon as
+ * nothing is waiting. null when the object cannot be drawn here.
+ */
+export function itemThumbnail(itemId: string, o: ItemOptions): Promise<string | null> {
+  if (!ITEM_MODEL_IDS.includes(itemId)) return Promise.resolve(null);
+  const texts = (DECALS[itemId] ?? []).map((d) => decalText(itemId, o, d.node)).join('|');
+  const key = `${itemId}|${texts}`;
+  const have = thumbs.get(key);
+  if (have) return have;
+  thumbsWaiting++;
+  const made = thumbQueue.then(() => drawThumb(itemId, o));
+  thumbQueue = made.then(() => {
+    if (--thumbsWaiting <= 0) closeThumbShop();
+  });
+  // A failure is not kept: the next opening of the page tries again.
+  void made.then((url) => {
+    if (url === null) thumbs.delete(key);
+  });
+  thumbs.set(key, made);
+  return made;
 }

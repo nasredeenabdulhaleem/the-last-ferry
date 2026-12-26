@@ -21,6 +21,8 @@ import { MOTIF_IDS, motifDuration, MOTIFS } from '../motifs';
 import { planMurmur } from '../murmur';
 import { FOLEY_SOUNDS } from '../foley';
 import { CUE_SOUNDS } from '../oneshots';
+import { SFX_FILE_URLS } from '../sampleGlob';
+import { SampleBank, SampleIndex } from '../samples';
 import { Sound } from '../sound';
 import { DEFAULT_PARAMS, deriveMix, mergeParams, type Mix, type UpdateParams, type Volumes } from '../state';
 
@@ -50,6 +52,29 @@ type Job = {
 
 const wavs = new Map<string, string>();
 
+/**
+ * `?samples=1`: render with the sound files of assets/audio/sfx/ in place of
+ * the synthesized sounds, wherever there is one. They are decoded once here
+ * and handed to every render.
+ */
+const SAMPLE_INDEX = new SampleIndex(SFX_FILE_URLS);
+let master: SampleBank | null = null;
+function useSamples(kit: Kit): void {
+  if (!master) return;
+  kit.samples = new SampleBank(kit.ctx, SAMPLE_INDEX).adopt(master);
+}
+function newSound(ctx: OfflineAudioContext, seed: number): Sound {
+  const sound = new Sound(ctx, { volumes: FULL, seed, samples: master ? SAMPLE_INDEX : undefined });
+  if (master) sound.kit.samples?.adopt(master);
+  return sound;
+}
+export async function loadSamples(): Promise<number> {
+  if (SAMPLE_INDEX.size === 0) return 0;
+  master = new SampleBank(new OfflineAudioContext(2, SR, SR), SAMPLE_INDEX);
+  await master.loadAll();
+  return SAMPLE_INDEX.size;
+}
+
 function quiet(patch: Partial<UpdateParams>): UpdateParams {
   return mergeParams({ ...DEFAULT_PARAMS, engineOn: false, wind: 0, shoreProximity: { old: 0, far: 0 } }, patch);
 }
@@ -63,6 +88,7 @@ function layer(name: string, seconds: number, patch: Partial<UpdateParams>, keep
     from: 1.5,
     build(ctx) {
       const kit = new Kit(ctx, 7);
+      useSamples(kit);
       const mixer = new Mixer(kit, ctx.destination, FULL);
       const ambience = new Ambience(kit, mixer);
       const mix = deriveMix(quiet(patch));
@@ -92,13 +118,20 @@ function scene(name: string, seconds: number, patch: Partial<UpdateParams>, more
     seconds,
     from: 2,
     build(ctx) {
-      const sound = new Sound(ctx, { volumes: FULL, seed: 3 });
+      const sound = newSound(ctx, 3);
       sound.apply(mergeParams({ ...DEFAULT_PARAMS }, patch), 0);
       more?.(sound);
       return (from, to) => void sound.schedule(from, to);
     },
   };
 }
+
+const MOMENTS: ReadonlyArray<readonly [string, Partial<UpdateParams>]> = [
+  ['at the old jetty before cast-off, night 1 (engine off)', { night: 1, engineOn: false, speed: 0, throttle: 0, lean: 0.02, waveScale: 1, wind: 0.2, fogDepth: 0, shoreProximity: { old: 1, far: 0 } }],
+  ['mid-lagoon, night 1, full ahead, clear air', { night: 1, speed: 6.6, throttle: 1, lean: 0.03, waveScale: 1, wind: 0.2, fogDepth: 0, shoreProximity: { old: 0, far: 0 } }],
+  ['deep in the fog bank, night 1, creeping', { night: 1, speed: 0.95, throttle: 0.18, lean: 0.03, waveScale: 1, wind: 0.2, fogDepth: 1, shoreProximity: { old: 0, far: 0 } }],
+  ['the storm on night 9, mid-lagoon', { night: 9, speed: 5.9, throttle: 1, lean: 0.1, waveScale: 2.3, rain: 1, wind: 1, weather: 'storm', fogDepth: 0, shoreProximity: { old: 0, far: 0 } }],
+];
 
 /** The score by itself for a minute: no engine, no water. */
 function scoreJob(night: number): Job {
@@ -107,7 +140,7 @@ function scoreJob(night: number): Job {
     group: 'score',
     seconds: 60,
     build(ctx) {
-      const sound = new Sound(ctx, { volumes: FULL, seed: 3 });
+      const sound = newSound(ctx, 3);
       sound.setNight(night);
       return (from, to) => void sound.schedule(from, to);
     },
@@ -121,7 +154,7 @@ function cueJob(name: CueName, seconds: number, extra?: Job['extra']): Job {
     seconds,
     extra,
     build(ctx) {
-      const sound = new Sound(ctx, { volumes: FULL, seed: 5 });
+      const sound = newSound(ctx, 5);
       // Only the cue: no engine, no water, no score.
       sound.setMusic(false);
       if (name === 'engine-start' || name === 'engine-stop') sound.apply(quiet({ engineOn: true, waveScale: 0 }), 0);
@@ -205,7 +238,7 @@ const JOBS: Job[] = [
       group: 'motif',
       seconds: motifDuration(MOTIFS[id]) + 2.5,
       build(ctx) {
-        const sound = new Sound(ctx, { volumes: FULL, seed: 5 });
+        const sound = newSound(ctx, 5);
         sound.setMusic(false);
         sound.motif(id, 0.05);
       },
@@ -216,7 +249,7 @@ const JOBS: Job[] = [
     group: 'motif',
     seconds: 6,
     build(ctx) {
-      const sound = new Sound(ctx, { volumes: FULL, seed: 5 });
+      const sound = newSound(ctx, 5);
       sound.setMusic(false);
       sound.motif('nengi', 0.05, { distance: 0.9, through: 'world' });
     },
@@ -238,7 +271,7 @@ const JOBS: Job[] = [
       group: 'voice',
       seconds: planMurmur(who, text, { lost }).duration + 0.6,
       build(ctx) {
-        const sound = new Sound(ctx, { volumes: FULL, seed: 5 });
+        const sound = newSound(ctx, 5);
         sound.setMusic(false);
         sound.speak(planMurmur(who, text, { lost }), 'voice', 0.05);
       },
@@ -250,7 +283,7 @@ const JOBS: Job[] = [
     seconds: 10,
     from: 1,
     build(ctx) {
-      const sound = new Sound(ctx, { volumes: FULL, seed: 5 });
+      const sound = newSound(ctx, 5);
       sound.setMusic(false);
       sound.radio.switchOn(0, true);
       sound.motif('sunny', 0.6, { through: 'radio', gain: 1.3 });
@@ -264,7 +297,7 @@ const JOBS: Job[] = [
     seconds: 10,
     from: 6,
     build(ctx) {
-      const sound = new Sound(ctx, { volumes: FULL, seed: 5 });
+      const sound = newSound(ctx, 5);
       sound.setMusic(false);
       sound.radio.switchOn(0, true);
       sound.radio.schedule(0, 3);
@@ -277,6 +310,14 @@ const JOBS: Job[] = [
   scoreJob(12),
   scene('at the old jetty, night 1, idling, clear air', 12, { night: 1, throttle: 0, shoreProximity: { old: 1, far: 0 }, fogDepth: 0 }),
   scene('same place and sounds, fog depth 1', 12, { night: 1, throttle: 0, shoreProximity: { old: 1, far: 0 }, fogDepth: 1 }),
+  // Four moments of a crossing, with the values the real page fed the engine there (logged from the game itself),
+  // and the same two sounds in each: a bell far off and somebody speaking on the boat.
+  ...MOMENTS.map(([name, patch]) =>
+    scene(`moment: ${name}`, 12, patch, (sound) => {
+      sound.cue('bell-far', 3.5);
+      sound.speak(planMurmur('mama-risi', 'God should organise this boat. My waist!'), 'voice', 7);
+    }, 'moment'),
+  ),
   scene(
     'everything at once: night 12, storm, full ahead, radio, bell, thunder, voice',
     16,
@@ -465,6 +506,8 @@ declare global {
     __renderResults?: RenderRow[];
     __renderError?: string;
     __renderWav?: (name: string) => string | undefined;
+    __sampleFiles?: number;
+    __sampleProblems?: string[];
   }
 }
 
@@ -496,7 +539,12 @@ if (query.has('live')) {
     });
 } else if (query.has('render')) {
   window.__renderWav = (name) => wavs.get(name);
-  renderAll(query.has('wav'))
+  (query.has('samples') ? loadSamples() : Promise.resolve(0))
+    .then((n) => {
+      window.__sampleFiles = n;
+      window.__sampleProblems = SAMPLE_INDEX.problems;
+      return renderAll(query.has('wav'));
+    })
     .then((rows) => {
       showTable(rows);
       window.__renderResults = rows;

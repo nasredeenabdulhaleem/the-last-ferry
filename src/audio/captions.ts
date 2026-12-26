@@ -25,7 +25,7 @@ export const CAPTIONS = {
   'engine-stop': { caption: '[engine dies away]' },
   'engine-far': { caption: '[a second engine, out in the fog]' },
   'engine-third': { caption: '[a third engine starts, deep in the fog]' },
-  bump: { caption: '[hull knocks against the jetty]', minGap: 4 },
+  bump: { caption: '[the hull knocks against something]', minGap: 4 },
   creak: { caption: '[wood creaks]', quiet: true, minGap: 8 },
   'hull-slap': { caption: '[water slaps the hull]', quiet: true, minGap: 10 },
   seat: { caption: '[somebody sits down]', quiet: true, minGap: 2 },

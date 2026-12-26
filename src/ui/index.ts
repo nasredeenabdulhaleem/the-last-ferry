@@ -5,11 +5,24 @@
  *
  * The UI layer sits over the 3D canvas. It lets pointer events through to the
  * canvas everywhere except on its own controls, so steering (lower half) and
- * looking (upper half) stay with the world. Keys: Tab ledger, 1-4 choices,
- * Enter continue, Space bell, Esc pause. A/D/W/S and the arrows are the world's.
+ * looking (upper half) stay with the world.
+ *
+ * Keys, one rule each (the whole game can be played with them):
+ *   Enter     move on; or press the control that has focus
+ *   1 to 9, 0 take the numbered thing on screen: a reply, a seat, a person on the
+ *             jetty, a fare to mark in the ledger
+ *   Up, Down  walk through what is on offer when the boat is tied up (under way
+ *             they are the engine's, unless focus is already on a choice)
+ *   Tab       opens the ledger when focus is on the game itself; once focus is on
+ *             a control, in the ledger or in a dialog, Tab goes round the controls
+ *   Space     the bell, always (it never presses a focused button, never scrolls)
+ *   Esc       pause; closes the ledger or the dialog on top
+ *   L         earlier lines, and L again to close them
+ * A/D/W/S and the arrows are the world's (src/engine/input.ts).
  */
 import './ui.css';
 import type { AudioPort, Game, NextCard, SavePort, WorldPort } from '../game';
+import { storyYear } from '../game/year';
 import { PALETTE } from '../world/env';
 import type { LedgerTab, UiContext } from './context';
 import { DialogStack } from './dialogs';
@@ -50,7 +63,9 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
   prefs.describe = game.describe;
 
   const root = h('div.lf-ui', { 'data-screen': game.screen });
-  root.style.setProperty('--lf-gold', hex(PALETTE.lanternGold));
+  // The UI's own accent (--lf-gold) is set in ui.css and is deliberately not the world's lamp
+  // colour: it has to stay clearly apart from Nengi's yellow, which is the one colour taken from
+  // the world's palette and used only for what is hers (src/ui/palette.test.ts).
   root.style.setProperty('--lf-nengi', hex(PALETTE.nengiYellow));
   const live = h('div.lf-sr', { 'aria-live': 'polite', 'aria-atomic': 'true' });
   const toasts = h('div.lf-toasts', { role: 'status' });
@@ -71,7 +86,10 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
     prefs,
     dialogs: new DialogStack(dialogLayer, game),
     gold: hex(PALETTE.lanternGold),
-    year: deps.year ?? new Date().getFullYear(),
+    // The story's own year, kept in the save (src/game/year.ts): read each time, it differs per save.
+    get year() {
+      return deps.year ?? storyYear();
+    },
     toast(text, kind = 'info') {
       const el = h(`div.lf-toast${kind === 'warn' ? '.warn' : ''}`, null, text);
       toasts.append(el);
@@ -120,11 +138,11 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
     } else if (n.available) {
       const last = n.nextNight === EPILOGUE;
       const begin = h('button.lf-btn.primary', { type: 'button', 'data-act': 'next-night', onclick: () => void game.beginNextNight() }, last ? 'One year later' : `Begin night ${n.nextNight}`);
-      next.append(h('p.done', null, `Night ${n.night} is over · saved`), h('div.over', null, last ? 'The twelfth night' : `Night ${n.nextNight}`), h('h1', { tabindex: '-1' }, n.nextTitle), h('div.lf-rule'), h('div.actions', null, begin, stop));
+      next.append(h('p.done', null, `${nightName(n.night)} is over · saved`), h('div.over', null, last ? 'The twelfth night' : `Night ${n.nextNight}`), h('h1', { tabindex: '-1' }, n.nextTitle), h('div.lf-rule'), h('div.actions', null, begin, stop));
       window.setTimeout(() => begin.focus(), 50);
     } else {
       next.append(
-        h('p.done', null, n.night > 0 ? `Night ${n.night} is over · saved` : 'Saved'),
+        h('p.done', null, n.night > 0 ? `${nightName(n.night)} is over · saved` : 'Saved'),
         h('div.over', null, `Night ${n.nextNight}`),
         h('h1', { tabindex: '-1' }, n.nextTitle),
         h('div.lf-rule'),
@@ -133,7 +151,7 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
       );
       window.setTimeout(() => stop.focus(), 50);
     }
-    ctx.announce(n.available ? `Night ${n.night} is over and saved. Next: night ${n.nextNight}, ${n.nextTitle}.` : `Night ${n.night} is over and saved.`);
+    ctx.announce(n.available ? `${nightName(n.night)} is over and saved. Next: ${nightName(n.nextNight ?? 0)}, ${n.nextTitle}.` : `${nightName(n.night)} is over and saved.`);
   };
   next.addEventListener('pointerdown', (e) => e.stopPropagation());
   card.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -171,18 +189,31 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
   ];
 
   // ------------------------------------------------------------ keys
+  // Heard on the way down (capture), before the boat's own listener: a key the UI uses is
+  // stopped here, so the arrows cannot move a choice and the throttle at once.
   const onKey = (e: KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const target = e.target as HTMLElement | null;
+    const target = e.target instanceof HTMLElement ? e.target : null;
     const typing = target !== null && (target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range'));
+    // A dialog on top owns the keyboard, then the ledger, wherever focus has got to.
+    if (ctx.dialogs.count > 0) {
+      ctx.dialogs.strayKey(e);
+      return;
+    }
     if (typing) return;
+    if (ledger.isOpen()) {
+      ledger.key(e);
+      return;
+    }
     const screen = game.screen;
     if (screen !== 'playing') return; // menus are ordinary buttons: Tab and Enter work as the browser means them
     deps.audio.unlock();
+    const inPlay = target !== null && play.element.contains(target);
     switch (e.key) {
       case 'Tab':
         e.preventDefault();
-        ctx.openLedger();
+        if (inPlay) play.tabFocus(e.shiftKey ? -1 : 1);
+        else ctx.openLedger();
         break;
       case 'Escape':
         e.preventDefault();
@@ -190,29 +221,40 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
         break;
       case 'Enter':
         // A focused button does its own thing.
-        if (target && target.tagName === 'BUTTON' && !target.classList.contains('lf-dlg')) return;
+        if (target && target.tagName === 'BUTTON') return;
         if (game.advance()) e.preventDefault();
         break;
       case ' ':
-        if (target && target.tagName === 'BUTTON') return;
+        // Always the bell. Never a press of whatever has focus, never a scroll.
         e.preventDefault();
         if (!e.repeat) game.ringBell();
         break;
       case 'l':
       case 'L':
-        ctx.openLog();
+        if (!e.repeat) ctx.openLog();
         break;
-      case '1':
-      case '2':
-      case '3':
-      case '4':
-        if (game.currentChoices && game.currentChoices.kind !== 'hotspots' && game.currentChoices.kind !== 'marks') {
-          if (game.chooseNth(Number(e.key) - 1)) e.preventDefault();
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        const underWay = game.phase === 'crossing' || game.phase === 'fog';
+        if (play.moveFocus(e.key === 'ArrowDown' ? 1 : -1, !underWay)) {
+          e.preventDefault();
+          e.stopPropagation();
         }
         break;
+      }
+      default:
+        if (e.key.length === 1 && e.key >= '0' && e.key <= '9' && !e.repeat) {
+          if (play.pickNumber(e.key === '0' ? 9 : Number(e.key) - 1)) e.preventDefault();
+        }
     }
   };
-  window.addEventListener('keydown', onKey);
+  // Space on a focused button would press it when the key comes up: in play it is the bell only.
+  const onKeyUp = (e: KeyboardEvent): void => {
+    if (e.key !== ' ' || game.screen !== 'playing' || ctx.dialogs.count > 0 || ledger.isOpen()) return;
+    if (e.target instanceof HTMLElement && e.target.tagName === 'BUTTON') e.preventDefault();
+  };
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('keyup', onKeyUp, true);
   const onResize = (): void => applyLook();
   window.addEventListener('resize', onResize);
   coarse.addEventListener?.('change', onResize);
@@ -239,7 +281,8 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
     openPause: ctx.openPause,
     viewer: () => ledger.viewer(),
     dispose() {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('resize', onResize);
       for (const off of offs) off();
       ctx.dialogs.closeAll();
@@ -253,4 +296,4 @@ export function createUI(host: HTMLElement, game: Game, deps: UiDeps): Ui {
 
 export type { LedgerTab } from './context';
 export { paintTown, townCanvas } from './townPicture';
-export { createBanknoteRenderer, createPlainRenderer, type DetailRenderer, type View } from './viewer';
+export { createPlainRenderer, itemThumb, type DetailRenderer, type View } from './viewer';

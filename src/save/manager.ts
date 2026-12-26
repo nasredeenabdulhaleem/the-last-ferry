@@ -15,12 +15,10 @@
 //   LF1 <sequence> <crc32 hex> <length>\n<JSON of the SaveGame>
 import { NAMESPACE, SafeStorage, openDeviceStorage, type StorageStatus } from './backend';
 import {
-  codeBundle,
   decodeSaveCode,
   decodeSaveFile,
-  encodeContainer,
+  encodeSaveCode,
   encodeSaveFile,
-  formatCode,
   FILE_EXTENSION,
   type EncodeOptions,
   type FerryFile,
@@ -809,18 +807,25 @@ export class SaveManager {
   }
 
   /**
-   * The code for one line, to type or paste on another device. It carries the
-   * story up to now, without the picture and without replay checkpoints.
-   * Works when device storage is blocked too.
+   * The code for one line, to type or paste on another device. Works when
+   * device storage is blocked too.
+   *
+   * By default it is the SHORT code (FERRY2, a few hundred characters): the
+   * story variables, the ledger and the scene as they were at the start of
+   * the current scene, which is where the other device continues from. It has
+   * no picture, no replays and no dialogue log; the .ferry file has those.
+   * `{ format: 'full' }` gives the long code (FERRY1, thousands of characters,
+   * the exact line). The long code is also what comes out when the manager
+   * was made without the story's defaults.
    */
-  async exportCode(lineId: string): Promise<Result<string>> {
+  async exportCode(lineId: string, options: { format?: 'short' | 'full' } = {}): Promise<Result<string>> {
     try {
       this.flush();
       const slot = this.slotOf(lineId);
       if (slot === null) return fail('not-found');
       const r = this.readLine(slot, lineId);
       if (!r.ok) return r;
-      return ok(formatCode(await encodeContainer(codeBundle(r.save), this.encodeOptions)));
+      return ok(await encodeSaveCode(r.save, { ...this.encodeOptions, story: this.story, ...(options.format ? { format: options.format } : {}) }));
     } catch (e) {
       return fail('write-failed', describe(e));
     }
@@ -843,7 +848,7 @@ export class SaveManager {
   /** Reads a pasted code and puts it in a slot. */
   importCode(text: unknown, slot: SlotIndex, options: { overwrite?: boolean } = {}): Result<SaveGame> {
     return this.guard(() => {
-      const bundle = decodeSaveCode(text);
+      const bundle = decodeSaveCode(text, this.story, this.now());
       if (!bundle.ok) return bundle;
       return this.importBundle(bundle.value, slot, options);
     });
@@ -852,7 +857,7 @@ export class SaveManager {
   /** Reads a .ferry file and puts it in a slot. */
   async importFile(file: unknown, slot: SlotIndex, options: { overwrite?: boolean } = {}): Promise<Result<SaveGame>> {
     try {
-      const bundle = await decodeSaveFile(file);
+      const bundle = await decodeSaveFile(file, this.story, this.now());
       if (!bundle.ok) return bundle;
       return this.importBundle(bundle.value, slot, options);
     } catch (e) {

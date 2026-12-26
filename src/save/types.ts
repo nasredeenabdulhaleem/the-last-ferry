@@ -189,6 +189,7 @@ export type SaveErrorCode =
   | 'code-truncated'
   | 'code-checksum'
   | 'code-version'
+  | 'code-story'
   | 'file-unreadable';
 
 export interface SaveError {

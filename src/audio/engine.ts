@@ -22,6 +22,7 @@ import type { Motif } from './motifs';
 import type { RadioMode } from './radio';
 import { planMurmur } from './murmur';
 import type { CuePlayOptions } from './oneshots';
+import { CORE_CUES, SampleIndex } from './samples';
 import { Sound, type MotifOptions } from './sound';
 import {
   BUS_NAMES,
@@ -58,6 +59,13 @@ export interface AudioEngineOptions {
    * passes the real list (voiceGlob.ts); leave it out for none.
    */
   voiceFiles?: Readonly<Record<string, string>>;
+  /**
+   * The sound files found under assets/audio/sfx/ (path -> URL): one-shots by
+   * cue id and looping layers (samples.ts has the naming rule). The game
+   * passes the real list (sampleGlob.ts); leave it out for none, and every
+   * sound is synthesized.
+   */
+  sfxFiles?: Readonly<Record<string, string>>;
   /** Starting volumes, 0..1 each. */
   volumes?: Partial<Volumes>;
   /** Listen for the first tap/click/key and start then. Default true. */
@@ -155,6 +163,12 @@ export interface EngineStats {
   recordings: number;
   /** Files in that folder that break the naming rule. */
   recordingProblems: string[];
+  /** Sound files under assets/audio/sfx/: how many there are, how many are decoded now, which loops are in use, bytes fetched. */
+  samples: { files: number; decoded: number; loops: string[]; waiting: number; bytes: number; failed: number; problems: string[] };
+  /** The radio as the engine has it: switched on, the story's mode, and the signal (the fog kills it). */
+  radio: { on: boolean; mode: RadioMode; signal: string };
+  /** Lines spoken so far, by what was heard: a recording, the murmur, nothing; how many were on the radio; how many were lost to spray. */
+  spoken: { recording: number; murmur: number; silent: number; radio: number; lost: number };
 }
 
 type AudioContextCtor = new (options?: AudioContextOptions) => AudioContext;
@@ -184,6 +198,7 @@ export class AudioEngine {
   private focus: 'world' | 'radio' = 'world';
   private theme: Motif | null = null;
   private readonly library: VoiceLibrary;
+  private readonly sampleIndex: SampleIndex;
   private readonly decoded = new Map<string, AudioBuffer>();
   private readonly radioFog = new RadioFog();
   private readonly watcher = new WorldWatcher();
@@ -202,6 +217,8 @@ export class AudioEngine {
   private lastApply = -1;
   private engineOn = true;
   private radioOn = false;
+  private wanted: CueName[] = [];
+  private readonly spoken = { recording: 0, murmur: 0, silent: 0, radio: 0, lost: 0 };
   private radioBed = true;
   private radioMode: RadioMode = 'on';
   private lastIntegrityFog = -1;
@@ -217,6 +234,7 @@ export class AudioEngine {
     this.volumes = { ...DEFAULT_VOLUMES };
     this.setVolumes(opts.volumes ?? {});
     this.library = new VoiceLibrary(opts.voiceFiles ?? {});
+    this.sampleIndex = new SampleIndex(opts.sfxFiles ?? {});
     this.creaks = new CreakTrigger(rng(this.seed + 11));
     this.thunderClock = new ThunderClock(rng(this.seed + 12));
     this.current = findContextCtor() ? 'locked' : 'unavailable';
@@ -227,6 +245,9 @@ export class AudioEngine {
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility);
     if (this.library.problems.length > 0) {
       this.warn(`voice files that break the naming rule were ignored:\n  ${this.library.problems.join('\n  ')}`);
+    }
+    if (this.sampleIndex.problems.length > 0) {
+      this.warn(`sound files that break the naming rule were ignored:\n  ${this.sampleIndex.problems.join('\n  ')}`);
     }
   }
 
@@ -328,6 +349,18 @@ export class AudioEngine {
   /** The night, 1..12: how much music there is. The same as `update({ night })`. */
   setNight(night: number): void {
     this.update({ night });
+  }
+
+  /**
+   * The engine is off, without the sound of it dying: the ferry at her mooring
+   * as a night opens. The story's `# sfx:engine_start` (or `update({ engineOn:
+   * true })`) starts it again, with the cough.
+   */
+  restEngine(): void {
+    if (!this.engineOn) return;
+    this.engineOn = false;
+    this.params = { ...this.params, engineOn: false };
+    if (this.live()) this.guard(() => this.sound?.apply(this.effective()));
   }
 
   /** 0 = clear air, 1 = deep in the fog bank. The same as `update({ fogDepth })`. */
@@ -481,6 +514,12 @@ export class AudioEngine {
       layers: this.sound?.ambience.running ?? [],
       recordings: this.library.size,
       recordingProblems: [...this.library.problems],
+      samples: {
+        ...(this.sound?.kit.samples?.stats ?? { files: this.sampleIndex.size, decoded: 0, loops: [], waiting: 0, bytes: 0, failed: 0 }),
+        problems: [...this.sampleIndex.problems],
+      },
+      radio: { on: this.radioOn, mode: this.radioMode, signal: this.radioFog.signal },
+      spoken: { ...this.spoken },
     };
   }
 
@@ -615,6 +654,9 @@ export class AudioEngine {
         playing?.stop();
       },
     };
+    if (target === 'radio') this.spoken.radio++;
+    if (opts.lost) this.spoken.lost++;
+    void handle.ready.then(() => this.spoken[handle.source]++);
     const audible = this.live() && this.current !== 'disposed' && (target === 'voice' || (this.radioOn && this.radioMode === 'on'));
     if (!audible || plan.duration <= 0) {
       settle(handle.duration);
@@ -805,6 +847,8 @@ export class AudioEngine {
       const sound = new Sound(ctx, {
         volumes: { ...this.volumes, master: this.muted ? 0 : this.volumes.master },
         seed: this.seed,
+        samples: this.sampleIndex,
+        warn: (message) => this.warn(message),
       });
       this.sound = sound;
       const p = this.effective();
@@ -819,6 +863,7 @@ export class AudioEngine {
       if (this.theme) sound.setTheme(this.theme, ctx.currentTime + 2);
       this.scheduledUntil = ctx.currentTime;
       this.warmUp();
+      this.fetchSamples();
     } catch (err) {
       this.warn(`could not build the sound graph: ${err instanceof Error ? err.message : String(err)}`);
       this.sound = null;
@@ -840,6 +885,31 @@ export class AudioEngine {
       this.later(0.12, step);
     };
     this.later(0.4, step);
+  }
+
+  /**
+   * Sound files, in the order they matter. The loops are asked for by the
+   * layers themselves as soon as they run (the first `apply` above did that).
+   * Then the sounds the boat makes by itself, then everything else, one file
+   * at a time with a pause between, so nothing competes with the picture.
+   * None of this happens before the player's first touch.
+   */
+  private fetchSamples(): void {
+    const bank = this.sound?.kit.samples;
+    if (!bank) return;
+    this.later(0.6, () => bank.prefetch(CORE_CUES, 120));
+    this.later(2.5, () => bank.prefetch(this.wanted, 350));
+  }
+
+  /**
+   * The cues the night being played can ask for: their files are fetched one
+   * at a time in idle moments (after the first touch), so that each is there
+   * the first time it is needed. Anything else is fetched on first use.
+   */
+  prepare(cues: readonly CueName[]): void {
+    this.wanted = [...cues];
+    const bank = this.sound?.kit.samples;
+    if (bank) this.later(1.5, () => bank.prefetch(this.wanted, 350));
   }
 
   private shouldRun(): boolean {

@@ -103,6 +103,8 @@ uniform float uDesaturate;
 uniform float uFogDepth;
 uniform float uGrain;
 uniform float uSeed;
+uniform float uFlash;
+uniform float uDawn;
 uniform vec2 uResolution;
 varying vec2 vUv;
 
@@ -120,8 +122,13 @@ vec3 filmic(vec3 x) {
 void main() {
   vec3 c = texture2D(tScene, vUv).rgb;
   vec3 bloom = texture2D(tBloom, vUv).rgb;
-  c += bloom * uBloom;
+  // Bloom is added where the picture has room for it: a lit wall or a flight of steps under a lamp
+  // keeps its surface instead of going to white.
+  float room = 1.0 - 0.75 * smoothstep(0.35, 1.6, max(c.r, max(c.g, c.b)));
+  c += bloom * uBloom * room;
   c *= uExposure;
+  // A storm's lightning: for an instant the whole lagoon is seen, cold and flat, shadows and all.
+  c = c * (1.0 + 0.55 * uFlash) + vec3(0.006, 0.009, 0.016) * uFlash;
 
   // The fog bank drains colour: everything drifts to a cool grey...
   float drain = max(uDesaturate, 0.3 * smoothstep(0.0, 0.3, uFogDepth) + 0.65 * smoothstep(0.3, 0.95, uFogDepth));
@@ -138,6 +145,8 @@ void main() {
   vec3 floorCol = mix(vec3(0.006, 0.016, 0.02), vec3(0.014), uDesaturate);
   c = c * (1.0 - floorCol) + floorCol;
   c *= mix(vec3(0.97, 1.0, 1.03), vec3(1.035, 1.0, 0.955), smoothstep(0.1, 0.8, lum) * (1.0 - uDesaturate));
+  // First light: shadows go cool blue, the lit side of things a little rose.
+  c *= mix(vec3(1.0), mix(vec3(0.9, 0.99, 1.1), vec3(1.05, 0.99, 0.96), smoothstep(0.12, 0.6, lum)), uDawn);
 
   // Vignette: gentle, and closing in inside the fog.
   vec2 q = vUv - 0.5;
@@ -164,6 +173,11 @@ export interface PostUniformSource {
   uExposure: IUniform<number>;
   uDesaturate: IUniform<number>;
   uFogDepth: IUniform<number>;
+  /** Optional: with these the pass adds a storm's flash and the first-light grade (the shared env uniforms have them). */
+  uLightning?: IUniform<number>;
+  uRain?: IUniform<number>;
+  uCloud?: IUniform<number>;
+  uDawn?: IUniform<number>;
 }
 
 export interface Post {
@@ -242,6 +256,8 @@ export function createPost(renderer: WebGLRenderer, quality: Quality, shared: Po
     uFogDepth: shared.uFogDepth,
     uGrain: { value: 0.012 },
     uSeed: { value: 0 },
+    uFlash: { value: 0 },
+    uDawn: shared.uDawn ?? { value: 0 },
     uResolution: { value: new Vector2(1, 1) },
   };
   const composite = pass(COMPOSITE, compositeUniforms);
@@ -280,7 +296,8 @@ export function createPost(renderer: WebGLRenderer, quality: Quality, shared: Po
       for (let i = 0; i < levels.length; i++) {
         const to = levels[i] as WebGLRenderTarget;
         src.value = from.texture;
-        texel.value.set(0.5 / to.width, 0.5 / to.height);
+        // Sample between the source's texels, so a step down of four still sees every one of them.
+        texel.value.set(i === 0 ? 1 / from.width : 0.5 / to.width, i === 0 ? 1 / from.height : 0.5 / to.height);
         draw(i === 0 ? prefilter : down, to);
         from = to;
       }
@@ -298,6 +315,13 @@ export function createPost(renderer: WebGLRenderer, quality: Quality, shared: Po
 
       compositeUniforms.uBloom.value = 0.55 * bloom / Math.max(1, levels.length * 0.45);
       compositeUniforms.uGrain.value = 0.012 * grain;
+      // Only a storm's lightning lights the scene; heat lightning stays inside its cloud.
+      const st = (v: number, a: number, b: number): number => {
+        const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      };
+      const storm = st(shared.uRain?.value ?? 0, 0.55, 1) * st(shared.uCloud?.value ?? 0, 0.7, 1);
+      compositeUniforms.uFlash.value = Math.min(1.2, shared.uLightning?.value ?? 0) * storm;
       // The noise pattern changes every frame while time runs, and holds still for screenshots.
       compositeUniforms.uSeed.value = Math.floor((time * 60) % 997);
       draw(composite, null);
@@ -309,8 +333,10 @@ export function createPost(renderer: WebGLRenderer, quality: Quality, shared: Po
       const h = Math.max(2, Math.floor(height));
       sceneTarget.setSize(w, h);
       compositeUniforms.uResolution.value.set(w, h);
-      let lw = w;
-      let lh = h;
+      // The cheap tier starts its bloom at a quarter of the picture: a quarter of the pixels to blur.
+      const first = Math.max(1, (quality.bloomDivisor ?? 2) / 2);
+      let lw = w / first;
+      let lh = h / first;
       for (const rt of levels) {
         lw = Math.max(2, Math.floor(lw / 2));
         lh = Math.max(2, Math.floor(lh / 2));

@@ -14,7 +14,8 @@ plane with UVs (0..1, u along the writing) and its own material `decal`:
 
     banknote   year_decal     the small-print year
     wristband  date_decal     the date in Ese's square hand
-    ticket     date_decal     the stamped date
+    ticket     date_decal     the stamped date on H. Sani's own ticket (the night after)
+               date_decal_tonight   the stamped date on the ticket torn that night
 
 Draw the text into a small canvas texture and set it as that material's map.
 """
@@ -159,11 +160,18 @@ def decal(name, x0, y0, x1, y1, z, base, note):
 # ----------------------------------------------------------------------------
 
 def banknote(b, rng):
-    """An invented note: Kelewe Lagoon Board, fifty.  Stiff, sharp at the corners."""
+    """An invented note: Kelewe Lagoon Bank, five hundred.  Stiff, sharp at the corners.
+
+    The one design of the note, for the ledger's viewer and for the hand that
+    holds it out.  No real bank, no real currency, no unit named.  Nothing on
+    it is Nengi's yellow (NENGI_YELLOW in build_passenger_base.py): the foil is an old brass, the thread grey.
+    The small print along the bottom left ("Lagoon Press · Series C · Printed
+    <year>") is the `year_decal` the engine writes.
+    """
     w, h = 0.150, 0.072
-    paper = srgb("#c3d2bb")
+    paper = srgb("#b7d0bd")
     pp = Paper(b, w, h)
-    pp.sheet(lambda q: mix(paper, srgb("#d9d6b8"), 0.5 + 0.5 * vnoise(q, 60, 3)), thick=0.0003)
+    pp.sheet(lambda q: mix(paper, srgb("#cfd8bc"), 0.5 + 0.5 * vnoise(q, 60, 3)), thick=0.0003)
     L = 0.0006
     ink, gold = TEAL, srgb("#a8842f")
     # borders
@@ -184,33 +192,36 @@ def banknote(b, rng):
     pp.line((0.016, 0.0008), (0.016, 0.0105), 0.0005, ink, L)
     pp.ngon(0.0143, 0.009, 0.0013, 0.0017, 6, gold, L + 0.0001)
     # left: a medallion with the lantern, in gold foil
-    pp.ring(-0.05, 0.0, 0.0155, 0.0009, 18, ink, L, ry=0.0215)
-    pp.ring(-0.05, 0.0, 0.0135, 0.0004, 18, ink, L, ry=0.0192)
-    pp.poly([(-0.0545, -0.008), (-0.0455, -0.008), (-0.0445, 0.004), (-0.0555, 0.004)], gold, L, mat="metal")
-    pp.poly([(-0.056, 0.004), (-0.044, 0.004), (-0.047, 0.0075), (-0.053, 0.0075)], scale(gold, 0.8), L, mat="metal")
-    pp.rect(-0.0565, -0.0095, -0.0435, -0.008, scale(gold, 0.8), L, mat="metal")
-    pp.ring(-0.05, 0.0075, 0.004, 0.0006, 8, scale(gold, 0.8), L, 0, 180, ry=0.006)
-    pp.ngon(-0.05, -0.002, 0.002, 0.0036, 6, srgb("#f1e2b8"), L + 0.0002)
+    with b.at(T(-0.05, -0.0045, 0.0), S(0.8), T(0.05, 0.0, 0.0)):
+        pp.ring(-0.05, 0.0, 0.0155, 0.0009, 18, ink, L, ry=0.0215)
+        pp.ring(-0.05, 0.0, 0.0135, 0.0004, 18, ink, L, ry=0.0192)
+        pp.poly([(-0.0545, -0.008), (-0.0455, -0.008), (-0.0445, 0.004), (-0.0555, 0.004)], gold, L, mat="metal")
+        pp.poly([(-0.056, 0.004), (-0.044, 0.004), (-0.047, 0.0075), (-0.053, 0.0075)], scale(gold, 0.8), L, mat="metal")
+        pp.rect(-0.0565, -0.0095, -0.0435, -0.008, scale(gold, 0.8), L, mat="metal")
+        pp.ring(-0.05, 0.0075, 0.004, 0.0006, 8, scale(gold, 0.8), L, 0, 180, ry=0.006)
+        pp.ngon(-0.05, -0.002, 0.002, 0.0036, 6, srgb("#f1e2b8"), L + 0.0002)
     # right: a rosette, and the wide security thread
     for k in range(8):
         a = math.pi * k / 8
         pp.ring(0.05 + 0.004 * math.cos(a), 0.004 + 0.004 * math.sin(a), 0.0095, 0.00035, 12, mix(ink, paper, 0.25), L)
     pp.rect(0.0295, -h / 2 + 0.0002, 0.0318, h / 2 - 0.0002, srgb("#8f9a8a"), L - 0.0002, mat="metal")
     # numerals and lettering
-    pp.text("50", -w / 2 + 0.0095, h / 2 - 0.0185, 0.0095, ink, L, bold=0.03)
-    pp.text("50", w / 2 - 0.0095, -h / 2 + 0.0095, 0.0095, ink, L, bold=0.03, align="r")
-    pp.text("KELEWE LAGOON BOARD", 0.0, h / 2 - 0.0152, 0.0036, ink, L, bold=0.01, align="c")
-    pp.text("FIFTY", 0.0, -0.0225, 0.005, ink, L, bold=0.02, align="c")
+    pp.text("500", -w / 2 + 0.0095, h / 2 - 0.0185, 0.0085, ink, L, bold=0.03, res=3)
+    pp.text("500", w / 2 - 0.0095, -h / 2 + 0.0095, 0.0085, ink, L, bold=0.03, align="r", res=3)
+    pp.text("KELEWE LAGOON BANK", 0.0, h / 2 - 0.0152, 0.0036, ink, L, bold=0.01, align="c", res=2)
+    pp.text("OLD JETTY  -  FAR SHORE", 0.0, h / 2 - 0.0196, 0.0016, mix(ink, paper, 0.15), L, align="c")
+    pp.text("FIVE HUNDRED", 0.0, -0.0225, 0.0042, ink, L, bold=0.02, align="c", res=2)
     # serial, in red
-    x = -0.028
-    for k in range(9):
-        wd_ = rng.choice((0.0012, 0.0016, 0.002))
-        pp.rect(x, 0.0145, x + wd_, 0.0175, RED_INK, L)
-        x += wd_ + 0.0008
-    # small print, bottom left: "printed ..." and the year, which the engine writes
-    pp.scribble(-w / 2 + 0.0095, -0.047, -h / 2 + 0.0098, mix(ink, paper, 0.2), rng, size=0.0016, wd=0.0003, lift=L)
-    decal("year_decal", -0.0465, -h / 2 + 0.0088, -0.0335, -h / 2 + 0.0128, L + 0.0001, paper,
-          "small-print year; draw dark ink on transparent or on the paper colour")
+    pp.text("KL 4471908 C", -0.03, 0.0118, 0.0021, RED_INK, L, bold=0.01)
+    # the cashier's signature, and the line it stands on
+    sx = 0.0338
+    pp.stroke([(sx + 0.0011 * i, -h / 2 + 0.0098 + 0.0016 * math.sin(i * 1.9) * (1.0 if i % 3 else 0.4))
+               for i in range(10)], 0.00035, ink, L)
+    pp.line((sx - 0.0005, -h / 2 + 0.0079), (sx + 0.0105, -h / 2 + 0.0079), 0.00025, mix(ink, paper, 0.3), L)
+    # small print, bottom left: the printer's line and the year.  The engine writes it (one line,
+    # letters about a millimetre tall: it cannot be read until the note is brought close).
+    decal("year_decal", -w / 2 + 0.0095, -h / 2 + 0.0079, -w / 2 + 0.0435, -h / 2 + 0.0095, L + 0.0001, paper,
+          "small print: 'Lagoon Press · Series C · Printed <year>'; draw dark ink on transparent")
     # back: plainer.  Border, a big compass rose of rings, the number
     Lb = -0.0003
     bb = Paper(b, w, h)
@@ -232,8 +243,19 @@ def banknote(b, rng):
         a0 = math.pi * i / 4
         back_line((0.006 * math.cos(a0), 0.006 * math.sin(a0)), (0.0165 * math.cos(a0), 0.0165 * math.sin(a0)), 0.0005, ink)
     for sx in (-1, 1):
-        for k in range(5):
+        for k in range(1, 4):
             back_line((sx * 0.03, -0.02 + k * 0.01), (sx * 0.064, -0.02 + k * 0.01), 0.0005, ink)
+
+    def back_text(body, x, y, height, col, bold=0.0, align="l", res=1):
+        """Lettering on the underside: mirrored in x, so it reads when the note is turned over."""
+        verts, faces, width = sc.text2d(body, height=height, bold=bold, resolution=res)
+        ox = {"l": 0.0, "c": -width / 2, "r": -width}[align]
+        b.add([(-(x + u + ox), y + v, Lb) for u, v in verts], faces, col, orient=(-x, y, 1.0))
+    back_text("500", -w / 2 + 0.0095, h / 2 - 0.0165, 0.0072, ink, bold=0.03, res=3)
+    back_text("500", w / 2 - 0.0095, -h / 2 + 0.0095, 0.0072, ink, bold=0.03, align="r", res=3)
+    back_text("FIVE HUNDRED", 0.0, h / 2 - 0.0125, 0.0034, ink, bold=0.015, align="c")
+    back_text("PAYABLE TO THE BEARER AT ANY COUNTER ON THE LAGOON", 0.0, -h / 2 + 0.0085, 0.0016,
+              mix(ink, paper, 0.15), align="c")
     del bb
 
 
@@ -571,34 +593,51 @@ def old_ledger(b, rng):
 
 
 def ticket(b, rng):
-    """A ferry ticket torn from Dauda's book: card, one perforated edge, punched once."""
+    """Two ferry tickets from Dauda's book, pinned together: tonight's, and under the pin the one
+    H. Sani paid with.  Same booth, same stamp, the dates one day apart (night06.ink, ledger/n06.ink).
+
+    `date_decal` is hers (the night after); `date_decal_tonight` is the one Tari tore that night.
+    """
     w, h = 0.09, 0.048
     card = srgb("#d9b98a")
+    ink = srgb("#5a2a22")
+    L = 0.0008
 
     def edge(x, y, i, j, nx, ny):
         if i == 0:
             x += 0.0012 * (j % 2)             # the perforation, torn
         return x, y
-    pp = Paper(b, w, h)
-    pp.sheet(lambda q: mix(card, srgb("#b9945a"), 0.5 * max(0, vnoise(q, 50, 2))), back=scale(card, 0.85), nx=1, ny=12,
-             thick=0.0005, edge=edge)
-    L = 0.0008
-    ink = srgb("#5a2a22")
-    pp.stroke([(-0.038, -0.02), (0.041, -0.02), (0.041, 0.02), (-0.038, 0.02), (-0.038, -0.02)], 0.0008, ink, L)
-    pp.text("M.V. PATIENCE", 0.002, 0.0095, 0.0058, ink, L, bold=0.02, align="c")
-    pp.text("ONE CROSSING", 0.002, 0.0015, 0.0036, ink, L, bold=0.01, align="c")
-    pp.line((-0.03, -0.0015), (0.034, -0.0015), 0.0005, ink, L)
-    # number, printed crooked in another ink
-    x = -0.03
-    for k in range(5):
-        pp.rect(x, -0.0145, x + 0.0022, -0.0095, RED_INK, L)
-        x += 0.0032
-    decal("date_decal", 0.004, -0.016, 0.036, -0.0065, L + 0.0001, card, "rubber-stamped date; draw violet ink")
-    # the punch: a hole (dark, both sides) with a raised lip
-    pp.ngon(0.033, 0.013, 0.0024, 0.0024, 8, scale(card, 0.18), L + 0.0002)
-    pp.ring(0.033, 0.013, 0.0027, 0.0005, 8, scale(card, 0.7), L + 0.0003)
-    # thumb crease across a corner
-    pp.line((-0.04, -0.008), (-0.024, -0.024), 0.0007, scale(card, 0.75), L)
+
+    def one(dx, dy, dz, deg, tint, serial, name, note):
+        with b.at(T(dx, dy, dz), R("Z", deg)):
+            pp = Paper(b, w, h)
+            pp.sheet(lambda q: mix(tint, srgb("#b9945a"), 0.5 * max(0, vnoise(q, 50, 2))), back=scale(tint, 0.85),
+                     nx=1, ny=12, thick=0.0005, edge=edge)
+            pp.stroke([(-0.038, -0.02), (0.041, -0.02), (0.041, 0.02), (-0.038, 0.02), (-0.038, -0.02)], 0.0008, ink, L)
+            pp.text("M.V. PATIENCE", 0.002, 0.0095, 0.0058, ink, L, bold=0.02, align="c")
+            pp.text("ONE CROSSING", 0.002, 0.0015, 0.0036, ink, L, bold=0.01, align="c")
+            pp.line((-0.03, -0.0015), (0.034, -0.0015), 0.0005, ink, L)
+            # number, printed crooked in another ink
+            pp.text(serial, -0.026, -0.0142, 0.0042, RED_INK, L, bold=0.01, rot=1.5, res=2)
+            # the punch: a hole (dark, both sides) with a raised lip
+            pp.ngon(0.033, 0.013, 0.0024, 0.0024, 8, scale(tint, 0.18), L + 0.0002)
+            pp.ring(0.033, 0.013, 0.0027, 0.0005, 8, scale(tint, 0.7), L + 0.0003)
+            # thumb crease across a corner
+            pp.line((-0.04, -0.008), (-0.024, -0.024), 0.0007, scale(tint, 0.75), L)
+        ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        z = dz + L + 0.0001
+        DECALS.append((name, [(dx + x * ca - y * sa, dy + x * sa + y * ca, z)
+                              for x, y in ((0.004, -0.016), (0.036, -0.016), (0.036, -0.0065), (0.004, -0.0065))],
+                       tint, note))
+    # tonight's lies underneath, lower: its number and date show below the other
+    one(0.003, -0.0135, 0.0, 3.0, scale(card, 0.94), "0412", "date_decal_tonight",
+        "rubber-stamped date of the night itself; draw violet ink")
+    one(-0.003, 0.0135, 0.0016, -4.0, card, "0431", "date_decal",
+        "rubber-stamped date, the night after; draw violet ink")
+    # the pin: through both, top left, lying across the card
+    b.tube((-0.0408, -0.0042, 0.0031), (-0.0402, 0.0062, 0.0031), 0.00035, 0.00035, 5, col=STEEL, mat="metal")
+    with b.at(T(-0.0409, -0.0052, 0.0033)):
+        b.torus(0.0011, 0.0007, 8, 5, col=STEEL, mat="metal")
 
 
 def report(b, rng):

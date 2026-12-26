@@ -74,6 +74,13 @@ export const DRIVE = {
   trim: 0.15,
   /** How much faster than her usual best the boat may go when far behind the story (0.6 = 60% more at 140 m behind). */
   catchUp: 0.6,
+  /** Metres per second she may be carried along when far behind the story; less while the player has the wheel. */
+  surge: 14,
+  surgeSteering: 8,
+  /** Deep in the bank nobody can tell how fast the water goes by. */
+  surgeFog: 30,
+  /** The run in from open water to the last stretch before the steps. */
+  surgeDock: 26,
   /** The Slow button. */
   slow: 0.55,
   /** Metres off the safe line at which the boat starts to ease itself back. */
@@ -90,10 +97,21 @@ export class StoryDrive {
   slow = false;
   /** Metres between the boat and the story's mark along the path (+ = the boat is behind). */
   gap = 0;
+  /**
+   * Metres per second the boat is carried along on top of her own speed, when she is a long way behind the story
+   * (a quick reader): the crossing is sailed, not cut. The world adds it to her position (world.ts).
+   */
+  surge = 0;
 
   /** What the wheel and the engine should do this frame. */
   input(state: Readonly<BoatState>, player: Readonly<BoatInput>, c: DriveContext): BoatInput {
     const pilot = autopilot(c.path, state, BOAT.maxSpeed);
+    this.surge = 0;
+    if (this.mode === 'dock') {
+      // Coming in from a way off: brisk until the last stretch, then at her own pace.
+      const here = c.path.project(state.x, state.z);
+      this.surge = this.slow ? 0 : clamp((c.path.length - here.s - 45) / 4, 0, DRIVE.surgeDock);
+    }
     if (this.mode === 'dock') return { steer: pilot.steer, power: 0, throttleTarget: this.slow ? pilot.throttleTarget * 0.8 : pilot.throttleTarget };
     if (this.mode === 'hold') return { steer: 0, power: 0, throttleTarget: 0 };
     if (this.mode === 'back-off') return { steer: 0, power: 0, throttleTarget: -0.35 };
@@ -130,6 +148,14 @@ export class StoryDrive {
     }
     // Well behind the story (a quick reader): she is opened right up, so the fog is reached by sailing, not by a cut.
     const speedScale = this.slow ? 1 : 1 + DRIVE.catchUp * clamp((gap - 40) / 100, 0, 1);
+    {
+      // Further behind than that, the water carries her as well, as long as she points along the line and is clear of the jetty ahead.
+      const pathHeading = c.path.headingAt(s);
+      const err = Math.abs(Math.atan2(Math.sin(pathHeading - state.heading), Math.cos(pathHeading - state.heading)));
+      const cap = c.fogDepth > 0.5 ? DRIVE.surgeFog : c.steering && !c.autopilot ? DRIVE.surgeSteering : DRIVE.surge;
+      const clear = clamp((left - 70) / 60, 0, 1);
+      this.surge = this.slow ? 0 : clamp((gap - 60) / 9, 0, cap) * clamp(1 - err / 0.5, 0, 1) * clear;
+    }
     return { steer, power: 0, throttleTarget, speedScale };
   }
 }

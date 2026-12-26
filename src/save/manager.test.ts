@@ -5,6 +5,7 @@ import { SAVE_V1 } from './fixtures/v1';
 import { SAVE_V2 } from './fixtures/v2';
 import { SaveManager, type SaveManagerOptions } from './manager';
 import { SETTINGS_KEY, DEFAULT_SETTINGS } from './settings';
+import { atSavePoint, sameShortContent } from './short';
 import { SAVE_TEXT } from './strings';
 import { NIGHT_TITLES, STORY_DEFAULTS, fakeInkState, freshSave, playthrough, rng, type Step } from './testkit';
 import { LIMITS, SCENES, type SaveGame, type SlotIndex } from './types';
@@ -161,9 +162,16 @@ describe('round trip', () => {
       const first = must(open(backend, clock).m.load(save.id)).save;
       expect(first).toEqual({ ...save, updatedAt: clock.t });
       const other = open(new MemoryBackend(), clock);
-      const imported = must(other.m.importCode(must(await m.exportCode(save.id)), 2));
+      const imported = must(other.m.importCode(must(await m.exportCode(save.id, { format: 'full' })), 2));
       expect(imported).toEqual({ ...first, id: imported.id, slot: 2, thumbnail: null });
       expect(must(other.m.load(imported.id)).save).toEqual(imported);
+      // The short code says the same save as it stood at its save point, odd values and all.
+      const short = must(await m.exportCode(save.id));
+      expect(short.startsWith('FERRY2-')).toBe(true);
+      const viaShort = must(other.m.importCode(short, 1));
+      expect(sameShortContent(viaShort, atSavePoint(first))).toBe(true);
+      expect(viaShort.story.globals).toEqual(first.story.globals);
+      expect(must(other.m.load(viaShort.id)).save).toEqual(viaShort);
     }
   });
 
@@ -600,7 +608,8 @@ describe('another device', () => {
     const a = open(deviceA);
     const main = play(a.m, start(a.m, 1), 3, 4);
     const before = snapshot(deviceA, '');
-    const code = must(await a.m.exportCode(main.id));
+    const code = must(await a.m.exportCode(main.id, { format: 'full' }));
+    expect(code.startsWith('FERRY1-')).toBe(true);
     expect(snapshot(deviceA, '')).toEqual(before);
 
     const b = open(new MemoryBackend());

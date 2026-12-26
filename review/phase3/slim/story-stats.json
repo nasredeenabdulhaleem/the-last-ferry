@@ -1,0 +1,482 @@
+{
+  "budgets": {
+    "desktop": {
+      "drawCalls": 120,
+      "triangles": 400000
+    },
+    "phone": {
+      "drawCalls": 70,
+      "triangles": 150000
+    }
+  },
+  "moments": {
+    "s01-start-new": {
+      "note": "Start screen with no save, over the live town.",
+      "desktop": {
+        "drawCalls": 24,
+        "triangles": 115399,
+        "quality": "high",
+        "people": [
+          "tari"
+        ],
+        "night": 1,
+        "phase": "recap",
+        "cam": ""
+      },
+      "phone": {
+        "drawCalls": 22,
+        "triangles": 89309,
+        "quality": "medium",
+        "people": [
+          "tari"
+        ],
+        "night": 1,
+        "phase": "recap",
+        "cam": ""
+      }
+    },
+    "s02-start-continue": {
+      "note": "Start screen with a save: Continue, night title, the town picture.",
+      "desktop": {
+        "drawCalls": 24,
+        "triangles": 115399,
+        "quality": "high",
+        "people": [
+          "tari"
+        ],
+        "night": 1,
+        "phase": "recap",
+        "cam": ""
+      },
+      "phone": {
+        "drawCalls": 22,
+        "triangles": 89309,
+        "quality": "medium",
+        "people": [
+          "tari"
+        ],
+        "night": 1,
+        "phase": "recap",
+        "cam": ""
+      }
+    },
+    "s03-jetty": {
+      "note": "The Old Jetty: three people waiting, hotspot labels.",
+      "desktop": {
+        "drawCalls": 27,
+        "triangles": 121837,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "jetty",
+        "cam": "over_tari"
+      },
+      "phone": {
+        "drawCalls": 25,
+        "triangles": 95747,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "jetty",
+        "cam": "over_tari"
+      }
+    },
+    "s04-jetty-close": {
+      "note": "Looking at Mama Risi on the bench.",
+      "desktop": {
+        "drawCalls": 27,
+        "triangles": 121837,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "jetty",
+        "cam": "close:risi"
+      },
+      "phone": {
+        "drawCalls": 25,
+        "triangles": 95747,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "jetty",
+        "cam": "close:risi"
+      }
+    },
+    "s05-boarding": {
+      "note": "Boarding: Dauda steps down into the boat.",
+      "desktop": {
+        "drawCalls": 27,
+        "triangles": 121837,
+        "quality": "high",
+        "people": [
+          "tari",
+          "girl",
+          "dauda",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "boarding",
+        "cam": "seats"
+      },
+      "phone": {
+        "drawCalls": 25,
+        "triangles": 95747,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "risi",
+          "girl"
+        ],
+        "night": 1,
+        "phase": "boarding",
+        "cam": "seats"
+      }
+    },
+    "s06-banknote": {
+      "note": "The hooded girl holds out the banknote.",
+      "desktop": {
+        "drawCalls": 30,
+        "triangles": 122702,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "boarding",
+        "cam": "close:note"
+      },
+      "phone": {
+        "drawCalls": 28,
+        "triangles": 96612,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "boarding",
+        "cam": "close:note"
+      }
+    },
+    "s07-crossing-replies": {
+      "note": "Crossing: reply choices over the scene, passengers acting.",
+      "desktop": {
+        "drawCalls": 31,
+        "triangles": 123642,
+        "quality": "high",
+        "people": [
+          "tari",
+          "girl",
+          "dauda",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      },
+      "phone": {
+        "drawCalls": 29,
+        "triangles": 97452,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "girl",
+          "dauda",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      }
+    },
+    "s08-crossing-line": {
+      "note": "Crossing: a line, Dauda's hand on the engine box.",
+      "desktop": {
+        "drawCalls": 31,
+        "triangles": 124482,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      },
+      "phone": {
+        "drawCalls": 29,
+        "triangles": 98352,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      }
+    },
+    "s09-ledger": {
+      "note": "The ledger open over the scene.",
+      "desktop": {
+        "drawCalls": 31,
+        "triangles": 123082,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      },
+      "phone": {
+        "drawCalls": 29,
+        "triangles": 96992,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      }
+    },
+    "s10-banknote-viewer": {
+      "note": "The banknote viewer zoomed on the year.",
+      "desktop": {
+        "drawCalls": 31,
+        "triangles": 123082,
+        "quality": "high",
+        "people": [
+          "tari",
+          "girl",
+          "dauda",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      },
+      "phone": {
+        "drawCalls": 29,
+        "triangles": 96992,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "crossing",
+        "cam": "helm"
+      }
+    },
+    "s10b-fog": {
+      "note": "11:58: inside the fog, the radio dead.",
+      "desktop": {
+        "drawCalls": 31,
+        "triangles": 124842,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "fog",
+        "cam": "bow"
+      },
+      "phone": {
+        "drawCalls": 29,
+        "triangles": 98752,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "fog",
+        "cam": "bow"
+      }
+    },
+    "s11-fog-marking": {
+      "note": "In the fog, radio dead, the marking page.",
+      "desktop": {
+        "drawCalls": 31,
+        "triangles": 124942,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "fog",
+        "cam": "ledger"
+      },
+      "phone": {
+        "drawCalls": 29,
+        "triangles": 98852,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda",
+          "girl",
+          "risi"
+        ],
+        "night": 1,
+        "phase": "fog",
+        "cam": "ledger"
+      }
+    },
+    "s12-far-shore": {
+      "note": "The Far Shore: You said you'd wait for me.",
+      "desktop": {
+        "drawCalls": 32,
+        "triangles": 119709,
+        "quality": "high",
+        "people": [
+          "tari",
+          "girl"
+        ],
+        "night": 1,
+        "phase": "shore",
+        "cam": "close:girl"
+      },
+      "phone": {
+        "drawCalls": 30,
+        "triangles": 93639,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "girl"
+        ],
+        "night": 1,
+        "phase": "shore",
+        "cam": "close:girl"
+      }
+    },
+    "s13-dawn-choice": {
+      "note": "Before dawn: keep the note or hand it in.",
+      "desktop": {
+        "drawCalls": 28,
+        "triangles": 118095,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda"
+        ],
+        "night": 1,
+        "phase": "dawn",
+        "cam": "ledger"
+      },
+      "phone": {
+        "drawCalls": 26,
+        "triangles": 92005,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda"
+        ],
+        "night": 1,
+        "phase": "dawn",
+        "cam": "ledger"
+      }
+    },
+    "s14-last-beat": {
+      "note": "First light: the father's ledger page.",
+      "desktop": {
+        "drawCalls": 28,
+        "triangles": 118095,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda"
+        ],
+        "night": 1,
+        "phase": "lastbeat",
+        "cam": "ledger_close"
+      },
+      "phone": {
+        "drawCalls": 26,
+        "triangles": 92005,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda"
+        ],
+        "night": 1,
+        "phase": "lastbeat",
+        "cam": "ledger_close"
+      }
+    },
+    "s15-next-title": {
+      "note": "The next night's title card: Smoke.",
+      "desktop": {
+        "drawCalls": 25,
+        "triangles": 117230,
+        "quality": "high",
+        "people": [
+          "tari",
+          "dauda"
+        ],
+        "night": 1,
+        "phase": "lastbeat",
+        "cam": "ledger_close"
+      },
+      "phone": {
+        "drawCalls": 23,
+        "triangles": 91140,
+        "quality": "medium",
+        "people": [
+          "tari",
+          "dauda"
+        ],
+        "night": 1,
+        "phase": "lastbeat",
+        "cam": "ledger_close"
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@
  * the share of the crossing that was smooth for `ride_overall`.
  */
 import { ROUGH, SMOOTH, type Ride } from '../story';
+import { RIDE_TUNING as T } from '../world/rideTuning';
 
 export interface RideOptions {
   /** Turns rough when smoothness falls below this. */
@@ -12,11 +13,20 @@ export interface RideOptions {
   smoothAbove: number;
   /** ...and has been rough for at least this long. */
   minRoughMs: number;
-  /** A bump this hard (0..1) makes the ride rough at once. */
+  /** A bump this hard (0..1) makes the ride rough at once, or keeps a rough ride rough for `minRoughMs` more. */
   hardBump: number;
+  /** `overall()` is SMOOTH when at least this share of the crossing was smooth. */
+  overallSmoothShare: number;
 }
 
-export const RIDE_DEFAULTS: Readonly<RideOptions> = { roughBelow: 0.4, smoothAbove: 0.62, minRoughMs: 4000, hardBump: 0.6 };
+/** The numbers are the owner's to tune, in src/world/rideTuning.ts. */
+export const RIDE_DEFAULTS: Readonly<RideOptions> = {
+  roughBelow: T.roughBelow,
+  smoothAbove: T.smoothAbove,
+  minRoughMs: T.minRoughSeconds * 1000,
+  hardBump: T.feltBump,
+  overallSmoothShare: T.overallSmoothShare,
+};
 
 export class RideTracker {
   private readonly o: RideOptions;
@@ -68,7 +78,8 @@ export class RideTracker {
   /** The hull touched something. */
   bump(severity: number, t: number): Ride {
     this.tick(t);
-    if (severity >= this.o.hardBump && this.current === SMOOTH) this.turn(ROUGH, t);
+    // People brace again at every knock: a second bump restarts the wait.
+    if (severity >= this.o.hardBump) this.turn(ROUGH, t);
     return this.current;
   }
 
@@ -82,10 +93,10 @@ export class RideTracker {
     this.changedAt = t;
   }
 
-  /** SMOOTH if at least half the crossing was smooth (state.ink: ride_overall). */
+  /** SMOOTH if enough of the crossing was smooth (state.ink: ride_overall). */
   overall(): Ride {
     if (this.totalMs <= 0) return this.current;
-    return this.smoothMs * 2 >= this.totalMs ? SMOOTH : ROUGH;
+    return this.smoothMs >= this.totalMs * this.o.overallSmoothShare ? SMOOTH : ROUGH;
   }
 
   /** 0..1, for the debug panel. */

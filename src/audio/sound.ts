@@ -16,6 +16,7 @@ import type { MurmurPlan } from './murmur';
 import { FOLEY_SOUNDS } from './foley';
 import { CUE_SOUNDS, type CuePlayOptions } from './oneshots';
 import { Radio } from './radio';
+import { SAMPLE_GAIN, SAMPLE_TRIM, SampleBank, samplePlace, type SampleFetch, type SampleIndex } from './samples';
 import { BAR_SECONDS, beatToSeconds, planBar } from './score';
 import {
   DEFAULT_VOLUMES,
@@ -55,8 +56,12 @@ export class Sound {
   private theme: Motif | null = null;
   private themeBar = 0;
 
-  constructor(ctx: BaseAudioContext, opts: { volumes?: Volumes; seed?: number } = {}) {
+  constructor(
+    ctx: BaseAudioContext,
+    opts: { volumes?: Volumes; seed?: number; samples?: SampleIndex; fetchSample?: SampleFetch; warn?: (message: string) => void } = {},
+  ) {
     this.kit = new Kit(ctx, opts.seed ?? 1);
+    if (opts.samples && opts.samples.size > 0) this.kit.samples = new SampleBank(ctx, opts.samples, opts.fetchSample, opts.warn);
     this.mixer = new Mixer(this.kit, ctx.destination, opts.volumes ?? DEFAULT_VOLUMES);
     this.ambience = new Ambience(this.kit, this.mixer);
     this.radio = new Radio(this.kit, this.mixer);
@@ -115,9 +120,38 @@ export class Sound {
 
   /** Play a cue's sound at `t`. Returns its length in seconds (0 if it has no sound or was skipped). */
   cue(name: CueName, t = this.kit.now, opts: CuePlayOptions = {}): number {
+    const at = Math.max(t, this.kit.now);
+    // A sound file for this cue, if one has arrived. Creaks and hull slaps are the ambience's own (it looks for files itself).
+    const bank = this.kit.samples;
+    if (bank && name !== 'creak' && name !== 'hull-slap' && bank.has(name)) {
+      const buffer = bank.take(name, this.kit.random());
+      if (buffer) return this.playSample(name, buffer, at, opts);
+    }
     const sound = CUE_SOUNDS[name] ?? FOLEY_SOUNDS[name];
     if (!sound) return 0;
     return sound({ kit: this.kit, mixer: this.mixer, ambience: this.ambience, radio: this.radio }, Math.max(t, this.kit.now), opts);
+  }
+
+  /**
+   * Play a sound file in place of a synthesized cue: the same buses (so the
+   * effects volume, the fog's muffling, the echo and the limiter all apply),
+   * the same voice caps, the same gain and pan options.
+   */
+  private playSample(name: CueName, buffer: AudioBuffer, at: number, opts: CuePlayOptions): number {
+    const kit = this.kit;
+    const far = samplePlace(name) === 'far';
+    const kind = name.startsWith('bell') || name === 'gate-bell' ? 'bell' : name.startsWith('thunder') ? 'thunder' : name === 'spray' ? 'slap' : 'foley';
+    if (!kit.limiter.tryStart(kind, kit.now, at + Math.min(buffer.duration, 3))) return 0;
+    const src = kit.play(buffer);
+    const g = kit.gain(clamp(opts.gain ?? 1, 0, 2) * (far ? SAMPLE_GAIN.far : SAMPLE_GAIN.near) * (SAMPLE_TRIM[name] ?? 1));
+    const place = kit.panner(opts.pan ?? (far ? kit.random() * 1.2 - 0.6 : kit.random() * 0.4 - 0.2));
+    src.connect(g).connect(place.node).connect(far ? this.mixer.fxFarWet : this.mixer.fxWet);
+    kit.run(src, at, at + buffer.duration + 0.05, g, place.node);
+    // What the synthesized cue also does to the rest of the boat.
+    if (name === 'engine-start') this.ambience.engineStart(at, buffer.duration * 0.55);
+    else if (name === 'engine-stop') this.ambience.engineStop(at);
+    else if (name === 'bump') this.ambience.creak(at + 0.12, 0.6);
+    return buffer.duration;
   }
 
   /** Play a character's phrase. Returns its length in seconds. */

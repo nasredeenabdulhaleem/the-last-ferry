@@ -10,7 +10,7 @@ import type { BufferGeometry } from 'three';
 import { MeshBuilder } from './build';
 import { JETTY_DECK_Y, NETS, SANDBANKS, STEPS, netPoles, stepTopY } from './layout';
 import type { LightDef } from './lights';
-import { BUILDINGS, GATHERING, GROUND, LAMP, SHORE, extraId, type BuildingDef, type BuildingState, type LampDef, type TownState } from './town';
+import { BUILDINGS, GATHERING, GROUND, LAMP, MAST, SHORE, extraId, type BuildingDef, type BuildingState, type LampDef, type TownState } from './town';
 
 function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -35,6 +35,8 @@ const GLASS_DARK = 0x10202a;
 class TownBuilder {
   readonly m = new MeshBuilder();
   readonly lights: LightDef[] = [];
+  /** False on the cheap tier: homes lose their posts, rails and unlit panes (never anything that carries a light). */
+  fine = true;
 
   constructor(private readonly state: TownState) {}
 
@@ -110,7 +112,7 @@ class TownBuilder {
         const dim = 0.65 + rand() * 0.5;
         if (on) this.m.paint(w.color, { glow: 1.3 * dim, group, gloss: 0.3, shade: 0.9 });
         else this.m.paint(GLASS_DARK, { gloss: 0.7 });
-        this.m.quad([x - ww / 2, y, z], [x + ww / 2, y, z], [x + ww / 2, y + wh, z], [x - ww / 2, y + wh, z]);
+        if (on || this.fine || b.kind !== 'house') this.m.quad([x - ww / 2, y, z], [x + ww / 2, y, z], [x + ww / 2, y + wh, z], [x - ww / 2, y + wh, z]);
         if (on) {
           const [wx, wz] = place(b, x, z + 0.2);
           this.lights.push({
@@ -153,11 +155,13 @@ class TownBuilder {
       m.paint(b.roof, { gloss: 0.3, shade: 0.8 + (seed % 7) * 0.06 });
       m.quad([vx - vw / 2, 2.15, f + 2.1], [vx + vw / 2, 2.15, f + 2.1], [vx + vw / 2, 2.6, f], [vx - vw / 2, 2.6, f]);
       m.quad([vx + vw / 2, 2.12, f + 2.1], [vx - vw / 2, 2.12, f + 2.1], [vx - vw / 2, 2.57, f], [vx + vw / 2, 2.57, f], [0.5, 0.5, 0.5, 0.5]);
-      m.paint(0x3a2c20);
-      m.box(vx - vw / 2 + 0.15, 0, f + 2, 0.12, 2.15, 0.12);
-      m.box(vx + vw / 2 - 0.15, 0, f + 2, 0.12, 2.15, 0.12);
-      m.paint(0x4a4038);
-      m.box(vx, -0.2, f + 1.05, vw, 0.3, 2.1);
+      if (this.fine) {
+        m.paint(0x3a2c20);
+        m.box(vx - vw / 2 + 0.15, 0, f + 2, 0.12, 2.15, 0.12);
+        m.box(vx + vw / 2 - 0.15, 0, f + 2, 0.12, 2.15, 0.12);
+        m.paint(0x4a4038);
+        m.box(vx, -0.2, f + 1.05, vw, 0.3, 2.1);
+      }
       if (seed % 4 === 1) {
         const g = this.groupOf(b);
         m.paint(LAMP.bareBulb, { glow: 4, group: g });
@@ -171,7 +175,7 @@ class TownBuilder {
       m.paint(0x4a3a2e);
       m.box(0, 2.72, f + 0.6, b.w, 0.12, 1.2);
       m.box(0, 3.6, f + 1.17, b.w, 0.06, 0.06);
-      for (let x = -b.w / 2 + 0.1; x <= b.w / 2; x += 1.3) m.box(x, 2.84, f + 1.17, 0.05, 0.8, 0.05);
+      if (this.fine) for (let x = -b.w / 2 + 0.1; x <= b.w / 2; x += 1.3) m.box(x, 2.84, f + 1.17, 0.05, 0.8, 0.05);
     }
   }
 
@@ -284,7 +288,7 @@ class TownBuilder {
     // The mast: four legs leaning in, ringed and braced.
     m.paint(0x8a9296, { gloss: 0.4 });
     const mx = 5.5;
-    const H = 52;
+    const H = MAST.height;
     const half = (y: number): number => 2.6 * (1 - y / H) + 0.25;
     const corners: Array<[number, number]> = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     for (const [sx, sz] of corners) m.beam([mx + sx * half(0), 0, sz * half(0)], [mx + sx * half(H), H, sz * half(H)], 0.3);
@@ -302,7 +306,10 @@ class TownBuilder {
     for (const l of b.lamps) if (l.color === LAMP.mastRed && l.at[1] < H) m.box(mx, l.at[1] - 0.15, half(l.at[1]) + 0.2, 0.3, 0.3, 0.3);
     // Guy wires, and a dish on the roof.
     m.paint(0x20262a);
-    for (const [sx, sz] of corners) m.beam([mx + sx * 0.6, H * 0.72, sz * 0.6], [mx + sx * 15, 0, sz * 15], 0.05);
+    for (const [sx, sz] of corners) m.beam([mx + sx * 0.6, H * MAST.guyTop, sz * 0.6], [mx + sx * MAST.guyReach, 0, sz * MAST.guyReach], 0.06);
+    // The small lamps on the two guys that face the water.
+    m.paint(LAMP.guyAmber, { glow: 3, group: g });
+    for (const l of b.lamps) if (l.color === LAMP.guyAmber) m.box(l.at[0], l.at[1] - 0.12, l.at[2], 0.24, 0.24, 0.24);
     m.paint(0xa9b0b2, { gloss: 0.5 });
     m.cylinder(-3.4, b.h + 0.3, -1, 0.9, 0.35, 8, 1.3);
     for (const l of b.lamps) this.lamp(b, l);
@@ -975,6 +982,9 @@ class TownBuilder {
       // The number plate over each bay, one of them paler: Gate Nine.
       m.paint(i === bays - 1 ? 0xd9d2bc : 0x6a7270, { glow: i === bays - 1 ? 0.16 : 0.07, group: g });
       m.box(x, 24.6, 9.4, 3.4, 3.4, 0.2);
+      // Raised: white water boiling out from under the shutter.
+      m.paint(LAMP.spill, { glow: 0.5, ...up });
+      m.quad([x - w / 2, -1, 19], [x + w / 2, -1, 19], [x + w / 2, 3.6, 9.6], [x - w / 2, 3.6, 9.6], [1, 1, 0.5, 0.5]);
       m.paint(0x14181a);
       this.digit(i + 1 > 8 ? 8 : i + 1, [x - 0.75, 25.1, 9.52], [1, 0, 0], [0, 1, 0], 2.4);
       if (i === bays - 1) {
@@ -1008,7 +1018,7 @@ class TownBuilder {
     m.box(0, b.h + 19.2, -2, 10, 0.8, 10);
     m.cylinder(0, b.h + 20, -2, 0.12, 2.2, 5);
     // Each work-light washes the pier under it.
-    for (let i = 0; i <= bays; i++) {
+    for (let i = 0; i < bays; i++) {
       const x = firstPier + i * span;
       m.paint(LAMP.sodium, { glow: 0.2, group: g });
       m.quad([x - 4.2, b.h - 17, 17.06], [x + 4.2, b.h - 17, 17.06], [x + 4.2, b.h + 1, 17.06], [x - 4.2, b.h + 1, 17.06], [0, 0, 1, 1]);
@@ -1114,8 +1124,10 @@ export interface TownBuild {
   readonly lights: LightDef[];
 }
 
-export function buildTown(state: TownState): TownBuild {
+/** `detail.townDetail` false leaves out the small parts (the cheap tier). */
+export function buildTown(state: TownState, detail?: { readonly townDetail?: boolean }): TownBuild {
   const t = new TownBuilder(state);
+  t.fine = detail?.townDetail !== false;
   const m = t.m;
   const rand = rng(2150);
 

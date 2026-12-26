@@ -67,12 +67,16 @@ export interface Sandbank {
   readonly rx: number;
   readonly rz: number;
 }
-/** Shallows: paler water with reeds. They drag at the hull; they never stop it. */
+/**
+ * Shallows: paler water with reeds. They drag at the hull; they never stop it.
+ * The sandbanks, nets and canoes outside the fog bank lie close beside the safe line (about 10 to 13 m off it),
+ * so that the night's current (src/world/hazards.ts) can set a careless ferry onto them.
+ */
 export const SANDBANKS: readonly Sandbank[] = [
-  { x: -78, z: 430, rx: 66, rz: 34 },
+  { x: -2, z: 430, rx: 66, rz: 34 },
   { x: 152, z: 790, rx: 52, rz: 30 },
-  { x: -104, z: 1610, rx: 70, rz: 34 },
-  { x: 128, z: 1850, rx: 46, rz: 26 },
+  { x: -50, z: 1690, rx: 70, rz: 34 },
+  { x: 64, z: 1850, rx: 46, rz: 26 },
 ];
 
 export interface NetLine {
@@ -82,11 +86,11 @@ export interface NetLine {
 }
 /** Fishing nets hung on poles, with floats between and one small lamp on the last pole. */
 export const NETS: readonly NetLine[] = [
-  { from: [128, 300], to: [186, 342], poles: 5 },
-  { from: [-52, 640], to: [-116, 676], poles: 5 },
+  { from: [61, 300], to: [119, 342], poles: 5 },
+  { from: [27, 640], to: [-37, 676], poles: 5 },
   { from: [96, 1010], to: [150, 1046], poles: 4 },
-  { from: [118, 1560], to: [176, 1596], poles: 5 },
-  { from: [-58, 1900], to: [-110, 1930], poles: 4 },
+  { from: [67, 1560], to: [125, 1596], poles: 5 },
+  { from: [-8, 1900], to: [-60, 1930], poles: 4 },
 ];
 
 export interface Canoe {
@@ -96,11 +100,11 @@ export interface Canoe {
 }
 /** Canoes at anchor, each with a lamp. */
 export const CANOES: readonly Canoe[] = [
-  { x: -44, z: 236, heading: 1.1 },
-  { x: 132, z: 566, heading: -0.5 },
+  { x: 23, z: 236, heading: 1.1 },
+  { x: 66, z: 566, heading: -0.5 },
   { x: -86, z: 1150, heading: 2.2 },
-  { x: -42, z: 1440, heading: 0.4 },
-  { x: 74, z: 1960, heading: -1.3 },
+  { x: 52, z: 1480, heading: 0.4 },
+  { x: 9, z: 1960, heading: -1.3 },
 ];
 
 export interface LogDrift {

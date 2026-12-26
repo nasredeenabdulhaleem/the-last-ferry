@@ -8,6 +8,7 @@
  * how the render check (__render__/) measures sounds without playing them.
  */
 import * as make from './buffers';
+import type { SampleBank } from './samples';
 import { VoiceLimiter } from './state';
 import { rng, type Rng } from './util';
 
@@ -54,6 +55,8 @@ export class Kit {
   readonly ctx: BaseAudioContext;
   readonly random: Rng;
   readonly limiter = new VoiceLimiter();
+  /** Sound files that replace synthesized sounds, when there are any (samples.ts). */
+  samples: SampleBank | null = null;
   private readonly buffers = new Map<BufferName, AudioBuffer>();
   private readonly waves = new Map<string, PeriodicWave>();
   /** Every node made through `own()`, so dispose() can cut them all loose. */
@@ -124,6 +127,15 @@ export class Kit {
   source(name: BufferName, loop = false, rate = 1): AudioBufferSourceNode {
     const s = this.ctx.createBufferSource();
     s.buffer = this.buffer(name);
+    s.loop = loop;
+    s.playbackRate.value = rate;
+    return this.own(s);
+  }
+
+  /** A player for a decoded sound file. */
+  play(buffer: AudioBuffer, loop = false, rate = 1): AudioBufferSourceNode {
+    const s = this.ctx.createBufferSource();
+    s.buffer = buffer;
     s.loop = loop;
     s.playbackRate.value = rate;
     return this.own(s);
@@ -202,6 +214,8 @@ export class Kit {
       }
     }
     this.live.clear();
+    this.samples?.dispose();
+    this.samples = null;
     this.buffers.clear();
     this.waves.clear();
     this.limiter.reset();

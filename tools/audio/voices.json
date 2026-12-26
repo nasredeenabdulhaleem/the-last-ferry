@@ -1,0 +1,22 @@
+{
+  "note": "creditsPerChar is what eleven_v4_turbo was measured to cost on this account (86 credits for 808 characters), rounded up. Voice table for tools/audio/generate.mjs. Only the two radio hosts are voiced; passengers stay as murmurs (the owner's brief). Voices are shared ElevenLabs Voice Library voices saved in the owner's account; nobody was cloned. `find` is matched against the account's voice names at run time, so no voice id is stored here.",
+  "model": "eleven_v4_turbo",
+  "creditsPerChar": 0.115,
+  "outputFormat": "mp3_44100_128",
+  "level": -16,
+  "nights": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "characters": {
+    "sunny": {
+      "who": "Midnight Sunny: warm, unhurried late-night host of Radio Kelewe, in his fifties",
+      "find": "Chris Razor",
+      "voice": "Chris Razor - Deep baritone",
+      "settings": { "stability": 0.55, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": true, "speed": 0.94 }
+    },
+    "stranger": {
+      "who": "The replacement announcer: stiff, formal, flat. He says \"Radio Kelewa\" on purpose; the text is voiced exactly as written",
+      "find": "Richard - Calm Ghanaian Professional",
+      "voice": "Richard - Calm Ghanaian Professional",
+      "settings": { "stability": 0.85, "similarity_boost": 0.75, "style": 0, "use_speaker_boost": true, "speed": 0.97 }
+    }
+  }
+}

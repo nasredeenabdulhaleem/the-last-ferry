@@ -16,6 +16,15 @@ export interface PlayView {
   element: HTMLElement;
   /** A marks set is waiting and the ledger was closed: offer to open it again. */
   setMarkPrompt(on: boolean): void;
+  /** Number keys: take the nth thing on offer (0 = the first), whatever it is: a reply, a seat, a person on the jetty. */
+  pickNumber(n: number): boolean;
+  /**
+   * Arrow keys: move keyboard focus through what is on offer. With `enter` false it only
+   * moves when focus is already inside the set (so the arrows keep steering under way).
+   */
+  moveFocus(dir: 1 | -1, enter: boolean): boolean;
+  /** Tab from inside the play screen: the next (or previous) control, round and round. */
+  tabFocus(dir: 1 | -1): boolean;
   dispose(): void;
 }
 
@@ -59,86 +68,124 @@ export function createPlayView(ctx: UiContext): PlayView {
   const side = h('div.lf-side', null, bellBtn, slowBtn);
 
   // ------------------------------------------------------------ jetty
-  const hotspots = h('div.lf-hotspots', { role: 'group', 'aria-label': 'On the jetty' });
-  let hotspotButtons: { id: string; el: HTMLButtonElement }[] = [];
+  // Nothing is drawn over the people. Each person in the picture wears a small numbered pin
+  // above the head; the names are in a compact list at the foot of the screen, numbered the
+  // same, which scrolls when the jetty is crowded. The picture itself can be tapped too (the
+  // world tells the game), so the pins take no input of their own.
+  const pins = h('div.lf-pins', { 'aria-hidden': 'true' });
+  const spotList = h('div.lf-spots', { hidden: true, role: 'group', 'aria-label': 'On the jetty' });
+  const jettyBell = h('button.lf-spot.bell', { type: 'button', hidden: true, 'data-hotspot': 'bell' });
+  interface Spot {
+    id: string;
+    el: HTMLButtonElement;
+    pin: HTMLElement | null;
+    index: number;
+  }
+  let spots: Spot[] = [];
   let raf = 0;
-  let listed = false;
-  const placeHotspots = (): void => {
+  /** The label of a number key: 1 to 9, then 0 for the tenth. Later ones have no key (arrows reach them). */
+  const keyOf = (n: number): string => (n < 9 ? String(n + 1) : n === 9 ? '0' : '');
+  const placePins = (): void => {
     raf = 0;
-    if (hotspotButtons.length === 0 || listed) return;
+    if (spots.length === 0) return;
     const vw = window.innerWidth;
-    const topLimit = top.getBoundingClientRect().bottom + 6;
-    const bottomLimit = bottom.getBoundingClientRect().top + bottom.offsetHeight * 0.45;
-    const placed: DOMRect[] = [];
-    // The round buttons at the side (touch) are in the way too. (x and y here are centres.)
+    const topLimit = top.getBoundingClientRect().bottom + 4;
+    const listTop = (spotList.hidden ? jettyBar : spotList).getBoundingClientRect().top - 4;
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    // The round buttons at the side (touch) are in the way too.
     const sr = side.getBoundingClientRect();
-    if (sr.width > 0 && sr.height > 8) placed.push(new DOMRect(sr.left + sr.width / 2, sr.top + sr.height / 2, sr.width, sr.height));
-    const spots: { el: HTMLElement; x: number; y: number }[] = [];
-    let fits = true;
-    hotspotButtons.forEach((b, i) => {
-      const p = world.hotspotScreenPosition(b.id);
-      const w = b.el.offsetWidth;
-      const hh = b.el.offsetHeight;
-      const yMin = topLimit + hh / 2;
-      const yMax = Math.max(yMin, bottomLimit - hh / 2);
-      // Something the picture cannot place still gets a button: stacked on the left, above the hint.
-      const x = Math.min(vw - w / 2 - 8, Math.max(w / 2 + 8, p && p.visible ? p.x : w / 2 + 12));
-      const y0 = Math.min(yMax, Math.max(yMin, p && p.visible ? p.y : bottomLimit - hh / 2 - i * (hh + 8)));
-      // Do not let two labels sit on top of each other: try the nearest free row, below then above.
-      const free = (y: number): boolean => y >= yMin - 0.5 && y <= yMax + 0.5 && !placed.some((r) => Math.abs(r.x - x) < (r.width + w) / 2 + 4 && Math.abs(r.y - y) < (r.height + hh) / 2 + 4);
-      let y = y0;
-      let found = free(y);
-      for (let k = 1; !found && k <= 14; k++) {
-        for (const dir of [1, -1]) {
-          const tryY = y0 + dir * k * (hh + 6) * 0.5;
-          if (free(tryY)) {
-            y = tryY;
-            found = true;
-            break;
-          }
-        }
+    if (sr.width > 0 && sr.height > 8) placed.push({ x: sr.left, y: sr.top, w: sr.width, h: sr.height });
+    for (const sp of spots) {
+      const pin = sp.pin;
+      if (!pin) continue;
+      const p = world.hotspotScreenPosition(sp.id);
+      const w = pin.offsetWidth || 26;
+      const hh = (pin.offsetHeight || 26) + 6; // with its pointer
+      // Somebody out of the picture, or behind the list, wears no pin: the list still names them.
+      if (!p || !p.visible || p.y > listTop || p.y - hh < topLimit - hh * 0.5) {
+        pin.hidden = true;
+        continue;
       }
-      if (!found) fits = false;
-      placed.push(new DOMRect(x, y, w, hh));
-      spots.push({ el: b.el, x: x - w / 2, y: y - hh / 2 });
-    });
-    if (!fits) {
-      // Too many people for this screen: a plain list instead, in the same order.
-      listed = true;
-      hotspots.classList.add('list');
-      hotspots.style.top = `${Math.round(topLimit)}px`;
-      hotspots.style.bottom = `${Math.max(0, Math.round(window.innerHeight - bottomLimit))}px`;
-      for (const b of hotspotButtons) b.el.style.transform = '';
+      const x = Math.min(vw - w - 6, Math.max(6, p.x - w / 2));
+      let y = Math.max(topLimit, p.y - hh);
+      // Two people close together: the second pin stands a step higher, never on the first.
+      for (let k = 0; k < 8 && placed.some((r) => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h && y + hh > r.y); k++) y -= hh * 0.55;
+      if (y < topLimit) {
+        pin.hidden = true;
+        continue;
+      }
+      placed.push({ x, y, w, h: hh });
+      pin.hidden = false;
+      pin.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    }
+    raf = requestAnimationFrame(placePins);
+  };
+  /** Keep the list short enough to leave the people in view; half a row showing says "there is more". */
+  const sizeSpots = (): void => {
+    spotList.style.maxHeight = '';
+    spotList.classList.remove('more');
+    if (spotList.hidden || spotList.childElementCount === 0) return;
+    if (getComputedStyle(spotList).gridAutoFlow.startsWith('column')) {
+      // A phone on its side: one row that slides sideways.
+      spotList.classList.toggle('more', spotList.scrollWidth > spotList.clientWidth + 2);
       return;
     }
-    for (const sp of spots) sp.el.style.transform = `translate(${Math.round(sp.x)}px, ${Math.round(sp.y)}px)`;
-    raf = requestAnimationFrame(placeHotspots);
+    // A few people are always shown whole.
+    if (spotList.childElementCount <= 3) return;
+    const first = spotList.firstElementChild as HTMLElement;
+    const pitch = first.offsetHeight + (parseFloat(getComputedStyle(spotList).rowGap) || 0);
+    const room = Math.max(pitch * 2.55, window.innerHeight * (window.innerHeight < 480 ? 0.34 : 0.27));
+    if (spotList.scrollHeight <= room + 2) return;
+    const rows = Math.max(2, Math.floor(room / pitch - 0.55));
+    spotList.style.maxHeight = `${Math.round((rows + 0.55) * pitch)}px`;
+    spotList.classList.add('more');
+  };
+  const lightPin = (sp: Spot, on: boolean): void => {
+    sp.pin?.classList.toggle('on', on);
   };
   const showHotspots = (set: ChoiceSetView | null): void => {
     cancelAnimationFrame(raf);
     raf = 0;
-    clear(hotspots);
-    hotspotButtons = [];
-    listed = false;
+    clear(pins);
+    clear(spotList);
+    clear(jettyBell);
+    spots = [];
+    spotList.hidden = true;
+    jettyBell.hidden = true;
+    jettyBar.hidden = true;
     // While the bell is one of the things to pick on the jetty, the round bell button would be a second copy of it.
-    side.classList.toggle('bell-offered', !!set && set.choices.some((c) => c.kind === 'hotspot' && c.id === 'bell'));
-    hotspots.classList.remove('list');
-    hotspots.style.top = '';
-    hotspots.style.bottom = '';
+    const bell = set?.choices.find((c) => c.kind === 'hotspot' && c.id === 'bell') ?? null;
+    side.classList.toggle('bell-offered', !!bell);
     if (!set) return;
-    for (const c of set.choices.filter((x) => x.kind === 'hotspot')) {
-      const bell = c.id === 'bell';
+    const people = set.choices.filter((c) => c.kind === 'hotspot' && c.id !== 'bell');
+    people.forEach((c, n) => {
+      const key = keyOf(n);
       const el = h(
-        `button.lf-hotspot${bell ? '.bell' : ''}`,
-        { type: 'button', 'data-hotspot': c.id, onclick: () => game.choose(c.index) },
-        h('span.ring', null, bell ? icon('bell') : h('span.eye')),
-        h('span', null, c.label),
-        bell ? h('span.keyhint', { 'aria-hidden': 'true' }, 'Space') : null,
+        'button.lf-spot',
+        { type: 'button', 'data-hotspot': c.id, 'aria-label': key ? `${c.label} (key ${key})` : c.label, onclick: () => game.choose(c.index) },
+        h(`span.key${key ? '' : '.nokey'}`, { 'aria-hidden': 'true' }, key || String(n + 1)),
+        h('span.lbl', null, c.label),
       );
-      hotspots.append(el);
-      hotspotButtons.push({ id: c.id, el });
+      const pin = h(`span.lf-pin${key ? '' : '.nokey'}`, { hidden: true, 'data-pin': c.id }, key || String(n + 1));
+      const sp: Spot = { id: c.id, el, pin, index: c.index };
+      for (const type of ['pointerenter', 'focus'] as const) el.addEventListener(type, () => lightPin(sp, true));
+      for (const type of ['pointerleave', 'blur'] as const) el.addEventListener(type, () => lightPin(sp, false));
+      spotList.append(el);
+      pins.append(pin);
+      spots.push(sp);
+    });
+    if (bell) {
+      const key = keyOf(people.length);
+      jettyBell.setAttribute('aria-label', `${bell.label} (${key ? `key ${key} or ` : ''}Space)`);
+      jettyBell.onclick = () => game.choose(bell.index);
+      append(jettyBell, h('span.key.ring', { 'aria-hidden': 'true' }, icon('bell')), h('span.lbl', null, bell.label), h('span.keyhint', { 'aria-hidden': 'true' }, key ? `${key} · Space` : 'Space'));
+      jettyBell.hidden = false;
+      spots.push({ id: 'bell', el: jettyBell, pin: null, index: bell.index });
     }
-    placeHotspots();
+    spotList.hidden = people.length === 0;
+    jettyBar.hidden = false;
+    sizeSpots();
+    placePins();
   };
 
   // ------------------------------------------------------------ bottom: captions, line, choices
@@ -146,23 +193,42 @@ export function createPlayView(ctx: UiContext): PlayView {
   const nameEl = h('div.lf-name');
   const lineEl = h('p.lf-line');
   const continueBtn = h('button.lf-continue', { type: 'button', 'aria-label': 'Continue (Enter)' }, icon('next'));
-  const dlg = h('div.lf-dlg', { hidden: true }, nameEl, lineEl, continueBtn);
+  // `data-steer-through`: a finger that lands on the box and drags still steers the boat (src/engine/input.ts).
+  const dlg = h('div.lf-dlg', { hidden: true, 'data-steer-through': '' }, nameEl, lineEl, continueBtn);
+  let dlgDown: { x: number; y: number } | null = null;
+  let dlgDragged = false;
+  dlg.addEventListener('pointerdown', (e) => {
+    dlgDown = { x: e.clientX, y: e.clientY };
+    dlgDragged = false;
+  });
+  for (const type of ['pointermove', 'pointerup'] as const) {
+    dlg.addEventListener(type, (e) => {
+      if (dlgDown && Math.hypot(e.clientX - dlgDown.x, e.clientY - dlgDown.y) > 10) dlgDragged = true;
+    });
+  }
   dlg.addEventListener('click', () => {
+    // Only a tap moves the talk on: a drag was the wheel.
+    const dragged = dlgDragged;
+    dlgDragged = false;
+    dlgDown = null;
+    if (dragged) return;
     ctx.audio.unlock();
     game.advance();
   });
   const choices = h('div.lf-choices', { hidden: true });
-  const hint = h('p.lf-hint', { hidden: true });
-  const prompt = h(
-    'div.lf-prompt',
-    { hidden: true },
-    h('p.lf-hint', null, 'The ledger is open on your knee.'),
-    h('button.lf-btn.primary', { type: 'button', onclick: () => ctx.openLedger('fares') }, icon('pencil'), 'Open the ledger'),
-  );
-  const bottom = h('div.lf-bottom', null, captions, dlg, choices, hint, prompt);
+  const hint = h('p.lf-hint');
+  const jettyBar = h('div.lf-jettybar', { hidden: true }, hint, jettyBell);
+  const promptBtn = h('button.lf-btn.primary', { type: 'button', onclick: () => ctx.openLedger('fares') }, icon('pencil'), 'Open the ledger');
+  const prompt = h('div.lf-prompt', { hidden: true }, h('p.lf-hint', null, 'The ledger is open on your knee.'), promptBtn);
+  const bottom = h('div.lf-bottom', null, side, captions, dlg, choices, spotList, jettyBar, prompt);
   const slip = h('div.lf-slip', { hidden: true, role: 'status' });
 
-  const element = h('div.lf-play', { hidden: true }, hotspots, top, side, slip, bottom);
+  const element = h('div.lf-play', { hidden: true }, pins, top, slip, bottom);
+  // The controls of the play screen never take focus from a click or a tap, so Space stays
+  // the bell and Tab stays the ledger. Focus comes to them from the keyboard only.
+  element.addEventListener('mousedown', (e) => {
+    if (e.target instanceof Element && e.target.closest('button')) e.preventDefault();
+  });
 
   // ------------------------------------------------------------ lines
   let staleTimer = 0;
@@ -202,10 +268,11 @@ export function createPlayView(ctx: UiContext): PlayView {
       nameEl.className = `lf-name${HERS.has(line.speakerId) ? ' hers' : ''}`;
       append(nameEl, h('span', null, line.speaker), line.tags.radio ? h('span.via', null, 'on the radio') : null);
       if (line.lost) {
+        // A line drowned by a rough ride: said in words and in shape, not by colour.
         dlg.classList.add('lost');
         clear(lineEl);
-        lineEl.append('—', h('span.lost-note', null, 'lost under the engine'));
-        ctx.announce(`${line.speaker} says something. It is lost in the noise of the water.`);
+        lineEl.append(h('span.lost-words', { 'aria-hidden': 'true' }, '— — —  — —'), h('span.lost-note', null, icon('spray'), h('span', null, 'Lost to the spray. ', h('small', null, 'A rough ride drowns what people say.'))));
+        ctx.announce(`${line.speaker} says something. It is lost to the spray: the ride is too rough to hear.`);
       } else {
         lineEl.textContent = line.text;
         ctx.announce(`${line.speaker}${line.tags.radio ? ', on the radio' : ''}: ${line.text}`);
@@ -233,9 +300,13 @@ export function createPlayView(ctx: UiContext): PlayView {
       // Keep the last line up, dimmed, in case a reply to it is about to be asked for.
       dlg.classList.add('stale');
       window.clearTimeout(staleTimer);
-      staleTimer = window.setTimeout(() => {
-        if (!game.currentLine && !replyOpen) hideLine();
-      }, 900);
+      // A lost line is on for a moment only: leave its box up long enough to be read.
+      staleTimer = window.setTimeout(
+        () => {
+          if (!game.currentLine && !replyOpen) hideLine();
+        },
+        line.kind !== 'dir' && line.lost ? 2600 : 900,
+      );
     }),
   );
 
@@ -247,7 +318,6 @@ export function createPlayView(ctx: UiContext): PlayView {
     choices.hidden = true;
     clear(choices);
     choices.className = 'lf-choices';
-    hint.hidden = true;
     showHotspots(null);
   };
   const choiceButton = (c: StoryChoice, n: number, set: ChoiceSetView): HTMLButtonElement => {
@@ -289,9 +359,10 @@ export function createPlayView(ctx: UiContext): PlayView {
       showHotspots(set);
       const bell = set.choices.some((c) => c.id === 'bell');
       const people = set.choices.filter((c) => c.id !== 'bell').length;
-      hint.textContent = people > 0 ? (bell ? 'Look at who is waiting. Ring the bell to cast off.' : 'Look at who is waiting.') : 'Ring the bell to cast off.';
-      hint.hidden = false;
-      ctx.announce(`${hint.textContent} ${set.choices.map((c) => c.label).join('. ')}.`);
+      const words = people > 0 ? (bell ? 'Look at who is waiting. Ring the bell to cast off.' : 'Look at who is waiting.') : 'Ring the bell to cast off.';
+      // The bell has its own button beside these words, so they need not repeat it.
+      hint.textContent = people > 0 ? (spotList.classList.contains('more') ? `${people} people are waiting. Scroll the list.` : 'Look at who is waiting.') : words;
+      ctx.announce(`${words} ${spots.map((sp, i) => `${keyOf(i) ? `${keyOf(i)}, ` : ''}${sp.el.querySelector('.lbl')?.textContent ?? ''}`).join('. ')}.`);
       return;
     }
     const shown = orderForScreen(set);
@@ -318,6 +389,7 @@ export function createPlayView(ctx: UiContext): PlayView {
     game.events.on('choicesDone', ({ picked }) => {
       markPending = false;
       prompt.hidden = true;
+      ledgerBtn.classList.remove('nudge');
       const btn = choices.querySelector<HTMLElement>(`[data-choice="${picked.index}"]`);
       if (btn) {
         btn.classList.add('picked');
@@ -331,7 +403,6 @@ export function createPlayView(ctx: UiContext): PlayView {
         }, 260);
       } else closeChoices();
       showHotspots(null);
-      hint.hidden = true;
     }),
   );
 
@@ -389,14 +460,63 @@ export function createPlayView(ctx: UiContext): PlayView {
     }),
   );
 
+  // ------------------------------------------------------------ keys
+  /** The buttons of whatever is on offer now, in the order they are numbered. */
+  const offered = (): HTMLElement[] => {
+    if (!jettyBar.hidden) return spots.map((sp) => sp.el);
+    if (!choices.hidden) return [...choices.querySelectorAll<HTMLElement>('button')];
+    if (!prompt.hidden) return [promptBtn];
+    return [];
+  };
+  const onResize = (): void => {
+    if (jettyBar.hidden) return;
+    sizeSpots();
+  };
+  window.addEventListener('resize', onResize);
+
   return {
     element,
     setMarkPrompt(on) {
+      const was = prompt.hidden;
       prompt.hidden = !(on && markPending && game.currentChoices?.kind === 'marks');
       ledgerBtn.classList.toggle('nudge', !prompt.hidden);
+      // The night waits on this button: put the keyboard on it.
+      if (was && !prompt.hidden) window.setTimeout(() => !prompt.hidden && promptBtn.focus({ preventScroll: true }), 0);
+    },
+    pickNumber(n) {
+      if (!jettyBar.hidden) {
+        const sp = spots[n];
+        return sp ? game.choose(sp.index) : false;
+      }
+      const set = game.currentChoices;
+      if (!set || set.kind === 'hotspots' || set.kind === 'marks') return false;
+      return game.chooseNth(n);
+    },
+    moveFocus(dir, enter) {
+      const items = offered();
+      if (items.length === 0) return false;
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      if (at < 0 && !enter) return false;
+      const next = at < 0 ? (dir > 0 ? 0 : items.length - 1) : (at + dir + items.length) % items.length;
+      items[next]?.focus();
+      items[next]?.scrollIntoView({ block: 'nearest' });
+      return true;
+    },
+    tabFocus(dir) {
+      const all = [...element.querySelectorAll<HTMLElement>('button')].filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null);
+      // What is on offer comes first, then the buttons along the top.
+      const first = offered();
+      const order = [...first, ...all.filter((el) => !first.includes(el))];
+      if (order.length === 0) return false;
+      const at = order.indexOf(document.activeElement as HTMLElement);
+      const next = at < 0 ? (dir > 0 ? 0 : order.length - 1) : (at + dir + order.length) % order.length;
+      order[next]?.focus();
+      order[next]?.scrollIntoView({ block: 'nearest' });
+      return true;
     },
     dispose() {
       cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
       window.clearTimeout(staleTimer);
       for (const off of offs) off();
       element.remove();

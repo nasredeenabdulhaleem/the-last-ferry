@@ -39,20 +39,32 @@
  *                                  of that night; the original is never written
  *   saves.listBranches(slot) / saves.deleteBranch(id)
  *
- * ANOTHER DEVICE
- *   await saves.exportCode(lineId) "FERRY1-ABCDE-..." (story up to now)
- *   await saves.exportFile(slot)   { blob, filename } with replays too;
+ * ANOTHER DEVICE (the player-facing words are in SAVE_TEXT)
+ *   await saves.exportCode(lineId) the SHORT code, "FERRY2-ABCDE-...", a few
+ *                                  hundred characters: variables, ledger and
+ *                                  scene at the START OF THE CURRENT SCENE,
+ *                                  which is where the other device continues.
+ *                                  Needs `story` (above); without it, and with
+ *                                  { format: 'full' }, the long "FERRY1-..."
+ *                                  code of the whole save comes out instead
+ *   await saves.exportFile(slot)   { blob, filename }: everything, the exact
+ *                                  line, finished nights and replays too;
  *                                  downloadFile(file) starts the download
- *   saves.importCode(text, slot, { overwrite })
+ *   saves.importCode(text, slot, { overwrite })     reads both kinds of code
  *   await saves.importFile(file, slot, { overwrite })
- *   encodeSaveCode(save) / decodeSaveCode(text) do the same without storage
+ *   encodeSaveCode(save, { story }) / decodeSaveCode(text, story) do the same
+ *   without storage; atSavePoint(save) is exactly what a short code says
+ *
+ * NAMES
+ *   nightLabel(13, ...) is "One year later" (the last scene is kept as night
+ *   13); nightName(n) is the same helper the UI uses (src/story).
  *
  * VERSIONS
  *   A save carries `version` (now 3). Older saves are upgraded on load by the
  *   steps in migrate.ts; a save from a newer game is refused and left as it is.
  */
 export * from './types';
-export { SAVE_TEXT, ERROR_TEXT, nightLabel, formatPlaytime } from './strings';
+export { SAVE_TEXT, ERROR_TEXT, nightLabel, nightLabelInline, nightName, isEpilogue, formatPlaytime } from './strings';
 export {
   NAMESPACE,
   MemoryBackend,
@@ -99,11 +111,14 @@ export {
   decodeContainer,
   formatCode,
   parseCode,
+  parseAnyCode,
   codeBundle,
   downloadFile,
   type FerryFile,
   type EncodeOptions,
+  type CodeOptions,
 } from './code';
+export { SHORT_VERSION, atSavePoint, sameShortContent, encodeShortBytes, decodeShortBytes, storyTableHash, type ShortEncoded } from './short';
 export {
   SaveManager,
   createSaveManager,

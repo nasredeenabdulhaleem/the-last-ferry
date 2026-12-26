@@ -1,0 +1,726 @@
+{
+  "url": "local build",
+  "chrome": "Chrome/159.0.8154.113",
+  "webgl": "angle-metal",
+  "gpu": "Metal",
+  "note": "Draw calls and triangles come from renderer.info for one frame. Headless Chrome cannot measure real frame rate.",
+  "sizes": {
+    "desktop": {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "isMobile": false,
+      "hasTouch": false
+    },
+    "phone": {
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "isMobile": true,
+      "hasTouch": true
+    }
+  },
+  "budgets": {
+    "desktop": {
+      "drawCalls": 120,
+      "triangles": 400000
+    },
+    "phone": {
+      "drawCalls": 70,
+      "triangles": 150000
+    }
+  },
+  "worst": {
+    "desktop": {
+      "drawCalls": 25,
+      "triangles": 106165,
+      "drawCallsAt": "13-talk",
+      "trianglesAt": "21-storm",
+      "quality": "high"
+    },
+    "phone": {
+      "drawCalls": 23,
+      "triangles": 78005,
+      "drawCallsAt": "13-talk",
+      "trianglesAt": "13-talk",
+      "quality": "medium"
+    }
+  },
+  "moments": {
+    "01-jetty": {
+      "scene": "jetty",
+      "t": 12,
+      "note": "The Old Jetty before departure: ferry alongside, town and its landmark lights behind.",
+      "desktop": {
+        "file": "01-jetty.desktop.png",
+        "drawCalls": 23,
+        "triangles": 100865,
+        "geometries": 14,
+        "textures": 7,
+        "programs": 9,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2042
+      },
+      "phone": {
+        "file": "01-jetty.phone.png",
+        "drawCalls": 21,
+        "triangles": 74795,
+        "geometries": 14,
+        "textures": 6,
+        "programs": 9,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1669
+      }
+    },
+    "02-start": {
+      "scene": "start",
+      "t": 12,
+      "note": "Where the game begins: the usual view, moored.",
+      "desktop": {
+        "file": "02-start.desktop.png",
+        "drawCalls": 23,
+        "triangles": 100865,
+        "geometries": 14,
+        "textures": 7,
+        "programs": 9,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2628
+      },
+      "phone": {
+        "file": "02-start.phone.png",
+        "drawCalls": 21,
+        "triangles": 74795,
+        "geometries": 14,
+        "textures": 6,
+        "programs": 9,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2178
+      }
+    },
+    "03-crossing": {
+      "scene": "crossing",
+      "t": 14,
+      "note": "Open water, clear night, the usual view.",
+      "desktop": {
+        "file": "03-crossing.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2310
+      },
+      "phone": {
+        "file": "03-crossing.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1798
+      }
+    },
+    "04-bank-outside": {
+      "scene": "bank-outside",
+      "t": 12,
+      "note": "Mid-lagoon: the fog bank ahead as a soft wall.",
+      "desktop": {
+        "file": "04-bank-outside.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2200
+      },
+      "phone": {
+        "file": "04-bank-outside.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2255
+      }
+    },
+    "05-fog-enter": {
+      "scene": "fog-enter",
+      "t": 12,
+      "note": "Entering the fog (11:58): colour starts to drain.",
+      "desktop": {
+        "file": "05-fog-enter.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 1841
+      },
+      "phone": {
+        "file": "05-fog-enter.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1917
+      }
+    },
+    "06-fog-deep": {
+      "scene": "fog-deep",
+      "t": 12,
+      "note": "Deep inside: only the boat and the lantern's glow.",
+      "desktop": {
+        "file": "06-fog-deep.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 1411
+      },
+      "phone": {
+        "file": "06-fog-deep.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1067
+      }
+    },
+    "07-fog-exit": {
+      "scene": "fog-exit",
+      "t": 12,
+      "note": "Leaving the fog, resort lights ahead.",
+      "desktop": {
+        "file": "07-fog-exit.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2727
+      },
+      "phone": {
+        "file": "07-fog-exit.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2350
+      }
+    },
+    "08-far-shore": {
+      "scene": "far-shore",
+      "t": 12,
+      "note": "The Far Shore: rows of resort lights, the road, the pier lamp.",
+      "desktop": {
+        "file": "08-far-shore.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101765,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2961
+      },
+      "phone": {
+        "file": "08-far-shore.phone.png",
+        "drawCalls": 22,
+        "triangles": 75695,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2584
+      }
+    },
+    "09-arrival": {
+      "scene": "arrival",
+      "t": 12,
+      "note": "Coming alongside the far jetty.",
+      "desktop": {
+        "file": "09-arrival.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101081,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 3324
+      },
+      "phone": {
+        "file": "09-arrival.phone.png",
+        "drawCalls": 22,
+        "triangles": 75011,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2257
+      }
+    },
+    "10-look-back": {
+      "scene": "look-back",
+      "t": 12,
+      "note": "Looking back at the Old Jetty town, lights and reflections.",
+      "desktop": {
+        "file": "10-look-back.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2401
+      },
+      "phone": {
+        "file": "10-look-back.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1720
+      }
+    },
+    "11-shop-dark": {
+      "scene": "shop-dark",
+      "t": 12,
+      "note": "Same view with Mama Risi's shop burned: does the gap read?",
+      "desktop": {
+        "file": "11-shop-dark.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2360
+      },
+      "phone": {
+        "file": "11-shop-dark.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1653
+      }
+    },
+    "12-hero": {
+      "scene": "hero",
+      "t": 12,
+      "note": "The ferry three-quarter rear with the lantern.",
+      "desktop": {
+        "file": "12-hero.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2851
+      },
+      "phone": {
+        "file": "12-hero.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2113
+      }
+    },
+    "13-talk": {
+      "scene": "talk",
+      "t": 12,
+      "note": "Into the boat: the test passenger seated, checks people against boat scale and light.",
+      "desktop": {
+        "file": "13-talk.desktop.png",
+        "drawCalls": 25,
+        "triangles": 104075,
+        "geometries": 16,
+        "textures": 8,
+        "programs": 11,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 3290
+      },
+      "phone": {
+        "file": "13-talk.phone.png",
+        "drawCalls": 23,
+        "triangles": 78005,
+        "geometries": 16,
+        "textures": 7,
+        "programs": 11,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 3113
+      }
+    },
+    "14-turn": {
+      "scene": "turn",
+      "t": 12,
+      "note": "Wake in a hard turn, seen from above.",
+      "desktop": {
+        "file": "14-turn.desktop.png",
+        "drawCalls": 24,
+        "triangles": 102077,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 1023
+      },
+      "phone": {
+        "file": "14-turn.phone.png",
+        "drawCalls": 22,
+        "triangles": 76007,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1299
+      }
+    },
+    "15-broadside": {
+      "scene": "broadside",
+      "t": 12,
+      "note": "Side on, low: waterline, lantern on the water.",
+      "desktop": {
+        "file": "15-broadside.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2156
+      },
+      "phone": {
+        "file": "15-broadside.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1496
+      }
+    },
+    "16-gate": {
+      "scene": "gate",
+      "t": 12,
+      "note": "Gate Nine upstream with its sodium work-lights.",
+      "desktop": {
+        "file": "16-gate.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2111
+      },
+      "phone": {
+        "file": "16-gate.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1833
+      }
+    },
+    "17-hazards": {
+      "scene": "hazards",
+      "t": 12,
+      "note": "Sandbank with reeds, canoe with a lamp, net poles.",
+      "desktop": {
+        "file": "17-hazards.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101549,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2299
+      },
+      "phone": {
+        "file": "17-hazards.phone.png",
+        "drawCalls": 22,
+        "triangles": 75479,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1898
+      }
+    },
+    "18-mist": {
+      "scene": "mist",
+      "t": 20,
+      "note": "Weather: mist.",
+      "desktop": {
+        "file": "18-mist.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2814
+      },
+      "phone": {
+        "file": "18-mist.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2277
+      }
+    },
+    "19-heat-lightning": {
+      "scene": "heat-lightning",
+      "t": 12,
+      "note": "Weather: heat lightning, caught mid-flash.",
+      "desktop": {
+        "file": "19-heat-lightning.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 3167
+      },
+      "phone": {
+        "file": "19-heat-lightning.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2575
+      }
+    },
+    "20-drizzle": {
+      "scene": "drizzle",
+      "t": 12,
+      "note": "Weather: drizzle.",
+      "desktop": {
+        "file": "20-drizzle.desktop.png",
+        "drawCalls": 25,
+        "triangles": 103753,
+        "geometries": 16,
+        "textures": 7,
+        "programs": 11,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2864
+      },
+      "phone": {
+        "file": "20-drizzle.phone.png",
+        "drawCalls": 23,
+        "triangles": 76803,
+        "geometries": 16,
+        "textures": 6,
+        "programs": 11,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1949
+      }
+    },
+    "21-storm": {
+      "scene": "storm",
+      "t": 31,
+      "note": "Weather: storm.",
+      "desktop": {
+        "file": "21-storm.desktop.png",
+        "drawCalls": 25,
+        "triangles": 106165,
+        "geometries": 16,
+        "textures": 7,
+        "programs": 11,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2191
+      },
+      "phone": {
+        "file": "21-storm.phone.png",
+        "drawCalls": 23,
+        "triangles": 77895,
+        "geometries": 16,
+        "textures": 6,
+        "programs": 11,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1748
+      }
+    },
+    "22-calm": {
+      "scene": "calm",
+      "t": 12,
+      "note": "Weather: dead calm, stars in the water.",
+      "desktop": {
+        "file": "22-calm.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101429,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2184
+      },
+      "phone": {
+        "file": "22-calm.phone.png",
+        "drawCalls": 22,
+        "triangles": 75359,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1879
+      }
+    },
+    "23-steps-1": {
+      "scene": "steps-1",
+      "t": 12,
+      "note": "Jetty steps, water at step 1.",
+      "desktop": {
+        "file": "23-steps-1.desktop.png",
+        "drawCalls": 23,
+        "triangles": 100865,
+        "geometries": 14,
+        "textures": 7,
+        "programs": 9,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 3116
+      },
+      "phone": {
+        "file": "23-steps-1.phone.png",
+        "drawCalls": 21,
+        "triangles": 74795,
+        "geometries": 14,
+        "textures": 6,
+        "programs": 9,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2419
+      }
+    },
+    "24-steps-3": {
+      "scene": "steps-3",
+      "t": 12,
+      "note": "Jetty steps, water at step 3.",
+      "desktop": {
+        "file": "24-steps-3.desktop.png",
+        "drawCalls": 23,
+        "triangles": 100865,
+        "geometries": 14,
+        "textures": 7,
+        "programs": 9,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 3147
+      },
+      "phone": {
+        "file": "24-steps-3.phone.png",
+        "drawCalls": 21,
+        "triangles": 74795,
+        "geometries": 14,
+        "textures": 6,
+        "programs": 9,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 2406
+      }
+    },
+    "25-stern": {
+      "scene": "crossing",
+      "t": 12,
+      "note": "Low stern camera, through the wheelhouse.",
+      "desktop": {
+        "file": "25-stern.desktop.png",
+        "drawCalls": 24,
+        "triangles": 101993,
+        "geometries": 15,
+        "textures": 7,
+        "programs": 10,
+        "buffer": "1440x900",
+        "quality": "high",
+        "colours": 2616
+      },
+      "phone": {
+        "file": "25-stern.phone.png",
+        "drawCalls": 22,
+        "triangles": 75923,
+        "geometries": 15,
+        "textures": 6,
+        "programs": 10,
+        "buffer": "780x1688",
+        "quality": "medium",
+        "colours": 1941
+      }
+    }
+  }
+}

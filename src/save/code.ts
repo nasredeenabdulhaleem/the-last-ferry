@@ -10,8 +10,12 @@
 //     last 4 bytes: CRC-32 of everything before them
 //
 //   a .ferry file is those bytes.
-//   a code is "FERRY" + "1" + Crockford base32 of those bytes, written in
-//   groups of five: FERRY1-ABCDE-FGHJK-...
+//   a LONG code is "FERRY" + "1" + Crockford base32 of those bytes, written in
+//   groups of five: FERRY1-ABCDE-FGHJK-... It carries the whole save and
+//   runs to thousands of characters.
+//   a SHORT code is "FERRY" + "2" + base32 of the much smaller bytes that
+//   short.ts makes: a few hundred characters, continuing from the start of
+//   the current scene. It is what the game hands out by default.
 //
 // Reading tolerates lower case, spaces, line breaks, dashes, and the usual
 // look-alikes (O for 0, I and L for 1). Everything decoded is checked by
@@ -20,6 +24,8 @@ import { crc32 } from './crc';
 import { InflateError, deflateRaw, inflateRaw } from './deflate';
 import { migrateToCurrent } from './migrate';
 import { describe, fail, ok } from './result';
+import type { StoryContract } from './migrate';
+import { SHORT_VERSION, decodeShortBytes, encodeShortBytes, shortExpectedLength } from './short';
 import { LIMITS, type NightCheckpoint, type Result, type SaveBundle, type SaveGame } from './types';
 import { bundleShape } from './validate';
 
@@ -93,6 +99,18 @@ function putU32(bytes: Uint8Array, at: number, value: number): void {
 export interface EncodeOptions {
   /** false forces the built-in compressor (used by tests and old browsers). */
   native?: boolean;
+}
+
+export interface CodeOptions extends EncodeOptions {
+  /**
+   * The story's schema and defaults. With it, the code is the SHORT one
+   * (FERRY2, a few hundred characters, continues from the start of the current
+   * scene). Without it, or when the save cannot be said exactly in the short
+   * form, the code is the long one (FERRY1, the whole save).
+   */
+  story?: StoryContract | null;
+  /** 'full' asks for the long code even when a short one could be made. */
+  format?: 'short' | 'full';
 }
 
 /** Packs a bundle into container bytes (the content of a .ferry file). */
@@ -182,17 +200,23 @@ export function readBundle(parsed: unknown): Result<SaveBundle> {
 }
 
 /** Lays a code out for people: FERRY1-XXXXX-XXXXX, eight groups to a line. */
-export function formatCode(bytes: Uint8Array): string {
+export function formatCode(bytes: Uint8Array, version: number = CONTAINER_VERSION): string {
   const text = base32Encode(bytes);
   const groups: string[] = [];
   for (let i = 0; i < text.length; i += 5) groups.push(text.slice(i, i + 5));
-  let out = `${CODE_PREFIX}${CONTAINER_VERSION}`;
+  let out = `${CODE_PREFIX}${version}`;
   for (let i = 0; i < groups.length; i++) out += (i > 0 && i % 8 === 0 ? '\n' : '-') + groups[i];
   return out;
 }
 
-/** Turns pasted text back into container bytes. */
+/** Turns a pasted LONG code (FERRY1) back into container bytes. */
 export function parseCode(text: unknown): Result<Uint8Array> {
+  const r = parseAnyCode(text, [CONTAINER_VERSION]);
+  return r.ok ? ok(r.value.bytes) : r;
+}
+
+/** Turns pasted text, long or short, back into bytes, and says which kind it is. */
+export function parseAnyCode(text: unknown, versions: readonly number[] = [CONTAINER_VERSION, SHORT_VERSION]): Result<{ version: number; bytes: Uint8Array }> {
   if (typeof text !== 'string') return fail('code-malformed', 'not text');
   if (text.length > LIMITS.codeChars) return fail('too-large', 'pasted text too long');
   const clean = text.replace(/[\s\-_.,:;"'`\u200b\u00a0]+/g, '').toUpperCase();
@@ -202,9 +226,10 @@ export function parseCode(text: unknown): Result<Uint8Array> {
   }
   const version = clean[CODE_PREFIX.length];
   if (version === undefined) return fail('code-truncated', 'nothing after FERRY');
-  if (version !== String(CONTAINER_VERSION)) {
+  if (!versions.some((v) => String(v) === version)) {
     return fail(/^[2-9A-Z]$/.test(version) ? 'code-version' : 'code-malformed', `code version ${version}`);
   }
+  const short = version === String(SHORT_VERSION);
   const body = clean.slice(CODE_PREFIX.length + 1);
   if (/[^0-9A-Z]/.test(body) || body.includes('U')) return fail('code-malformed', 'a character that codes never use');
   const bytes = base32Decode(body);
@@ -212,10 +237,10 @@ export function parseCode(text: unknown): Result<Uint8Array> {
     // The ending does not line up with whole bytes. If the code is also
     // shorter than it says it is, it was cut off; otherwise it was changed.
     const partial = base32Decode(body, false) ?? new Uint8Array(0);
-    const total = partial.length >= HEADER ? HEADER + u32(partial, 8) + TRAILER : Infinity;
+    const total = short ? shortExpectedLength(partial) : partial.length >= HEADER ? HEADER + u32(partial, 8) + TRAILER : Infinity;
     return fail(partial.length < total ? 'code-truncated' : 'code-checksum', 'bad ending');
   }
-  return ok(bytes);
+  return ok({ version: Number(version), bytes });
 }
 
 /** A bundle of one line with no checkpoints and no picture: what a code carries. */
@@ -223,16 +248,31 @@ export function codeBundle(save: SaveGame): SaveBundle {
   return { lines: [{ save: { ...save, thumbnail: null }, checkpoints: [] }] };
 }
 
-/** Makes the text code for one save. Works without any storage. */
-export async function encodeSaveCode(save: SaveGame, options: EncodeOptions = {}): Promise<string> {
+/**
+ * Makes the text code for one save. Works without any storage.
+ * With `options.story` it is the short code; see `CodeOptions`.
+ */
+export async function encodeSaveCode(save: SaveGame, options: CodeOptions = {}): Promise<string> {
+  if (options.story && options.format !== 'full') {
+    const short = encodeShortBytes(save, options.story);
+    if (short) return formatCode(short.bytes, SHORT_VERSION);
+  }
   return formatCode(await encodeContainer(codeBundle(save), options));
 }
 
-/** Reads a pasted code. Never throws; every failure is a typed, friendly error. */
-export function decodeSaveCode(text: unknown): Result<SaveBundle> {
-  const bytes = parseCode(text);
-  if (!bytes.ok) return bytes;
-  return decodeContainer(bytes.value);
+/**
+ * Reads a pasted code, long or short. Never throws; every failure is a typed,
+ * friendly error. A short code can only be read with the story's schema and
+ * defaults (`story`); `now` dates the save a short code turns into.
+ */
+export function decodeSaveCode(text: unknown, story?: StoryContract | null, now?: number): Result<SaveBundle> {
+  const parsed = parseAnyCode(text);
+  if (!parsed.ok) return parsed;
+  if (parsed.value.version === SHORT_VERSION) {
+    const save = decodeShortBytes(parsed.value.bytes, story, now);
+    return save.ok ? ok({ lines: [{ save: save.value, checkpoints: [] }] }) : save;
+  }
+  return decodeContainer(parsed.value.bytes);
 }
 
 export interface FerryFile {
@@ -248,7 +288,7 @@ export async function encodeSaveFile(bundle: SaveBundle, filename: string, optio
 }
 
 /** Reads a .ferry file (or a text file holding a code). Never throws or rejects. */
-export async function decodeSaveFile(file: unknown): Promise<Result<SaveBundle>> {
+export async function decodeSaveFile(file: unknown, story?: StoryContract | null, now?: number): Promise<Result<SaveBundle>> {
   try {
     if (typeof file !== 'object' || file === null || typeof (file as Blob).arrayBuffer !== 'function') {
       return fail('file-unreadable', 'not a file');
@@ -270,7 +310,7 @@ export async function decodeSaveFile(file: unknown): Promise<Result<SaveBundle>>
     } catch {
       return fail('file-unreadable', 'neither a save file nor text');
     }
-    const result = decodeSaveCode(text);
+    const result = decodeSaveCode(text, story, now);
     if (!result.ok && (result.error.code === 'code-malformed' || result.error.code === 'code-empty')) {
       return fail('file-unreadable', result.error.detail);
     }

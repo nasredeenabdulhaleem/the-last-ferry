@@ -1,5 +1,7 @@
 name: check
 
+# Every branch but main, and every pull request: the same checks the deploy runs before it publishes.
+# (main is checked by deploy.yml.) Start it by hand from the Actions tab with "Run workflow".
 on:
   push:
     branches-ignore: [main]
@@ -8,10 +10,12 @@ on:
       - 'story/**'
       - 'tools/**'
       - 'public/**'
+      - 'assets/**'
+      - 'docs/**'
       - 'package*.json'
       - 'tsconfig*'
       - 'vite.config.*'
-      - 'index.html'
+      - '*.html'
       - '.nvmrc'
       - '.github/workflows/**'
   pull_request:
@@ -20,18 +24,22 @@ on:
       - 'story/**'
       - 'tools/**'
       - 'public/**'
+      - 'assets/**'
+      - 'docs/**'
       - 'package*.json'
       - 'tsconfig*'
       - 'vite.config.*'
-      - 'index.html'
+      - '*.html'
       - '.nvmrc'
       - '.github/workflows/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to the same branch (or pull request) replaces a run that is still going.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -39,15 +47,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The ink files are compiled into public/story/ (the build does this by itself; the tests want it too).
+      # The ink files are compiled into public/story/ first: the type check, the tests and the build all want them.
       - run: npm run story:build
       - run: npm run typecheck
       - run: npm run story:check
       - run: npm run test
       - run: npm run build
+
+  # The long read of the whole story: every ending proved reachable, then 200 whole games by
+  # different kinds of player. About three minutes on a laptop. It runs beside the checks and does not hold them up.
+  story-read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run story:read -- --prove
+      - run: npm run story:read -- --games 200 --require-all --no-report

@@ -2,12 +2,19 @@
  * Looking closely at a ledger object: turn it, flip it, bring it near.
  *
  * `ObjectRenderer` (src/game/ports.ts) draws the object; the viewer owns the
- * gestures and the view (yaw, pitch, zoom, pan). The 3D team can hand in a
- * renderer per object through `WorldPort.objectRenderer(id)`; until then the
- * banknote is drawn here in CSS 3D and other objects as a plain card.
+ * gestures and the view (yaw, pitch, zoom, pan). Every object, the banknote
+ * included, is its real 3D model, handed in through
+ * `WorldPort.objectRenderer(id)` (src/world/items.ts); a plain card stands in
+ * only where there is no 3D at all.
+ *
+ * The banknote is the one object with something to find: its renderer has
+ * `detailVisible()`, true when the small-print year is large enough on screen
+ * to read and facing the eye. Held there for a moment, `examine_banknote`
+ * runs (night 1's clue). Everything else is read as it is picked up.
  */
 import type { ObjectRenderer } from '../game';
 import { itemName } from '../story';
+import { itemThumbnail } from '../world/items';
 import type { UiContext } from './context';
 import { append, clear, h, icon, trapFocus } from './dom';
 
@@ -28,118 +35,45 @@ export interface DetailRenderer extends ObjectRenderer {
 const ZOOM_MAX = 7;
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
-// ------------------------------------------------------------------ the banknote
+// ------------------------------------------------------------------ small pictures
 
-const VIGNETTE = `<svg viewBox="0 0 100 100" fill="none" stroke="#1f3a36" stroke-width="0.7" aria-hidden="true">
-  <g opacity="0.55">${Array.from({ length: 18 }, (_, i) => `<ellipse cx="50" cy="50" rx="46" ry="${14 + (i % 3) * 2}" transform="rotate(${i * 10} 50 50)"/>`).join('')}</g>
-  <circle cx="50" cy="50" r="27" fill="#dfe6d6" stroke-width="1.2"/>
-  <circle cx="50" cy="50" r="24.5"/>
-  <path d="M33 58h34l-3.5 6h-27z" fill="#1f3a36"/>
-  <path d="M38 58v-9h24v9M36 49h28M41 49v9M59 49v9" stroke-width="1.1"/>
-  <path d="M50 49v-9" stroke-width="1.1"/>
-  <rect x="47.6" y="35" width="4.8" height="5.5" fill="#1f3a36"/>
-  <path d="M43 37.5h14M45.5 33l-2-3M54.5 33l2-3M50 32v-3.5" stroke-width="0.8"/>
-  <path d="M28 68c4-2 7 2 11 0s7 2 11 0 7 2 11 0 7 2 11 0M31 72c4-2 7 2 11 0s7 2 11 0 7 2 11 0" stroke-width="0.9"/>
-</svg>`;
-
-const SIGNATURE = `<svg viewBox="0 0 100 26" fill="none" stroke="#1f3a36" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 19c6-14 9-15 10-6s4 8 8-2c2-5 5 9 9 5s3-9 7-6 2 9 8 6 5-8 9-6 4 7 9 4 6-6 12-5 9 3 18 1"/></svg>`;
-
-/** The note's two faces. Invented from nothing: no real bank, no real currency. */
-export function banknoteFaces(year: number): { front: HTMLElement; back: HTMLElement } {
-  const front = h(
-    'div.lf-note-face.front',
-    null,
-    h('div.frame'),
-    h('div.thread'),
-    h('div.vignette', { html: VIGNETTE }),
-    h('div.bank', null, 'KELEWE LAGOON BANK'),
-    h('div.sub', null, 'Old Jetty · Far Shore'),
-    h('div.num.tl', null, '500'),
-    h('div.num.br', null, '500'),
-    h('div.words', null, 'FIVE HUNDRED'),
-    h('div.serial', null, 'KL 4471908 C'),
-    h('div.sign', { html: `${SIGNATURE}<small>Cashier</small>` }),
-    h('div.imprint', null, 'Lagoon Press · Series C · Printed ', h('b', { 'data-detail': 'year' }, String(year))),
-  );
-  const back = h(
-    'div.lf-note-face.back',
-    null,
-    h('div.frame'),
-    h('div.big', null, '500'),
-    h('div.vignette', { html: VIGNETTE }),
-    h('div.bank', null, 'FIVE HUNDRED'),
-    h('div.num.tl', null, '500'),
-    h('div.promise', null, 'Payable to the bearer at any counter on the lagoon'),
-  );
-  return { front, back };
-}
-
-/** A small, still picture of the note for the objects page. */
-export function banknoteThumb(year: number): HTMLElement {
-  return h('div.lf-note-mini', { 'aria-hidden': 'true' }, banknoteFaces(year).front);
-}
-
-export function createBanknoteRenderer(year: number): DetailRenderer {
-  let host: HTMLElement | null = null;
-  let note: HTMLElement | null = null;
-  let yearEl: HTMLElement | null = null;
-  let view: View = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
-  return {
-    mount(el) {
-      host = el;
-      const faces = banknoteFaces(year);
-      note = h('div.lf-note.lf-thing', null, faces.front, faces.back);
-      yearEl = faces.front.querySelector('[data-detail="year"]');
-      el.append(note);
-      this.setView(view);
-    },
-    setView(v) {
-      view = v;
-      if (!note) return;
-      // Zoom by real size, not by scaling a picture of the note: the small print stays sharp.
-      note.style.setProperty('--z', v.zoom.toFixed(4));
-      note.style.transform = `translate(${(-v.panX * 50).toFixed(3)}%, ${(-v.panY * 50).toFixed(3)}%) rotateX(${v.pitch.toFixed(4)}rad) rotateY(${v.yaw.toFixed(4)}rad)`;
-    },
-    detailVisible() {
-      if (!host || !yearEl) return false;
-      if (Math.cos(view.yaw) < 0.75 || Math.abs(view.pitch) > 0.6) return false; // the back, or too edge-on
-      const r = yearEl.getBoundingClientRect();
-      const s = host.getBoundingClientRect();
-      const inside = r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom;
-      return inside && r.height >= 9.5;
-    },
-    detailView(el) {
-      // Bring the corner with the imprint to the middle, large enough to read.
-      const base = note ? (parseFloat(getComputedStyle(note).fontSize) / Math.max(0.01, view.zoom)) * 0.2 : 3;
-      const zoom = clamp(15 / Math.max(1, base), 3, ZOOM_MAX);
-      // Measure where the year sits at that size (small type does not scale evenly), then centre it.
-      let panX = -0.5;
-      let panY = 0.84;
-      const imprint = yearEl?.parentElement;
-      if (note && yearEl && imprint) {
-        const before = note.style.getPropertyValue('--z');
-        note.style.setProperty('--z', zoom.toFixed(4));
-        const w = note.offsetWidth;
-        const hgt = note.offsetHeight;
-        if (w > 0 && hgt > 0) {
-          panX = (2 * (imprint.offsetLeft + yearEl.offsetLeft + yearEl.offsetWidth / 2)) / w - 1;
-          panY = (2 * (imprint.offsetTop + yearEl.offsetTop + yearEl.offsetHeight / 2)) / hgt - 1;
-          // On a wide stage keep some of the note in view to the right of the year.
-          if (el.clientWidth >= 500) panX += Math.min(0.3, (el.clientWidth * 0.28) / w);
-        }
-        note.style.setProperty('--z', before || '1');
+/**
+ * The small picture of an object on the ledger's objects page: the real 3D
+ * model, drawn once and kept (src/world/items.ts, `itemThumbnail`). Until it
+ * is ready, and wherever it cannot be drawn, a quiet mark stands in.
+ */
+export function itemThumb(ctx: UiContext, itemId: string): HTMLElement {
+  const mark = h('span', { 'aria-hidden': 'true', style: 'font-size:2em;opacity:.4' }, itemId === 'old_page' ? '❧' : '◆');
+  const box = h('span.lf-thumb-pic', { 'data-thumb': 'wait', style: 'display:flex;align-items:center;justify-content:center;width:100%;height:100%' }, mark);
+  let asked: Promise<string | null>;
+  try {
+    asked = itemThumbnail(itemId, { baseUrl: import.meta.env.BASE_URL, year: ctx.year, night: ctx.game.night });
+  } catch {
+    asked = Promise.resolve(null);
+  }
+  void asked.then(
+    (url) => {
+      if (!url) {
+        box.dataset['thumb'] = 'none';
+        return;
       }
-      return { yaw: 0, pitch: 0, zoom, panX, panY: Math.min(panY, 0.86) };
+      const img = h('img', {
+        src: url,
+        alt: '',
+        draggable: 'false',
+        style: 'width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 0.18em 0.22em rgba(40,28,12,.45))',
+      });
+      box.replaceChildren(img);
+      box.dataset['thumb'] = 'ready';
     },
-    dispose() {
-      note?.remove();
-      note = null;
-      host = null;
+    () => {
+      box.dataset['thumb'] = 'none';
     },
-  };
+  );
+  return box;
 }
 
-/** Any other object, until it has a model: a card, or a page in the hand that wrote it. */
+/** Where there is no 3D (tests, a device that cannot draw it): a card, or a page in the hand that wrote it. */
 export function createPlainRenderer(title: string, lines: string[] = [], page = false): DetailRenderer {
   let card: HTMLElement | null = null;
   return {
@@ -171,9 +105,8 @@ export function openObjectViewer(ctx: UiContext, layer: HTMLElement, itemId: str
   const { game, world } = ctx;
   const name = itemName(itemId);
   const preyeLines = game.ledgerLog.filter((e) => e.hand === 'preye' && e.text).map((e) => e.text);
-  const renderer: DetailRenderer =
-    world.objectRenderer(itemId) ??
-    (itemId === 'banknote' ? createBanknoteRenderer(ctx.year + 1) : createPlainRenderer(name, itemId === 'old_page' ? [...new Set(preyeLines)] : [], itemId === 'old_page'));
+  // Every object, the banknote too, is its real 3D model (src/world/items.ts).
+  const renderer: DetailRenderer = world.objectRenderer(itemId) ?? createPlainRenderer(name, itemId === 'old_page' ? [...new Set(preyeLines)] : [], itemId === 'old_page');
 
   let view: View = { yaw: itemId === 'banknote' ? -0.35 : 0, pitch: itemId === 'banknote' ? 0.25 : 0, zoom: 1, panX: 0, panY: 0 };
   let examined = false;
