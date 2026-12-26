@@ -1,0 +1,13 @@
+[
+  { "name": "01-crossing", "scene": "crossing", "t": 12, "note": "Default view: chase camera, clear night." },
+  { "name": "02-broadside", "scene": "broadside", "t": 12, "note": "Boat from the side, lantern on the water." },
+  { "name": "03-mist", "scene": "mist", "t": 20, "note": "Thick fog: sky, water and boat must fade to the same colour." },
+  { "name": "04-storm", "scene": "storm", "t": 31, "note": "Big swell; the boat must sit on the drawn surface." },
+  {
+    "name": "05-calm-high",
+    "scene": "calm-high",
+    "t": 12,
+    "env": { "lanternIntensity": 1.2 },
+    "note": "Dead calm, raised water level, seen from above."
+  }
+]
