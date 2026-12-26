@@ -1,0 +1,3507 @@
+{
+ "about": "Witness playthroughs for the story proofs. Written by: npm run story:read -- --prove --update. Do not edit by hand.",
+ "story": "e84f1d8177f6aed7",
+ "endings": {
+  "Morning": [
+   {
+    "wish": [
+     "I'll survive.",
+     "What's your name?",
+     "dawn:keep"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "ebi",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:warn"
+    ]
+   },
+   {
+    "seats": [
+     "kunle2",
+     "ifeoma",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:letter"
+    ]
+   },
+   {
+    "seats": [
+     "ese",
+     "zainab",
+     "felix"
+    ],
+    "wish": [
+     "dawn:carry"
+    ]
+   },
+   {
+    "seats": [
+     "boma",
+     "risi",
+     "tonye"
+    ],
+    "wish": [
+     "dawn:log"
+    ]
+   },
+   {
+    "seats": [
+     "halima",
+     "halima2",
+     "ebi"
+    ],
+    "wish": [
+     "The middle seat for him.",
+     "Show her the old ledger.",
+     "dawn:hide"
+    ]
+   },
+   {
+    "seats": [
+     "sunny",
+     "kunle",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:warn_now"
+    ]
+   },
+   {
+    "seats": [
+     "wariso",
+     "felix",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:record"
+    ]
+   },
+   {
+    "seats": [
+     "dauda",
+     "wariso",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:tell"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "kunle",
+     "ifeoma"
+    ],
+    "wish": [
+     "dawn:boats"
+    ]
+   },
+   {
+    "seats": [
+     "tari2",
+     "ese",
+     "felix"
+    ],
+    "wish": [
+     "ask:father",
+     "ask:gate",
+     "ask:wariso",
+     "dawn:mend"
+    ]
+   },
+   {
+    "wish": [
+     "go:wait",
+     "Next year. Same night, same boat."
+    ]
+   }
+  ],
+  "Everybody Out": [
+   {
+    "wish": [
+     "I'll survive.",
+     "What's your name?",
+     "dawn:keep"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "ebi",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:warn"
+    ]
+   },
+   {
+    "seats": [
+     "kunle2",
+     "ifeoma",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:letter"
+    ]
+   },
+   {
+    "seats": [
+     "ese",
+     "zainab",
+     "felix"
+    ],
+    "wish": [
+     "dawn:carry"
+    ]
+   },
+   {
+    "seats": [
+     "boma",
+     "risi",
+     "tonye"
+    ],
+    "wish": [
+     "dawn:quiet"
+    ]
+   },
+   {
+    "seats": [
+     "halima",
+     "halima2",
+     "ebi"
+    ],
+    "wish": [
+     "The middle seat for him.",
+     "dawn:warn"
+    ]
+   },
+   {
+    "seats": [
+     "sunny",
+     "kunle",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:wait"
+    ]
+   },
+   {
+    "seats": [
+     "wariso",
+     "felix",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:watch"
+    ]
+   },
+   {
+    "seats": [
+     "dauda",
+     "wariso",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:tell"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "kunle",
+     "ifeoma"
+    ],
+    "wish": [
+     "dawn:boats"
+    ]
+   },
+   {
+    "seats": [
+     "tari2",
+     "ese",
+     "felix"
+    ],
+    "wish": [
+     "ask:gate",
+     "ask:dauda",
+     "ask:nengi",
+     "dawn:mend"
+    ]
+   },
+   {
+    "wish": [
+     "go:wait",
+     "Next year. Same night, same boat."
+    ]
+   }
+  ],
+  "Three Seats": [
+   {
+    "wish": [
+     "I'll survive.",
+     "What's your name?",
+     "dawn:keep"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "ebi",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:stove"
+    ]
+   },
+   {
+    "seats": [
+     "kunle2",
+     "ifeoma",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:nothing"
+    ]
+   },
+   {
+    "seats": [
+     "ese",
+     "zainab",
+     "felix"
+    ],
+    "wish": [
+     "dawn:nothing"
+    ]
+   },
+   {
+    "seats": [
+     "boma",
+     "risi",
+     "tonye"
+    ],
+    "wish": [
+     "dawn:quiet"
+    ]
+   },
+   {
+    "seats": [
+     "halima",
+     "halima2",
+     "ebi"
+    ],
+    "wish": [
+     "The middle seat for him.",
+     "dawn:warn"
+    ]
+   },
+   {
+    "seats": [
+     "sunny",
+     "zainab",
+     "tonye"
+    ],
+    "wish": [
+     "dawn:wait"
+    ]
+   },
+   {
+    "seats": [
+     "wariso",
+     "felix",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:watch"
+    ]
+   },
+   {
+    "seats": [
+     "dauda",
+     "wariso",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:tell"
+    ]
+   },
+   {
+    "seats": [
+     "boma",
+     "wariso",
+     "blessing2"
+    ],
+    "wish": [
+     "dawn:boats"
+    ]
+   },
+   {
+    "seats": [
+     "tari2",
+     "ese",
+     "felix"
+    ],
+    "wish": [
+     "ask:gate",
+     "ask:wariso",
+     "ask:dauda",
+     "dawn:mend"
+    ]
+   },
+   {
+    "wish": [
+     "go:wait",
+     "Next year. Same night, same boat."
+    ]
+   }
+  ],
+  "The Empty Jetty": [
+   {
+    "wish": [
+     "I'll survive.",
+     "What's your name?",
+     "dawn:keep"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "ebi",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:warn"
+    ]
+   },
+   {
+    "seats": [
+     "kunle2",
+     "ifeoma",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:letter"
+    ]
+   },
+   {
+    "seats": [
+     "ese",
+     "zainab",
+     "felix"
+    ],
+    "wish": [
+     "dawn:carry"
+    ]
+   },
+   {
+    "seats": [
+     "boma",
+     "risi",
+     "tonye"
+    ],
+    "wish": [
+     "dawn:photos"
+    ]
+   },
+   {
+    "seats": [
+     "halima",
+     "halima2",
+     "ebi"
+    ],
+    "wish": [
+     "The middle seat for him.",
+     "Show her the old ledger.",
+     "dawn:hide"
+    ]
+   },
+   {
+    "seats": [
+     "sunny",
+     "kunle",
+     "zainab"
+    ],
+    "wish": [
+     "Show him the old ledger.",
+     "dawn:warn_now"
+    ]
+   },
+   {
+    "seats": [
+     "wariso",
+     "felix",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:record"
+    ]
+   },
+   {
+    "seats": [
+     "dauda",
+     "wariso",
+     "zainab"
+    ],
+    "wish": [
+     "Show him the old ledger.",
+     "dawn:tell"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "kunle",
+     "ifeoma"
+    ],
+    "wish": [
+     "dawn:boats"
+    ]
+   },
+   {
+    "seats": [
+     "tari2",
+     "ese",
+     "felix"
+    ],
+    "wish": [
+     "ask:father",
+     "ask:gate",
+     "ask:wariso",
+     "dawn:mend"
+    ]
+   },
+   {
+    "wish": [
+     "go:leave"
+    ]
+   }
+  ],
+  "epilogue": [
+   {
+    "wish": [
+     "I'll survive.",
+     "What's your name?",
+     "dawn:keep"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "ebi",
+     "zainab"
+    ],
+    "wish": [
+     "dawn:warn"
+    ]
+   },
+   {
+    "seats": [
+     "kunle2",
+     "ifeoma",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:letter"
+    ]
+   },
+   {
+    "seats": [
+     "ese",
+     "zainab",
+     "felix"
+    ],
+    "wish": [
+     "dawn:carry"
+    ]
+   },
+   {
+    "seats": [
+     "boma",
+     "risi",
+     "tonye"
+    ],
+    "wish": [
+     "dawn:photos"
+    ]
+   },
+   {
+    "seats": [
+     "halima",
+     "halima2",
+     "ebi"
+    ],
+    "wish": [
+     "The middle seat for him.",
+     "Show her the old ledger.",
+     "dawn:hide"
+    ]
+   },
+   {
+    "seats": [
+     "sunny",
+     "kunle",
+     "zainab"
+    ],
+    "wish": [
+     "Show him the old ledger.",
+     "dawn:warn_now"
+    ]
+   },
+   {
+    "seats": [
+     "wariso",
+     "felix",
+     "ebi"
+    ],
+    "wish": [
+     "dawn:record"
+    ]
+   },
+   {
+    "seats": [
+     "dauda",
+     "wariso",
+     "zainab"
+    ],
+    "wish": [
+     "Show him the old ledger.",
+     "dawn:tell"
+    ]
+   },
+   {
+    "seats": [
+     "risi",
+     "kunle",
+     "ifeoma"
+    ],
+    "wish": [
+     "dawn:boats"
+    ]
+   },
+   {
+    "seats": [
+     "tari2",
+     "ese",
+     "felix"
+    ],
+    "wish": [
+     "ask:father",
+     "ask:gate",
+     "ask:wariso",
+     "dawn:mend"
+    ]
+   },
+   {
+    "wish": [
+     "Next year. Same night, same boat."
+    ],
+    "examine": "all"
+   }
+  ]
+ },
+ "base": [
+  {
+   "wish": [
+    "I'll survive.",
+    "What's your name?",
+    "dawn:keep"
+   ]
+  },
+  {
+   "seats": [
+    "risi",
+    "ebi",
+    "zainab"
+   ],
+   "wish": [
+    "dawn:warn"
+   ]
+  },
+  {
+   "seats": [
+    "kunle2",
+    "ifeoma",
+    "ebi"
+   ],
+   "wish": [
+    "dawn:letter"
+   ]
+  },
+  {
+   "seats": [
+    "ese",
+    "zainab",
+    "felix"
+   ],
+   "wish": [
+    "dawn:carry"
+   ]
+  },
+  {
+   "seats": [
+    "boma",
+    "risi",
+    "tonye"
+   ],
+   "wish": [
+    "dawn:log"
+   ]
+  },
+  {
+   "seats": [
+    "halima",
+    "halima2",
+    "ebi"
+   ],
+   "wish": [
+    "The middle seat for him.",
+    "Show her the old ledger.",
+    "dawn:hide"
+   ]
+  },
+  {
+   "seats": [
+    "sunny",
+    "kunle",
+    "zainab"
+   ],
+   "wish": [
+    "dawn:warn_now"
+   ]
+  },
+  {
+   "seats": [
+    "wariso",
+    "felix",
+    "ebi"
+   ],
+   "wish": [
+    "dawn:record"
+   ]
+  },
+  {
+   "seats": [
+    "dauda",
+    "wariso",
+    "zainab"
+   ],
+   "wish": [
+    "dawn:tell"
+   ]
+  },
+  {
+   "seats": [
+    "risi",
+    "kunle",
+    "ifeoma"
+   ],
+   "wish": [
+    "dawn:boats"
+   ]
+  },
+  {
+   "seats": [
+    "tari2",
+    "ese",
+    "felix"
+   ],
+   "wish": [
+    "ask:father",
+    "ask:gate",
+    "ask:wariso",
+    "dawn:mend"
+   ]
+  },
+  {
+   "wish": [
+    "go:wait",
+    "Next year. Same night, same boat."
+   ]
+  }
+ ],
+ "single": [
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "mark:risi",
+   "nights": {
+    "1": {
+     "wish": [
+      "I'll survive.",
+      "What's your name?",
+      "mark:risi",
+      "dawn:keep"
+     ]
+    }
+   }
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "mark:dauda",
+   "nights": {
+    "1": {
+     "wish": [
+      "I'll survive.",
+      "What's your name?",
+      "mark:dauda",
+      "dawn:keep"
+     ]
+    }
+   }
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "mark:girl",
+   "nights": {
+    "1": {
+     "wish": [
+      "I'll survive.",
+      "What's your name?",
+      "mark:girl",
+      "dawn:keep"
+     ]
+    }
+   }
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "dawn:keep",
+   "nights": {}
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "dawn:hand_in",
+   "nights": {
+    "1": {
+     "wish": [
+      "I'll survive.",
+      "What's your name?",
+      "dawn:hand_in"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "seat",
+   "id": "risi",
+   "nights": {}
+  },
+  {
+   "night": 2,
+   "kind": "noseat",
+   "id": "risi",
+   "nights": {
+    "2": {
+     "seats": [
+      "ebi",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "seat",
+   "id": "ebi",
+   "nights": {}
+  },
+  {
+   "night": 2,
+   "kind": "noseat",
+   "id": "ebi",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "seat",
+   "id": "zainab",
+   "nights": {}
+  },
+  {
+   "night": 2,
+   "kind": "noseat",
+   "id": "zainab",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "felix"
+     ],
+     "wish": [
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "seat",
+   "id": "felix",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "felix"
+     ],
+     "wish": [
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "noseat",
+   "id": "felix",
+   "nights": {}
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "mark:risi",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "mark:risi",
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "mark:ebi",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "mark:ebi",
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "mark:zainab",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "mark:zainab",
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "mark:felix",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "felix"
+     ],
+     "wish": [
+      "mark:felix",
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "dawn:warn",
+   "nights": {}
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "dawn:stove",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "dawn:stove"
+     ]
+    }
+   }
+  },
+  {
+   "night": 2,
+   "kind": "pick",
+   "id": "dawn:nothing",
+   "nights": {
+    "2": {
+     "seats": [
+      "risi",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "dawn:nothing"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "seat",
+   "id": "kunle2",
+   "nights": {}
+  },
+  {
+   "night": 3,
+   "kind": "noseat",
+   "id": "kunle2",
+   "nights": {
+    "3": {
+     "seats": [
+      "ifeoma",
+      "ebi",
+      "tonye"
+     ],
+     "wish": [
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "seat",
+   "id": "ifeoma",
+   "nights": {}
+  },
+  {
+   "night": 3,
+   "kind": "noseat",
+   "id": "ifeoma",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ebi",
+      "tonye"
+     ],
+     "wish": [
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "seat",
+   "id": "ebi",
+   "nights": {}
+  },
+  {
+   "night": 3,
+   "kind": "noseat",
+   "id": "ebi",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "tonye"
+     ],
+     "wish": [
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "seat",
+   "id": "tonye",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "tonye"
+     ],
+     "wish": [
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "noseat",
+   "id": "tonye",
+   "nights": {}
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "mark:kunle2",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "mark:kunle2",
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "mark:ifeoma",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "mark:ifeoma",
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "mark:ebi",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "mark:ebi",
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "mark:tonye",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "tonye"
+     ],
+     "wish": [
+      "mark:tonye",
+      "dawn:letter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "dawn:letter",
+   "nights": {}
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "dawn:wait",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:wait"
+     ]
+    }
+   }
+  },
+  {
+   "night": 3,
+   "kind": "pick",
+   "id": "dawn:nothing",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:nothing"
+     ]
+    },
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "seat",
+   "id": "ese",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "noseat",
+   "id": "ese",
+   "nights": {
+    "4": {
+     "seats": [
+      "zainab",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "seat",
+   "id": "zainab",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "noseat",
+   "id": "zainab",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "seat",
+   "id": "felix",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "noseat",
+   "id": "felix",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "seat",
+   "id": "ebi",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "noseat",
+   "id": "ebi",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "seat",
+   "id": "kunle",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:nothing"
+     ]
+    },
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "kunle"
+     ],
+     "wish": [
+      "dawn:carry"
+     ]
+    },
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "noseat",
+   "id": "kunle",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:ese",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "mark:ese",
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:zainab",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "mark:zainab",
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:felix",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "mark:felix",
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:ebi",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "ebi"
+     ],
+     "wish": [
+      "mark:ebi",
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:kunle",
+   "nights": {
+    "3": {
+     "seats": [
+      "kunle2",
+      "ifeoma",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:nothing"
+     ]
+    },
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "kunle"
+     ],
+     "wish": [
+      "mark:kunle",
+      "dawn:carry"
+     ]
+    },
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:nengi",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "mark:nengi",
+      "dawn:carry"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "dawn:carry",
+   "nights": {}
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "dawn:warn_boma",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "dawn:warn_boma"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "dawn:keep_nengi",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "dawn:keep_nengi"
+     ]
+    }
+   }
+  },
+  {
+   "night": 4,
+   "kind": "pick",
+   "id": "dawn:nothing",
+   "nights": {
+    "4": {
+     "seats": [
+      "ese",
+      "zainab",
+      "felix"
+     ],
+     "wish": [
+      "dawn:nothing"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "seat",
+   "id": "boma",
+   "nights": {}
+  },
+  {
+   "night": 5,
+   "kind": "noseat",
+   "id": "boma",
+   "nights": {
+    "5": {
+     "seats": [
+      "risi",
+      "tonye",
+      "felix"
+     ],
+     "wish": [
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "ask:burned_key",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "tonye"
+     ],
+     "wish": [
+      "ask:burned_key",
+      "dawn:log"
+     ],
+     "look": "first"
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "seat",
+   "id": "risi",
+   "nights": {}
+  },
+  {
+   "night": 5,
+   "kind": "noseat",
+   "id": "risi",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "tonye",
+      "felix"
+     ],
+     "wish": [
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "seat",
+   "id": "tonye",
+   "nights": {}
+  },
+  {
+   "night": 5,
+   "kind": "noseat",
+   "id": "tonye",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "felix"
+     ],
+     "wish": [
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "seat",
+   "id": "felix",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "felix"
+     ],
+     "wish": [
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "noseat",
+   "id": "felix",
+   "nights": {}
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "mark:boma",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "tonye"
+     ],
+     "wish": [
+      "mark:boma",
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "mark:risi",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "tonye"
+     ],
+     "wish": [
+      "mark:risi",
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "mark:tonye",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "tonye"
+     ],
+     "wish": [
+      "mark:tonye",
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "mark:felix",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "felix"
+     ],
+     "wish": [
+      "mark:felix",
+      "dawn:log"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "dawn:photos",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "tonye"
+     ],
+     "wish": [
+      "dawn:photos"
+     ]
+    }
+   }
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "dawn:log",
+   "nights": {}
+  },
+  {
+   "night": 5,
+   "kind": "pick",
+   "id": "dawn:quiet",
+   "nights": {
+    "5": {
+     "seats": [
+      "boma",
+      "risi",
+      "tonye"
+     ],
+     "wish": [
+      "dawn:quiet"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "seat",
+   "id": "halima",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "noseat",
+   "id": "halima",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima2",
+      "ebi",
+      "felix"
+     ],
+     "wish": [
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "seat",
+   "id": "halima2",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "noseat",
+   "id": "halima2",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "ebi",
+      "felix"
+     ],
+     "wish": [
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "seat",
+   "id": "ebi",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "noseat",
+   "id": "ebi",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "felix"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "seat",
+   "id": "felix",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "felix"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "noseat",
+   "id": "felix",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "mark:halima",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "ebi"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "mark:halima",
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "mark:halima2",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "ebi"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "mark:halima2",
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "mark:ebi",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "ebi"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "mark:ebi",
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "mark:felix",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "felix"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "mark:felix",
+      "Show her the old ledger.",
+      "dawn:hide"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "dawn:hide",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "dawn:warn",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "ebi"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "Show her the old ledger.",
+      "dawn:warn"
+     ]
+    }
+   }
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "dawn:send",
+   "nights": {
+    "6": {
+     "seats": [
+      "halima",
+      "halima2",
+      "ebi"
+     ],
+     "wish": [
+      "The middle seat for him.",
+      "Show her the old ledger.",
+      "dawn:send"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "seat",
+   "id": "sunny",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "noseat",
+   "id": "sunny",
+   "nights": {
+    "7": {
+     "seats": [
+      "kunle",
+      "zainab",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "seat",
+   "id": "kunle",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "noseat",
+   "id": "kunle",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "zainab",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "seat",
+   "id": "zainab",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "noseat",
+   "id": "zainab",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "seat",
+   "id": "tonye",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "noseat",
+   "id": "tonye",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "mark:sunny",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "zainab"
+     ],
+     "wish": [
+      "mark:sunny",
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "mark:kunle",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "zainab"
+     ],
+     "wish": [
+      "mark:kunle",
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "mark:zainab",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "zainab"
+     ],
+     "wish": [
+      "mark:zainab",
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "mark:tonye",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "tonye"
+     ],
+     "wish": [
+      "mark:tonye",
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "dawn:warn_now",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "dawn:wait",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "zainab"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:wait"
+     ]
+    }
+   }
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "dawn:transmitter",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "zainab"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:transmitter"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "seat",
+   "id": "wariso",
+   "nights": {}
+  },
+  {
+   "night": 8,
+   "kind": "noseat",
+   "id": "wariso",
+   "nights": {
+    "8": {
+     "seats": [
+      "felix",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "seat",
+   "id": "felix",
+   "nights": {}
+  },
+  {
+   "night": 8,
+   "kind": "noseat",
+   "id": "felix",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "ebi",
+      "zainab"
+     ],
+     "wish": [
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "seat",
+   "id": "ebi",
+   "nights": {}
+  },
+  {
+   "night": 8,
+   "kind": "noseat",
+   "id": "ebi",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "zainab"
+     ],
+     "wish": [
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "seat",
+   "id": "zainab",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "zainab"
+     ],
+     "wish": [
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "noseat",
+   "id": "zainab",
+   "nights": {}
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "mark:wariso",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "mark:wariso",
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "mark:felix",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "mark:felix",
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "mark:ebi",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "mark:ebi",
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "mark:zainab",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "zainab"
+     ],
+     "wish": [
+      "mark:zainab",
+      "dawn:record"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "dawn:record",
+   "nights": {}
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "dawn:watch",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:watch"
+     ]
+    }
+   }
+  },
+  {
+   "night": 8,
+   "kind": "pick",
+   "id": "dawn:dream",
+   "nights": {
+    "8": {
+     "seats": [
+      "wariso",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "dawn:dream"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "seat",
+   "id": "dauda",
+   "nights": {}
+  },
+  {
+   "night": 9,
+   "kind": "noseat",
+   "id": "dauda",
+   "nights": {
+    "9": {
+     "seats": [
+      "wariso",
+      "zainab",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "seat",
+   "id": "wariso",
+   "nights": {}
+  },
+  {
+   "night": 9,
+   "kind": "noseat",
+   "id": "wariso",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "zainab",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "seat",
+   "id": "zainab",
+   "nights": {}
+  },
+  {
+   "night": 9,
+   "kind": "noseat",
+   "id": "zainab",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "seat",
+   "id": "tonye",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "tonye"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "noseat",
+   "id": "tonye",
+   "nights": {}
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "mark:dauda",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "zainab"
+     ],
+     "wish": [
+      "mark:dauda",
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "mark:wariso",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "zainab"
+     ],
+     "wish": [
+      "mark:wariso",
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "mark:zainab",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "zainab"
+     ],
+     "wish": [
+      "mark:zainab",
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "mark:tonye",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "tonye"
+     ],
+     "wish": [
+      "mark:tonye",
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "dawn:tell",
+   "nights": {}
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "dawn:trust",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "zainab"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:trust"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "risi",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "risi",
+   "nights": {
+    "10": {
+     "seats": [
+      "kunle",
+      "ifeoma",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "kunle",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "kunle",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "ifeoma",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "ifeoma",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "ifeoma",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "nengi",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "nengi"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "nengi",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "boma",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "boma"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "boma",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "sunny",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "sunny"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "sunny",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "wariso",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "wariso"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "wariso",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "seat",
+   "id": "blessing2",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "blessing2"
+     ],
+     "wish": [
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "noseat",
+   "id": "blessing2",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:risi",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "ifeoma"
+     ],
+     "wish": [
+      "mark:risi",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:kunle",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "ifeoma"
+     ],
+     "wish": [
+      "mark:kunle",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:ifeoma",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "ifeoma"
+     ],
+     "wish": [
+      "mark:ifeoma",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:nengi",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "nengi"
+     ],
+     "wish": [
+      "mark:nengi",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:boma",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "boma"
+     ],
+     "wish": [
+      "mark:boma",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:sunny",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "sunny"
+     ],
+     "wish": [
+      "mark:sunny",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:wariso",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "wariso"
+     ],
+     "wish": [
+      "mark:wariso",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:blessing2",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "blessing2"
+     ],
+     "wish": [
+      "mark:blessing2",
+      "dawn:boats"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "dawn:boats",
+   "nights": {}
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "dawn:school",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "ifeoma"
+     ],
+     "wish": [
+      "dawn:school"
+     ]
+    }
+   }
+  },
+  {
+   "night": 10,
+   "kind": "pick",
+   "id": "dawn:clinic",
+   "nights": {
+    "10": {
+     "seats": [
+      "risi",
+      "kunle",
+      "ifeoma"
+     ],
+     "wish": [
+      "dawn:clinic"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "seat",
+   "id": "tari2",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "noseat",
+   "id": "tari2",
+   "nights": {
+    "11": {
+     "seats": [
+      "ese",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "seat",
+   "id": "ese",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "noseat",
+   "id": "ese",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "felix",
+      "ebi"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "seat",
+   "id": "felix",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "noseat",
+   "id": "felix",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "ebi"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "seat",
+   "id": "ebi",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "ebi"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "noseat",
+   "id": "ebi",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "seat",
+   "id": "blessing",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "blessing"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "noseat",
+   "id": "blessing",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "mark:tari2",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "mark:tari2",
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "mark:ese",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "mark:ese",
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "mark:felix",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "mark:felix",
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "mark:ebi",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "ebi"
+     ],
+     "wish": [
+      "mark:ebi",
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "mark:blessing",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "blessing"
+     ],
+     "wish": [
+      "mark:blessing",
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "ask:father",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "ask:gate",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "ask:wariso",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "ask:dauda",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:dauda",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "ask:nengi",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:nengi",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "ask:end",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:end",
+      "dawn:mend"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "dawn:mend",
+   "nights": {}
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "dawn:prepare",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:prepare"
+     ]
+    }
+   }
+  },
+  {
+   "night": 11,
+   "kind": "pick",
+   "id": "dawn:rest",
+   "nights": {
+    "11": {
+     "seats": [
+      "tari2",
+      "ese",
+      "felix"
+     ],
+     "wish": [
+      "ask:father",
+      "ask:gate",
+      "ask:wariso",
+      "dawn:rest"
+     ]
+    }
+   }
+  },
+  {
+   "night": 12,
+   "kind": "pick",
+   "id": "mark:nengi",
+   "nights": {
+    "12": {
+     "wish": [
+      "go:wait",
+      "Next year. Same night, same boat.",
+      "mark:nengi"
+     ]
+    }
+   }
+  },
+  {
+   "night": 12,
+   "kind": "pick",
+   "id": "mark:none",
+   "nights": {}
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "I'll survive.",
+   "nights": {}
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "What's your name?",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "The middle seat for him.",
+   "nights": {}
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "Show her the old ledger.",
+   "nights": {}
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "Show him the old ledger.",
+   "nights": {
+    "7": {
+     "seats": [
+      "sunny",
+      "kunle",
+      "zainab"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:warn_now"
+     ]
+    }
+   }
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "Show him the old ledger.",
+   "nights": {
+    "9": {
+     "seats": [
+      "dauda",
+      "wariso",
+      "zainab"
+     ],
+     "wish": [
+      "Show him the old ledger.",
+      "dawn:tell"
+     ]
+    }
+   }
+  },
+  {
+   "night": 12,
+   "kind": "pick",
+   "id": "Next year. Same night, same boat.",
+   "nights": {}
+  }
+ ],
+ "replies": [
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "I'll survive."
+  },
+  {
+   "night": 1,
+   "kind": "pick",
+   "id": "What's your name?"
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "The middle seat for him."
+  },
+  {
+   "night": 6,
+   "kind": "pick",
+   "id": "Show her the old ledger."
+  },
+  {
+   "night": 7,
+   "kind": "pick",
+   "id": "Show him the old ledger."
+  },
+  {
+   "night": 9,
+   "kind": "pick",
+   "id": "Show him the old ledger."
+  },
+  {
+   "night": 12,
+   "kind": "pick",
+   "id": "Next year. Same night, same boat."
+  }
+ ]
+}

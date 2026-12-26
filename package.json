@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "story:check": "node tools/story-check.mjs",
+    "story:read": "node tools/reader/read.mjs",
     "shots": "node tools/shots/shots.mjs",
     "check": "npm run typecheck && npm run story:check && npm run test && npm run build"
   },
