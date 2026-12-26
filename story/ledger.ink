@@ -19,6 +19,19 @@
 //     object means something new.
 // =====================================================================
 
+// Per-night examine knots (one file per night that first grants the object).
+INCLUDE ledger/n02.ink
+INCLUDE ledger/n03.ink
+INCLUDE ledger/n04.ink
+INCLUDE ledger/n05.ink
+INCLUDE ledger/n06.ink
+INCLUDE ledger/n07.ink
+INCLUDE ledger/n08.ink
+INCLUDE ledger/n09.ink
+INCLUDE ledger/n10.ink
+INCLUDE ledger/n11.ink
+INCLUDE ledger/n12.ink
+
 === examine_banknote ===
 { night == 12:
     -> banknote_again
@@ -48,16 +61,3 @@ DIR: A loose page, soft as cloth. The ruled lines are drawn by hand. # cam:ledge
 LEDGER: M.V. Patience. Capt. Preye. Last boat. # hand:preye
 LEDGER: One fare too many again tonight. # hand:preye
 -> DONE
-
-// Per-night examine knots (one file per night that first grants the object).
-INCLUDE ledger/n02.ink
-INCLUDE ledger/n03.ink
-INCLUDE ledger/n04.ink
-INCLUDE ledger/n05.ink
-INCLUDE ledger/n06.ink
-INCLUDE ledger/n07.ink
-INCLUDE ledger/n08.ink
-INCLUDE ledger/n09.ink
-INCLUDE ledger/n10.ink
-INCLUDE ledger/n11.ink
-INCLUDE ledger/n12.ink

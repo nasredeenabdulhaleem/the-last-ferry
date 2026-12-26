@@ -55,7 +55,10 @@ function paths(text) {
   }
   return out;
 }
-const ledgerSrc = fs.readFileSync(path.join(storyDir, 'ledger.ink'), 'utf8');
+const ledgerDir = path.join(storyDir, 'ledger');
+const ledgerSrc = [fs.readFileSync(path.join(storyDir, 'ledger.ink'), 'utf8'),
+  ...(fs.existsSync(ledgerDir) ? fs.readdirSync(ledgerDir).filter((f) => f.endsWith('.ink')).sort()
+    .map((f) => fs.readFileSync(path.join(ledgerDir, f), 'utf8')) : [])].join('\n');
 const stateSrc = fs.readFileSync(path.join(storyDir, 'state.ink'), 'utf8');
 const nightPaths = paths(src);
 const ledgerPaths = paths(ledgerSrc);
