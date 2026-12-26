@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Last Ferry: sound audition and render check</title>
+    <style>
+      body { margin: 0; padding: 12px; background: #04161c; color: #d8e6e4;
+        font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      h1 { font-size: 14px; color: #ffb65c; margin: 0 0 4px; }
+      p { margin: 0 0 8px; max-width: 70ch; opacity: .85; }
+      #panel { max-width: 460px; }
+      button, select { font: inherit; background: #0b3138; color: #d8e6e4; border: 1px solid #16434a;
+        border-radius: 4px; padding: 2px 6px; }
+      table { border-collapse: collapse; margin-top: 8px; }
+      td, th { padding: 1px 8px; text-align: right; border-bottom: 1px solid #0b3138; }
+      td:first-child, th:first-child { text-align: left; }
+      .bad { color: #ff8a7a; }
+    </style>
+  </head>
+  <body>
+    <h1>The Last Ferry: sound</h1>
+    <p>
+      Every sound in the game, to try by ear. Click "start sound" first. Nothing here is a
+      recording: it is all made in the browser.
+    </p>
+    <div id="panel"></div>
+    <p style="margin-top: 14px">
+      <button id="run" type="button">run the render check</button>
+      renders the key sounds silently and measures them (level, length, brightness).
+    </p>
+    <div id="results"></div>
+    <script type="module" src="./harness.ts"></script>
+  </body>
+</html>
