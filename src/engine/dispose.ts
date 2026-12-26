@@ -4,15 +4,18 @@
  */
 import type { Material, Object3D, Texture } from 'three';
 
+/** Textures marked `userData.shared` belong to somebody else (the env's noise texture). */
+const owned = (t: Texture): boolean => !(t.userData as { shared?: boolean }).shared;
+
 function disposeMaterial(material: Material): void {
   for (const value of Object.values(material as unknown as Record<string, unknown>)) {
-    if (value && typeof value === 'object' && (value as Texture).isTexture) (value as Texture).dispose();
+    if (value && typeof value === 'object' && (value as Texture).isTexture && owned(value as Texture)) (value as Texture).dispose();
   }
   const uniforms = (material as unknown as { uniforms?: Record<string, { value: unknown }> }).uniforms;
   if (uniforms) {
     for (const u of Object.values(uniforms)) {
       const v = u.value as Texture | null;
-      if (v && typeof v === 'object' && v.isTexture) v.dispose();
+      if (v && typeof v === 'object' && v.isTexture && owned(v)) v.dispose();
     }
   }
   material.dispose();

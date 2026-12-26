@@ -9,6 +9,8 @@
 export interface DebugPanel {
   readonly id: string;
   readonly title: string;
+  /** Start folded (default open). */
+  readonly open?: boolean;
   /** Build the panel's controls inside `body`. Called once. */
   build(body: HTMLElement): void;
   /** Refresh readouts. Called about four times a second while the overlay is open. */
@@ -20,7 +22,7 @@ let root: HTMLElement | null = null;
 let timer = 0;
 
 const STYLE = `
-.dbg{position:fixed;top:8px;left:8px;width:230px;max-height:calc(100% - 16px);overflow:auto;
+.dbg{position:fixed;top:8px;left:8px;width:250px;max-height:calc(100% - 16px);overflow:auto;
   font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d8e6e4;z-index:1000;
   -webkit-user-select:none;user-select:none}
 .dbg details{background:rgba(4,22,28,.82);border:1px solid rgba(255,182,92,.25);border-radius:6px;margin-bottom:6px}
@@ -29,13 +31,16 @@ const STYLE = `
 .dbg .row{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:18px}
 .dbg .row span:last-child{color:#fff;text-align:right}
 .dbg input[type=range]{width:110px}
+.dbg .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.dbg .note{opacity:.7;font-size:10px;line-height:1.3;margin:2px 0 4px}
+.dbg input[type=checkbox]{margin:0 4px 0 0}
 .dbg select,.dbg button{font:inherit;background:#0b3138;color:#d8e6e4;border:1px solid #16434a;border-radius:4px;padding:1px 4px}
 `;
 
 function mount(panel: DebugPanel): void {
   if (!root) return;
   const box = document.createElement('details');
-  box.open = true;
+  box.open = panel.open !== false;
   box.dataset.panel = panel.id;
   const head = document.createElement('summary');
   head.textContent = panel.title;
@@ -142,4 +147,38 @@ export function select<T extends string>(
   };
   show();
   return show;
+}
+
+/** A tick box. Returns a function that refreshes it from `get`. */
+export function checkbox(
+  body: HTMLElement,
+  label: string,
+  opts: { get(): boolean; set(v: boolean): void; title?: string },
+): () => void {
+  const row = document.createElement('label');
+  row.className = 'row';
+  row.style.justifyContent = 'flex-start';
+  if (opts.title) row.title = opts.title;
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  const a = document.createElement('span');
+  a.textContent = label;
+  input.addEventListener('change', () => opts.set(input.checked));
+  row.append(input, a);
+  body.append(row);
+  const show = (): void => {
+    input.checked = opts.get();
+  };
+  show();
+  return show;
+}
+
+export function button(body: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.style.margin = '2px 4px 2px 0';
+  b.addEventListener('click', onClick);
+  body.append(b);
+  return b;
 }

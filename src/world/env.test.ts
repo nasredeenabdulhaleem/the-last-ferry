@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ENV_DEFAULTS, ENV_GLSL, WEATHERS, WEATHER_PRESETS, env, envUniforms, resetEnv, setEnv } from './env';
+import { ENV_DEFAULTS, ENV_GLSL, FOG_BANK, WEATHERS, WEATHER_PRESETS, bankProfile, env, envUniforms, fogDepthAt, resetEnv, setEnv, syncEnvDynamics } from './env';
 
 afterEach(() => resetEnv());
 
@@ -46,5 +46,25 @@ describe('env', () => {
     for (const name of Object.keys(envUniforms)) {
       expect(ENV_GLSL).toMatch(new RegExp(`uniform \\w+ ${name};`));
     }
+  });
+
+  it('the fog bank drains colour as the ferry goes in, and the horizon is the fog colour', () => {
+    expect(fogDepthAt(FOG_BANK.x, FOG_BANK.z)).toBe(1);
+    expect(fogDepthAt(FOG_BANK.x, FOG_BANK.z - FOG_BANK.radiusZ - 10)).toBe(0);
+    expect(bankProfile(FOG_BANK.x + FOG_BANK.radiusX, FOG_BANK.z)).toBeCloseTo(0, 9);
+    env.fogDepth = 1;
+    syncEnvDynamics(0);
+    expect(envUniforms.uDesaturate.value).toBeGreaterThan(0.7);
+    env.fogDepth = 0;
+    setEnv({ desaturate: 0.3 });
+    expect(envUniforms.uDesaturate.value).toBeCloseTo(0.3, 9);
+    expect(ENV_GLSL).toMatch(/mix\(sky, hazeCol, haze\)/);
+  });
+
+  it('thicker air makes the lantern glow more', () => {
+    setEnv({ weather: 'clear' });
+    const clear = envUniforms.uLanternScatter.value;
+    setEnv({ weather: 'mist' });
+    expect(envUniforms.uLanternScatter.value).toBeGreaterThan(clear * 1.5);
   });
 });

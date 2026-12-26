@@ -1,13 +1,27 @@
 [
-  { "name": "01-crossing", "scene": "crossing", "t": 12, "note": "Default view: chase camera, clear night." },
-  { "name": "02-broadside", "scene": "broadside", "t": 12, "note": "Boat from the side, lantern on the water." },
-  { "name": "03-mist", "scene": "mist", "t": 20, "note": "Thick fog: sky, water and boat must fade to the same colour." },
-  { "name": "04-storm", "scene": "storm", "t": 31, "note": "Big swell; the boat must sit on the drawn surface." },
-  {
-    "name": "05-calm-high",
-    "scene": "calm-high",
-    "t": 12,
-    "env": { "lanternIntensity": 1.2 },
-    "note": "Dead calm, raised water level, seen from above."
-  }
+  { "name": "01-jetty", "scene": "jetty", "t": 12, "note": "The Old Jetty before departure: ferry alongside, town and its landmark lights behind." },
+  { "name": "02-start", "scene": "start", "t": 12, "note": "Where the game begins: the usual view, moored." },
+  { "name": "03-crossing", "scene": "crossing", "t": 14, "note": "Open water, clear night, the usual view." },
+  { "name": "04-bank-outside", "scene": "bank-outside", "t": 12, "note": "Mid-lagoon: the fog bank ahead as a soft wall." },
+  { "name": "05-fog-enter", "scene": "fog-enter", "t": 12, "note": "Entering the fog (11:58): colour starts to drain." },
+  { "name": "06-fog-deep", "scene": "fog-deep", "t": 12, "note": "Deep inside: only the boat and the lantern's glow." },
+  { "name": "07-fog-exit", "scene": "fog-exit", "t": 12, "note": "Leaving the fog, resort lights ahead." },
+  { "name": "08-far-shore", "scene": "far-shore", "t": 12, "note": "The Far Shore: rows of resort lights, the road, the pier lamp." },
+  { "name": "09-arrival", "scene": "arrival", "t": 12, "note": "Coming alongside the far jetty." },
+  { "name": "10-look-back", "scene": "look-back", "t": 12, "note": "Looking back at the Old Jetty town, lights and reflections." },
+  { "name": "11-shop-dark", "scene": "shop-dark", "t": 12, "note": "Same view with Mama Risi's shop burned: does the gap read?" },
+  { "name": "12-hero", "scene": "hero", "t": 12, "note": "The ferry three-quarter rear with the lantern." },
+  { "name": "13-talk", "scene": "talk", "t": 12, "note": "Into the boat: the test passenger seated, checks people against boat scale and light." },
+  { "name": "14-turn", "scene": "turn", "t": 12, "note": "Wake in a hard turn, seen from above." },
+  { "name": "15-broadside", "scene": "broadside", "t": 12, "note": "Side on, low: waterline, lantern on the water." },
+  { "name": "16-gate", "scene": "gate", "t": 12, "note": "Gate Nine upstream with its sodium work-lights." },
+  { "name": "17-hazards", "scene": "hazards", "t": 12, "note": "Sandbank with reeds, canoe with a lamp, net poles." },
+  { "name": "18-mist", "scene": "mist", "t": 20, "note": "Weather: mist." },
+  { "name": "19-heat-lightning", "scene": "heat-lightning", "t": 12, "note": "Weather: heat lightning, caught mid-flash." },
+  { "name": "20-drizzle", "scene": "drizzle", "t": 12, "note": "Weather: drizzle." },
+  { "name": "21-storm", "scene": "storm", "t": 31, "note": "Weather: storm." },
+  { "name": "22-calm", "scene": "calm", "t": 12, "note": "Weather: dead calm, stars in the water." },
+  { "name": "23-steps-1", "scene": "steps-1", "t": 12, "note": "Jetty steps, water at step 1." },
+  { "name": "24-steps-3", "scene": "steps-3", "t": 12, "note": "Jetty steps, water at step 3." },
+  { "name": "25-stern", "scene": "crossing", "t": 12, "camera": "stern", "note": "Low stern camera, through the wheelhouse." }
 ]

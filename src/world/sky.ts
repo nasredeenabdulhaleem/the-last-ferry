@@ -1,7 +1,8 @@
 /**
- * Phase 1 sky: a gradient night dome drawn behind everything. All colour comes
- * from `envSky`, the same function the water reflects, so the horizon line
- * always matches the fog and the water.
+ * The night sky: a dome drawn behind everything. Colour comes from `envSky`,
+ * the same function the water reflects, so the horizon always matches the fog
+ * and the water. On top of that: stars, the moon's disc, the fog bank seen
+ * from outside, and the lantern's glow in the air.
  */
 import { BackSide, Mesh, ShaderMaterial, SphereGeometry } from 'three';
 import { ENV_GLSL, envUniforms } from './env';
@@ -20,35 +21,30 @@ const fragmentShader = /* glsl */ `
 ${ENV_GLSL}
 varying vec3 vDir;
 
-float hash(vec3 p) {
-  p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
 void main() {
   vec3 dir = normalize(vDir);
   vec3 color = envSky(dir);
 
-  float hazeTop = clamp(0.05 + uFogDensity * 9.0, 0.05, 0.9);
-  float clearSky = smoothstep(0.0, hazeTop * 1.5, dir.y);
+  float hazeTop = clamp(0.1 + uFogDensity * 70.0, 0.1, 0.9);
+  float clearSky = smoothstep(0.0, hazeTop * 1.4, dir.y);
+  float cloud = envCloud(dir).x;
+  color += envStars(dir) * clearSky * (1.0 - cloud);
 
-  // Stars: one possible star per cell of a coarse grid on the dome.
-  vec3 g = dir * 190.0;
-  vec3 cell = floor(g);
-  float h = hash(cell);
-  float d = length(fract(g) - 0.5);
-  float star = step(0.992, h) * smoothstep(0.32, 0.0, d) * (0.4 + 0.6 * hash(cell + 7.0));
-  color += vec3(0.75, 0.86, 0.9) * star * uStarIntensity * clearSky;
-
-  // Moon disc.
+  // The moon: a soft-edged disc with faint seas, dimmed by cloud and haze.
   float m = dot(dir, uMoonDir);
-  color += uMoonColor * smoothstep(0.99955, 0.99975, m) * 1.6 * clearSky;
+  float disc = smoothstep(0.99962, 0.99978, m);
+  float seas = 0.78 + 0.22 * texture2D(uNoise, dir.xy * 9.0 + 0.2).r;
+  color += uMoonColor * disc * seas * 2.4 * (0.25 + 0.75 * clearSky) * (1.0 - cloud * 0.85);
 
-  color = envFinish(color);
-  gl_FragColor = vec4(color, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
+  // Below the horizon the dome is only ever seen through gaps: keep it the fog colour.
+  // The fog bank, seen from outside as a pale wall with a soft uneven top.
+  float bank = envBank(cameraPosition, dir, 60000.0);
+  // Its upper edge catches the moon.
+  vec3 bankCol = uBankColor * (1.0 - 0.5 * uFogDepth) * (1.0 + 2.2 * envLightningAt(dir)) + uMoonColor * 0.03 * smoothstep(0.0, 0.08, dir.y) * (1.0 - uFogDepth);
+  color = mix(bankCol, color, exp(-bank));
+  color += envLanternGlow(cameraPosition, dir, 500.0);
+
+  gl_FragColor = vec4(color + envDither(gl_FragCoord.xy), 1.0);
 }
 `;
 

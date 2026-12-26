@@ -11,6 +11,13 @@
  *   npm run shots -- --sizes phone        one size (desktop, phone)
  *   npm run shots -- --no-build           reuse the existing dist/
  *   npm run shots -- --phone-dpr 3        full phone pixel density (bigger files)
+ *   npm run shots -- --q low              force a quality tier (low, medium, high)
+ *   npm run shots -- --no-sheet           skip the contact sheets
+ *
+ * A moment is { name, scene, t, env?, town?, camera?, look?, canopy?, note? }:
+ * a scene from src/world/scenes.ts, a fixed world time, then optional changes.
+ * Besides the PNGs it writes stats.json (draw calls and triangles per moment,
+ * with the worst case per size) and one contact sheet per size.
  *
  * Chrome is found through CHROME_PATH, or in the usual places.
  * Headless Chrome cannot tell you the real frame rate. Test speed on devices.
@@ -24,7 +31,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 
 function parseArgs(argv) {
-  const args = { out: 'shots', url: null, build: true, only: null, sizes: ['desktop', 'phone'], phoneDpr: 2 };
+  const args = { out: 'shots', url: null, build: true, only: null, sizes: ['desktop', 'phone'], phoneDpr: 2, q: null, sheet: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -38,6 +45,8 @@ function parseArgs(argv) {
     else if (a === '--only') args.only = next().split(',');
     else if (a === '--sizes') args.sizes = next().split(',');
     else if (a === '--phone-dpr') args.phoneDpr = Number(next());
+    else if (a === '--q') args.q = next();
+    else if (a === '--no-sheet') args.sheet = false;
     else if (a === '--help' || a === '-h') {
       console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]);
       process.exit(0);
@@ -106,21 +115,59 @@ function probeInPage() {
     lumaMax: max,
     gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
     scene: ferry.scene,
+    quality: ferry.quality,
     env: ferry.getEnv(),
   };
 }
 
 const isBlank = (p) => p.colours < 24 || p.lumaMax - p.lumaMin < 10;
 
-async function openMoment(page, baseUrl, moment, errors) {
+async function openMoment(page, baseUrl, moment, errors, q) {
   const url = new URL(baseUrl);
   url.searchParams.set('shot', moment.scene);
   url.searchParams.set('t', String(moment.t ?? 12));
+  if (q) url.searchParams.set('q', q);
   errors.length = 0;
-  await page.goto(url.href, { waitUntil: 'load', timeout: 30000 });
-  await page.waitForFunction(() => window.__ferry && window.__ferry.isReady, { timeout: 20000 });
-  if (moment.env) await page.evaluate((env) => void window.__ferry.setEnv(env), moment.env);
+  // A busy machine can take a long time over shader compiles: wait generously, and try again once or twice.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await page.goto(url.href, { waitUntil: 'load', timeout: 120000 });
+      await page.waitForFunction(() => window.__ferry && window.__ferry.isReady, { timeout: 120000 });
+      break;
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      errors.length = 0;
+    }
+  }
+  const { env, town, camera, look, canopy } = moment;
+  await page.evaluate(
+    async (patch) => {
+      window.__ferry.apply(patch);
+      await window.__ferry.whenIdle();
+    },
+    { env, town, camera, look, canopy },
+  );
   return page.evaluate(probeInPage);
+}
+
+/** One picture of all the pictures of a size, so a whole round can be looked at in one go. */
+async function contactSheet(browser, outDir, size, files, viewport) {
+  const cols = size === 'phone' ? 8 : 4;
+  const tileW = size === 'phone' ? 240 : 480;
+  const tileH = Math.round((tileW * viewport.height) / viewport.width);
+  const rows = Math.ceil(files.length / cols);
+  const tiles = files
+    .map(
+      (f) =>
+        `<figure><img src="data:image/png;base64,${readFileSync(resolve(outDir, f)).toString('base64')}"><figcaption>${f.replace(`.${size}.png`, '')}</figcaption></figure>`,
+    )
+    .join('');
+  const html = `<style>body{margin:0;background:#0b0f10;display:grid;grid-template-columns:repeat(${cols},${tileW}px);gap:4px;padding:4px;font:11px ui-monospace,Menlo,monospace;color:#cfd8d6}figure{margin:0;position:relative}img{width:${tileW}px;height:${tileH}px;display:block}figcaption{position:absolute;left:4px;top:3px;text-shadow:0 0 3px #000,0 0 3px #000}</style>${tiles}`;
+  const page = await browser.newPage();
+  await page.setViewport({ width: cols * (tileW + 4) + 4, height: rows * (tileH + 4) + 4, deviceScaleFactor: 1 });
+  await page.setContent(html, { waitUntil: 'load' });
+  await page.screenshot({ path: resolve(outDir, `sheet.${size}.png`), type: 'png' });
+  await page.close();
 }
 
 async function launchWorking(chromePath, baseUrl, moment) {
@@ -148,7 +195,7 @@ async function launchWorking(chromePath, baseUrl, moment) {
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.setViewport({ width: 640, height: 400 });
-      const probe = await openMoment(page, baseUrl, moment, errors);
+      const probe = await openMoment(page, baseUrl, moment, errors, null);
       await page.close();
       if (isBlank(probe)) throw new Error(`blank canvas (${probe.colours} colours, gpu ${probe.gpu})`);
       return { browser, attempt: attempt.name, gpu: probe.gpu };
@@ -198,6 +245,8 @@ async function main() {
     gpu,
     note: 'Draw calls and triangles come from renderer.info for one frame. Headless Chrome cannot measure real frame rate.',
     sizes: Object.fromEntries(args.sizes.map((s) => [s, viewports[s]])),
+    budgets: { desktop: { drawCalls: 120, triangles: 400000 }, phone: { drawCalls: 70, triangles: 150000 } },
+    worst: {},
     moments: {},
   };
   const problems = [];
@@ -217,10 +266,16 @@ async function main() {
       if (size === 'phone') await page.setUserAgent(PHONE_UA);
       await page.setViewport(viewports[size]);
 
+      const files = [];
+      const worst = { drawCalls: 0, triangles: 0, drawCallsAt: '', trianglesAt: '', quality: '' };
       for (const moment of moments) {
-        const probe = await openMoment(page, baseUrl, moment, errors);
+        const probe = await openMoment(page, baseUrl, moment, errors, args.q);
         const file = `${moment.name}.${size}.png`;
         await page.screenshot({ path: resolve(outDir, file), type: 'png' });
+        files.push(file);
+        worst.quality = probe.quality;
+        if (probe.stats.drawCalls > worst.drawCalls) Object.assign(worst, { drawCalls: probe.stats.drawCalls, drawCallsAt: moment.name });
+        if (probe.stats.triangles > worst.triangles) Object.assign(worst, { triangles: probe.stats.triangles, trianglesAt: moment.name });
         const blank = isBlank(probe);
         if (blank) problems.push(`${file}: canvas looks blank (${probe.colours} colours)`);
         for (const e of errors) problems.push(`${file}: ${e}`);
@@ -233,6 +288,7 @@ async function main() {
           textures: probe.stats.textures,
           programs: probe.stats.programs,
           buffer: `${probe.stats.width}x${probe.stats.height}`,
+          quality: probe.quality,
           colours: probe.colours,
         };
         console.log(
@@ -240,6 +296,12 @@ async function main() {
         );
       }
       await page.close();
+      report.worst[size] = worst;
+      const budget = report.budgets[size];
+      console.log(`  ${size} worst: ${worst.drawCalls} calls (${worst.drawCallsAt}), ${worst.triangles} tris (${worst.trianglesAt}), tier ${worst.quality}`);
+      if (worst.drawCalls >= budget.drawCalls) problems.push(`${size}: ${worst.drawCalls} draw calls at ${worst.drawCallsAt}, budget is under ${budget.drawCalls}`);
+      if (worst.triangles >= budget.triangles) problems.push(`${size}: ${worst.triangles} triangles at ${worst.trianglesAt}, budget is under ${budget.triangles}`);
+      if (args.sheet) await contactSheet(browser, outDir, size, files, viewports[size]);
     }
   } finally {
     await browser.close();

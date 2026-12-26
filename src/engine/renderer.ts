@@ -1,9 +1,10 @@
 /**
- * Renderer setup: WebGL 2, filmic tone mapping, sRGB output, resize handling
- * and recovery when the browser takes the graphics context away.
+ * Renderer setup: WebGL 2, resize handling (inside the tier's pixel budget)
+ * and recovery when the browser takes the graphics context away. Tone mapping
+ * and display encoding happen in the finishing pass (post.ts), not here.
  */
-import { ACESFilmicToneMapping, SRGBColorSpace, WebGLRenderer, type PerspectiveCamera } from 'three';
-import type { Quality } from './quality';
+import { LinearSRGBColorSpace, NoToneMapping, WebGLRenderer, type PerspectiveCamera } from 'three';
+import { pixelRatioFor, type Quality } from './quality';
 
 export interface Engine {
   readonly renderer: WebGLRenderer;
@@ -12,6 +13,7 @@ export interface Engine {
   resize(camera: PerspectiveCamera): boolean;
   /** Extra factor on the pixel ratio (1 = tier default). Lower it first when frames are slow. */
   setResolutionScale(scale: number): void;
+  readonly resolutionScale: number;
   onContextLost(fn: () => void): void;
   onContextRestored(fn: () => void): void;
   dispose(): void;
@@ -28,15 +30,18 @@ export function webgl2Available(): boolean {
 export function createEngine(canvas: HTMLCanvasElement, quality: Quality): Engine {
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: quality.antialias,
+    // The scene is drawn into a multisampled buffer by the finishing pass.
+    antialias: false,
+    depth: false,
     alpha: false,
     powerPreference: 'high-performance',
     stencil: false,
   });
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  renderer.toneMapping = NoToneMapping;
   renderer.setClearColor(0x04161c, 1);
+  // Several passes make one frame: statistics are reset by the main loop, once per frame.
+  renderer.info.autoReset = false;
 
   let resolutionScale = 1;
   let lastW = 0;
@@ -64,7 +69,7 @@ export function createEngine(canvas: HTMLCanvasElement, quality: Quality): Engin
     resize(camera) {
       const w = Math.max(1, canvas.clientWidth);
       const h = Math.max(1, canvas.clientHeight);
-      const ratio = Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio) * resolutionScale;
+      const ratio = pixelRatioFor(quality, w, h, window.devicePixelRatio || 1) * resolutionScale;
       if (w === lastW && h === lastH && ratio === lastRatio) return false;
       lastW = w;
       lastH = h;
@@ -72,10 +77,11 @@ export function createEngine(canvas: HTMLCanvasElement, quality: Quality): Engin
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // Keep the horizontal view on tall phone screens from getting too narrow.
-      camera.fov = camera.aspect < 1 ? 62 : 46;
       camera.updateProjectionMatrix();
       return true;
+    },
+    get resolutionScale() {
+      return resolutionScale;
     },
     setResolutionScale(scale) {
       resolutionScale = Math.min(1, Math.max(0.4, scale));
