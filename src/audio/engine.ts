@@ -169,6 +169,8 @@ export interface EngineStats {
   radio: { on: boolean; mode: RadioMode; signal: string };
   /** Lines spoken so far, by what was heard: a recording, the murmur, nothing; how many were on the radio; how many were lost to spray. */
   spoken: { recording: number; murmur: number; silent: number; radio: number; lost: number };
+  /** Recordings fetched ahead of their line, fetched only once the line had begun, the bytes of both, and how many recordings were really started (a line skipped before its file arrived is not). */
+  voiceFetch: { ahead: number; late: number; bytes: number; played: number };
 }
 
 type AudioContextCtor = new (options?: AudioContextOptions) => AudioContext;
@@ -183,6 +185,9 @@ const GESTURES = ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click'] as
 const LOOKAHEAD = 0.3;
 const TICK_MS = 50;
 const APPLY_EVERY = 0.04;
+/** Recordings fetched ahead of the line being spoken, and how far down the story file to look for them. */
+const VOICE_PREFETCH = 5;
+const VOICE_LOOKAHEAD = 14;
 
 export class AudioEngine {
   readonly radio: RadioApi;
@@ -223,6 +228,14 @@ export class AudioEngine {
   private radioMode: RadioMode = 'on';
   private lastIntegrityFog = -1;
   private passengerVoice: PlayingVoice | null = null;
+  /** Recordings being fetched now (url -> the fetch), so a line never downloads twice. */
+  private readonly loading = new Map<string, Promise<AudioBuffer | null>>();
+  /** Recordings fetched: ahead of their line, or only when the line was already being spoken; their bytes; and how many were really started. */
+  private readonly voiceFetch = { ahead: 0, late: 0, bytes: 0, played: 0 };
+  /** The night's spoken lines in story order (`character/lineId`), and where each one is in it. */
+  private voiceOrder: { character: string; lineId: string }[] = [];
+  private voiceAt = new Map<string, number[]>();
+  private voiceNight: NightKey | null = null;
   private radioVoice: PlayingVoice | null = null;
   private gesturesBound = false;
   private warned = new Set<string>();
@@ -520,6 +533,7 @@ export class AudioEngine {
       },
       radio: { on: this.radioOn, mode: this.radioMode, signal: this.radioFog.signal },
       spoken: { ...this.spoken },
+      voiceFetch: { ...this.voiceFetch },
     };
   }
 
@@ -682,6 +696,7 @@ export class AudioEngine {
     // A line drowned by spray is never worth a recording: the murmur's trace does it.
     const files = opts.lost ? [] : this.library.find(character, night, lineId);
     if (files.length === 0) {
+      this.prefetchAfter(character, lineId, night);
       murmur();
       return handle;
     }
@@ -696,18 +711,76 @@ export class AudioEngine {
           playing = this.sound?.playRecording(buffer, target, this.now(), gain) ?? null;
           this[slot] = playing;
         });
+        if (playing) this.voiceFetch.played++;
         handle.duration = buffer.duration;
         return settle(handle.duration);
       }
       // No file could be played: fall back to the murmur.
       murmur();
     })();
+    // After this line's own file has been asked for: the next few.
+    this.prefetchAfter(character, lineId, night);
     return handle;
   }
 
-  private async load(url: string): Promise<AudioBuffer | null> {
+  /**
+   * The night's spoken lines, in the order the story file has them. With it
+   * the recordings of the next few lines are fetched and decoded while the
+   * current one plays, so a voice starts on time. Nothing is fetched before
+   * the player's first touch (there is no sound context to decode into), and
+   * only lines that have a recording are fetched at all.
+   */
+  prepareVoices(lines: readonly { character: string; lineId: string }[], night?: NightKey): void {
+    this.voiceOrder = lines.map((l) => ({ character: speakerKey(l.character), lineId: l.lineId }));
+    this.voiceAt = new Map();
+    this.voiceNight = night ?? null;
+    this.voiceOrder.forEach((l, i) => {
+      const key = `${l.character}/${l.lineId}`;
+      const at = this.voiceAt.get(key);
+      if (at) at.push(i);
+      else this.voiceAt.set(key, [i]);
+    });
+    // The night's opening lines, once sound is running.
+    this.later(1.2, () => this.prefetchFrom(0, this.voiceNight ?? this.params.night, VOICE_PREFETCH));
+  }
+
+  /** Fetch ahead from every place this line stands in the night's order (a line said in two scenes has two). */
+  private prefetchAfter(character: string, lineId: string, night: NightKey): void {
+    const at = this.voiceAt.get(`${character}/${lineId}`);
+    if (!at) return;
+    for (const i of at.slice(0, 3)) this.prefetchFrom(i + 1, night, at.length > 1 ? 3 : VOICE_PREFETCH);
+  }
+
+  private prefetchFrom(start: number, night: NightKey, count: number): void {
+    if (!this.ctx || !this.live()) return;
+    const urls: string[] = [];
+    for (let i = start; i < this.voiceOrder.length && i < start + VOICE_LOOKAHEAD && urls.length < count; i++) {
+      const line = this.voiceOrder[i] as { character: string; lineId: string };
+      const file = this.library.find(line.character, night, line.lineId)[0];
+      if (file && !urls.includes(file.url)) urls.push(file.url);
+    }
+    // One after another, nearest first: the line being spoken has the connection to itself.
+    void (async () => {
+      for (const url of urls) if (!this.decoded.has(url)) await this.load(url, true);
+    })();
+  }
+
+  private load(url: string, ahead = false): Promise<AudioBuffer | null> {
     const cached = this.decoded.get(url);
-    if (cached) return cached;
+    if (cached) {
+      // Used again: keep it longest.
+      this.decoded.delete(url);
+      this.decoded.set(url, cached);
+      return Promise.resolve(cached);
+    }
+    const running = this.loading.get(url);
+    if (running) return running;
+    const job = this.fetchRecording(url, ahead).finally(() => this.loading.delete(url));
+    this.loading.set(url, job);
+    return job;
+  }
+
+  private async fetchRecording(url: string, ahead: boolean): Promise<AudioBuffer | null> {
     const ctx = this.ctx;
     if (!ctx || typeof fetch !== 'function') return null;
     try {
@@ -724,6 +797,9 @@ export class AudioEngine {
         if (oldest !== undefined) this.decoded.delete(oldest);
       }
       this.decoded.set(url, buffer);
+      if (ahead) this.voiceFetch.ahead++;
+      else this.voiceFetch.late++;
+      this.voiceFetch.bytes += data.byteLength;
       return buffer;
     } catch (err) {
       this.warn(`could not play recording ${url}: ${err instanceof Error ? err.message : String(err)}`);

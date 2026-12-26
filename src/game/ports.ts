@@ -271,6 +271,11 @@ export interface AudioPort {
   speak(line: SpokenLine): void | Promise<number>;
   /** Optional. Every `# sfx:<id>` the night about to be played can ask for, so their sound files can be fetched ahead in idle moments. */
   prepare?(sfxIds: readonly string[]): void;
+  /**
+   * Optional. Every line the night about to be played can speak, in the order the story file has
+   * them, so recorded voices can be fetched a few lines ahead of the one being spoken.
+   */
+  prepareVoices?(lines: readonly { speakerId: string; lineId: string }[]): void;
   /** The line was skipped or ended early. */
   stopSpeech(): void;
   /** The bell on the boat. */

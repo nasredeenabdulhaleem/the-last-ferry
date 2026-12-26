@@ -68,8 +68,12 @@ speech) under the owner's own account by `tools/audio/generate.mjs`, then
 trimmed and levelled with [FFmpeg](https://ffmpeg.org/) (LGPL/GPL; a tool, not
 shipped). The licence of ElevenLabs output is that of the plan the account
 was on when a file was made; **the owner must confirm that plan's terms
-(commercial use, attribution) before release.** No recordings of real people
-and no third-party sample libraries are included. Any recording of a real
+(commercial use, attribution) before release.** Every spoken line has a
+generated voice: each character is read by one shared ElevenLabs Voice Library
+voice (a synthetic voice its owner shared with the library; the casting table,
+with the voice names and ids, is in `GENERATED.md`), and the Voice Library's
+own terms apply to them as well. Nobody was cloned for this game. No
+recordings of real people and no third-party sample libraries are included. Any recording of a real
 voice added later must be credited here.
 
 Anything else added later must be listed here with its author, source and

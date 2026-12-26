@@ -1,22 +1,269 @@
 {
-  "note": "creditsPerChar is what eleven_v4_turbo was measured to cost on this account (86 credits for 808 characters), rounded up. Voice table for tools/audio/generate.mjs. Only the two radio hosts are voiced; passengers stay as murmurs (the owner's brief). Voices are shared ElevenLabs Voice Library voices saved in the owner's account; nobody was cloned. `find` is matched against the account's voice names at run time, so no voice id is stored here.",
+  "note": "Casting table for tools/audio/generate.mjs: one voice for each speaker folder (the folder is what the game computes: src/audio/characters.ts `speakerKey`). All are shared ElevenLabs Voice Library voices, used by their public voice id; nobody was cloned, and nothing was added to the account. `doubles` gives the settings for a second speaker prefix that shares the folder and the voice. Kunle and Blessing from tomorrow speak under the plain prefix, so they sound exactly like themselves. creditsPerChar is what eleven_v4_turbo was measured to cost on the account in use on 2026-12-26 (starter tier: 0.2 a character, rounded for each call); the earlier radio run, on another account, measured about 0.11. `find` is the older way to name a voice (matched against the voices saved in the account) and is used only when there is no voiceId.",
   "model": "eleven_v4_turbo",
-  "creditsPerChar": 0.115,
+  "creditsPerChar": 0.2,
   "outputFormat": "mp3_44100_128",
   "level": -16,
-  "nights": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "bitrate": "40k",
+  "floor": 2000,
+  "concurrency": 3,
+  "nights": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
   "characters": {
     "sunny": {
       "who": "Midnight Sunny: warm, unhurried late-night host of Radio Kelewe, in his fifties",
       "find": "Chris Razor",
       "voice": "Chris Razor - Deep baritone",
-      "settings": { "stability": 0.55, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": true, "speed": 0.94 }
+      "settings": {
+        "stability": 0.55,
+        "similarity_boost": 0.8,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.94
+      },
+      "voiceId": "rMJodh91iM1jfBvieQBn"
     },
     "stranger": {
       "who": "The replacement announcer: stiff, formal, flat. He says \"Radio Kelewa\" on purpose; the text is voiced exactly as written",
       "find": "Richard - Calm Ghanaian Professional",
       "voice": "Richard - Calm Ghanaian Professional",
-      "settings": { "stability": 0.85, "similarity_boost": 0.75, "style": 0, "use_speaker_boost": true, "speed": 0.97 }
+      "settings": {
+        "stability": 0.85,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.97
+      },
+      "voiceId": "dInDfi2rwzYkrgMV18kn"
+    },
+    "tari": {
+      "who": "Tari, 34, the pilot: dry, kind, stubborn. The bible never says man or woman, so the voice is one its owner labels gender-neutral",
+      "voice": "Chief - Sweet & Soft",
+      "voiceId": "7wG0a43RR3x4NLEXvjoD",
+      "settings": {
+        "stability": 0.55,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.98
+      },
+      "doubles": {
+        "OTHER TARI": {
+          "who": "the Tari from tomorrow: the same voice, a little steadier and slower",
+          "settings": {
+            "stability": 0.7,
+            "similarity_boost": 0.75,
+            "style": 0,
+            "use_speaker_boost": true,
+            "speed": 0.94
+          }
+        }
+      }
+    },
+    "dauda": {
+      "who": "Dauda, the ticket seller, an older man, Tari's closest friend",
+      "voice": "Ugochukwu - Engaging and Warm",
+      "voiceId": "nw6EIXCsQ89uJMjytYb8",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.97
+      }
+    },
+    "mama-risi": {
+      "who": "Mama Risi, the fish seller, an older woman who knows everybody's business",
+      "voice": "Mama Adunni - Warm Nigerian Storyteller",
+      "voiceId": "QZLbid8N3SmCTwflu4O4",
+      "settings": {
+        "stability": 0.45,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "nengi": {
+      "who": "Nengi, 9: a light young voice (the library has no Nigerian child voice)",
+      "voice": "Ashley Ajayi - Gentle Young Female",
+      "voiceId": "iaWnHkEuR3TZB2Ylu2WG",
+      "settings": {
+        "stability": 0.4,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1.04
+      }
+    },
+    "girl": {
+      "who": "The hooded child on the jetty: a light, quiet young voice",
+      "voice": "Princess - Calm, Natural and Conversational",
+      "voiceId": "EYQ7WzWOUhRLHwL7i08O",
+      "settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "boma": {
+      "who": "Boma, Nengi's mother, night operator at Gate Nine",
+      "voice": "Tolani - Clear, Strong and Direct",
+      "voiceId": "JMwQvjJt08OhYlPBWeyc",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "halima": {
+      "who": "Halima Sani, inspector from the capital: precise and tired",
+      "voice": "Ifeoma Odumodu - Nigerian Narrator",
+      "voiceId": "reGkImJki7uJOve2F4A0",
+      "settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      },
+      "doubles": {
+        "OTHER HALIMA": {
+          "who": "the Halima from tomorrow: the same voice, a little steadier and slower",
+          "settings": {
+            "stability": 0.75,
+            "similarity_boost": 0.75,
+            "style": 0,
+            "use_speaker_boost": true,
+            "speed": 0.95
+          }
+        }
+      }
+    },
+    "kunle": {
+      "who": "Kunle, the groom, a young man",
+      "voice": "Dayo - Clear, Direct and Natural",
+      "voiceId": "zwbf3iHXH6YGoTCPStfx",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "ifeoma": {
+      "who": "Ifeoma, the bride, a young woman",
+      "voice": "Adeola - Warm, Engaging and Soft",
+      "voiceId": "tMe86XfyOYDzkWDEk6AQ",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "ese": {
+      "who": "Nurse Ese, runs the clinic nearly alone",
+      "voice": "Ngozi - Calm & Descriptive",
+      "voiceId": "QqgW7xZ3mjIAgZVFMwJz",
+      "settings": {
+        "stability": 0.55,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "wariso": {
+      "who": "Mr Wariso, the resort owner, an older man of money",
+      "voice": "Kabiyesi - Narrator",
+      "voiceId": "tO1uHdq6nnevWwcwg3Ko",
+      "settings": {
+        "stability": 0.55,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "blessing": {
+      "who": "Blessing, a young mother-to-be, very calm",
+      "voice": "Ololade Awaye - Calm and Natural",
+      "voiceId": "Z8dg0fyk7p6js7cQ7lgi",
+      "settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.97
+      }
+    },
+    "ebi": {
+      "who": "Papa Ebi, an old fish and crab seller (the game files him under `ebi`)",
+      "voice": "Joje - Deep and Warm",
+      "voiceId": "VpoCjf19iLn8qVRzTJsi",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.96
+      }
+    },
+    "zainab": {
+      "who": "Corper Zainab, a young teacher on her service year",
+      "voice": "Ify - Clear, Confident, Expressive",
+      "voiceId": "b8XX4QShLFkd3yZQlz8T",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "felix": {
+      "who": "Felix, the resort's night guard, earnest, a little Pidgin",
+      "voice": "Awaye - Calm and Natural",
+      "voiceId": "qsiRIDxZEoXB7eXEuRFz",
+      "settings": {
+        "stability": 0.45,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1
+      }
+    },
+    "tonye": {
+      "who": "Tonye, a young man carrying the wedding jacket",
+      "voice": "Olamide - Conversational",
+      "voiceId": "8L53MDQFE8FzIw7uiRtS",
+      "settings": {
+        "stability": 0.45,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 1.02
+      }
     }
   }
 }

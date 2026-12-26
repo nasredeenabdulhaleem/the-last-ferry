@@ -24,6 +24,10 @@ export default defineConfig(({ mode }) => {
       target: 'es2022',
       sourcemap: false,
       chunkSizeWarningLimit: 800,
+      // A sound file is never folded into the program as text, however small (Vite does that under
+      // 4 kB): a one-word recorded line must stay a file of its own, fetched when it is spoken, or
+      // hundreds of them would ride in the first download.
+      assetsInlineLimit: (file: string) => (/\.(mp3|ogg|m4a|wav)$/.test(file) ? false : undefined),
       rolldownOptions: {
         output: {
           // The two libraries change far less often than the game: each gets its own file, so a
@@ -34,6 +38,10 @@ export default defineConfig(({ mode }) => {
             groups: [
               { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
               { name: 'ink', test: /node_modules[\\/]inkjs[\\/]/, priority: 2 },
+              // The table of recorded voice lines (one address a line, a few thousand of them; the
+              // recordings themselves are fetched one by one as they are spoken) changes only when
+              // voices are added: its own file too, so it is not downloaded again with every game fix.
+              { name: 'voices', test: /src[\\/]audio[\\/]voiceGlob\.ts$/, priority: 2 },
             ],
           },
         },

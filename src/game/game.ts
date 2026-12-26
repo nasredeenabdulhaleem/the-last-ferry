@@ -12,6 +12,7 @@ import type { SaveGame, Settings, SlotIndex, TownState } from '../save';
 import {
   NightRunner,
   SMOOTH,
+  parseLine,
   nightTitle as bibleTitle,
   personIdOf,
   personName,
@@ -819,6 +820,8 @@ export class Game {
     this.audio.setNight(night);
     // Every sound the night's story can ask for, so the sound can have them ready.
     if (data) this.audio.prepare?.([...new Set([...data.json.matchAll(/sfx:([a-z0-9_]+)/g)].map((m) => m[1] as string))]);
+    // And every line it can speak, in the file's order, so a recorded voice can be fetched a little ahead.
+    if (data && this.audio.prepareVoices) this.audio.prepareVoices(spokenLinesOf(data.json));
     this.audio.setPhase(this._scene.phase);
     this.audio.radio(this._scene.radio);
     this.pushSettings(this.settings);
@@ -1358,6 +1361,32 @@ function slug(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Every line a compiled night can speak, in the order the file has them: who
+ * says it and the id of its recording. Read straight from the compiled JSON
+ * (a line of the story is one `"^NAME: words"` string, its tags the strings
+ * after it), so lines behind choices and conditions are all there. Choice
+ * labels and stage directions are not speech and are left out.
+ */
+export function spokenLinesOf(json: string): { speakerId: string; lineId: string }[] {
+  const out: { speakerId: string; lineId: string }[] = [];
+  const re = /"\^([A-Z][A-Z ]*[A-Z]: (?:[^"\\]|\\.)*)"((?:,"#","\^(?:[^"\\]|\\.)*","\/#")*)/g;
+  const unquote = (quoted: string): string => {
+    try {
+      return JSON.parse(`"${quoted}"`) as string;
+    } catch {
+      return quoted;
+    }
+  };
+  for (const m of json.matchAll(re)) {
+    const tags = [...(m[2] as string).matchAll(/"\^((?:[^"\\]|\\.)*)"/g)].map((t) => unquote(t[1] as string));
+    const line = parseLine(unquote(m[1] as string), tags);
+    if (!line || line.kind !== 'speech') continue;
+    out.push({ speakerId: line.speakerId, lineId: line.tags.id ? slug(line.tags.id) : hashLineId(line.text) });
+  }
+  return out;
 }
 
 /** The same rule as src/audio/lineId.ts (`h-` + FNV-1a of the normalised text); game.test.ts checks they agree. */

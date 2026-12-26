@@ -164,6 +164,7 @@ export interface GameAudioPort extends AudioPort {
 export function createAudioPort(engine: AudioEngine): GameAudioPort {
   const unknown: string[] = [];
   const guessed: string[] = [];
+  let epilogue = false;
   return {
     engine,
     unknownSfx: unknown,
@@ -193,7 +194,7 @@ export function createAudioPort(engine: AudioEngine): GameAudioPort {
       engine.radio.set(state, { caption: false });
     },
     speak(line) {
-      const opts = { id: line.lineId, lost: line.lost };
+      const opts = { id: line.lineId, lost: line.lost, ...(epilogue ? { night: 'epilogue' as const } : {}) };
       const handle = line.radio ? engine.radio.say(line.text, { ...opts, host: line.speakerId }) : engine.speak(line.speakerId, line.text, opts);
       // A recording has its own length (a murmur is made to the line's): tell the game, so the text waits for the voice.
       return handle.source === 'recording' ? handle.ready.then(() => (handle.source === 'recording' ? handle.duration : 0)) : undefined;
@@ -213,7 +214,12 @@ export function createAudioPort(engine: AudioEngine): GameAudioPort {
       engine.cue('bell');
     },
     setNight(night) {
+      // The last scene is kept as "night 13": its recordings are in voices/<character>/epilogue/.
+      epilogue = night > 12;
       engine.setNight(night);
+    },
+    prepareVoices(lines) {
+      engine.prepareVoices(lines.map((l) => ({ character: l.speakerId, lineId: l.lineId })), epilogue ? 'epilogue' : undefined);
     },
     setPhase(phase) {
       // The recap is heard with the screen black: the radio in front, the world held back.

@@ -252,7 +252,7 @@ function start(): FerryHook {
     const sound = createAudio();
     const port = createAudioPort(sound);
     // What the story asked the sound for, counted (tools check that cues really fire).
-    const heard = { sfx: {} as Record<string, number>, speak: 0, music: 0, radio: 0, bell: 0, captions: [] as string[] };
+    const heard = { sfx: {} as Record<string, number>, speak: 0, music: 0, radio: 0, bell: 0, captions: [] as string[], lines: [] as { who: string; id: string; radio: boolean; lost: boolean; source: string; seconds: number }[] };
     sound.on('caption', (c) => {
       heard.captions.push(c.text);
       if (heard.captions.length > 200) heard.captions.shift();
@@ -265,7 +265,16 @@ function start(): FerryHook {
       },
       speak(line) {
         heard.speak++;
-        return port.speak(line);
+        const voice = port.speak(line);
+        // What each line was given (tools check that recorded voices really play): a promise means a recording was found.
+        const entry = { who: line.speakerId, id: line.lineId, radio: line.radio, lost: line.lost, source: voice ? 'recording' : 'murmur', seconds: 0 };
+        heard.lines.push(entry);
+        if (heard.lines.length > 600) heard.lines.shift();
+        if (voice) void voice.then((seconds) => {
+          entry.seconds = seconds;
+          if (!(seconds > 0)) entry.source = 'murmur';
+        }, () => undefined);
+        return voice;
       },
       music(id) {
         heard.music++;
@@ -501,7 +510,7 @@ function start(): FerryHook {
         sfx: audio.unknownSfx.slice(),
         sfxGuessed: audio.guessedSfx.slice(),
       }),
-      audio: () => ({ ...sound.stats(), state: sound.state, params: sound.getParams(), volumes: sound.getVolumes(), heard: { ...heard, sfx: { ...heard.sfx }, captions: heard.captions.slice() } }),
+      audio: () => ({ ...sound.stats(), state: sound.state, params: sound.getParams(), volumes: sound.getVolumes(), heard: { ...heard, sfx: { ...heard.sfx }, captions: heard.captions.slice(), lines: heard.lines.map((l) => ({ ...l })) } }),
       people: () => [...real.stage.people.all()].filter((p) => p.root.parent !== null).map((p) => p.id),
       thumbnail,
     };

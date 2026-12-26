@@ -1,10 +1,15 @@
 # Voice recordings
 
-The game ships with no voice acting. Every line is spoken as a soft, wordless
-murmur made in code. If you record a real voice for a line (Midnight Sunny's
-show, or anybody else), put the file in this folder under the right name and
-the game plays it instead of the murmur for that line. No code changes. Lines
-without a file keep the murmur. An empty folder is fine.
+Every spoken line of the story has a generated voice recording in this folder
+(made by `tools/audio/generate.mjs`; the casting and every file are listed in
+`assets/audio/GENERATED.md`). A line with no file is spoken as a soft,
+wordless murmur made in code. If you record a real voice for a line, put the
+file in this folder under the right name (replacing the generated one) and the
+game plays it for that line. No code changes. Delete a file and that line goes
+back to the murmur. An empty folder is fine.
+
+Nothing here is in the first download: a recording is fetched when its line is
+spoken, and the next few lines' recordings are fetched a little ahead.
 
 ## The rule
 
@@ -37,8 +42,8 @@ For the main cast, one of these folder names, exactly:
 | `stranger` | The stiff replacement radio announcer |
 
 Anybody else (the one-night passengers) uses their name from the story file in
-lowercase, with a hyphen for every space: `zainab`, `felix`, `tonye`,
-`papa-ebi`. The short names the story files use for the main cast land in the
+lowercase, with a hyphen for every space: `zainab`, `felix`, `tonye`. Papa
+Ebi is `ebi` (his id in the story's seat table). The short names the story files use for the main cast land in the
 folders above: `risi` is `mama-risi`, `announcer` is `stranger`, and the
 "other" Halima, Tari, Kunle and Blessing (`halima2`, `tari2`, `kunle2`,
 `blessing2`, `OTHER HALIMA:`) share the folder of the person they are.

@@ -211,6 +211,19 @@ describe('without Web Audio', () => {
     expect(texts).toEqual(['[a tin whistle tune]']);
   });
 
+  it('fetches no recording ahead while there is no sound (before the first touch)', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.reject(new Error('no network in tests')));
+    const audio = new AudioEngine({ voiceFiles: { '/v/voices/tari/n01/h-00000001.mp3': 'a', '/v/voices/dauda/n01/h-00000002.mp3': 'b' } });
+    audio.prepareVoices([{ character: 'tari', lineId: 'h-00000001' }, { character: 'dauda', lineId: 'h-00000002' }]);
+    const said = audio.speak('tari', 'Good evening.', { id: 'h-00000001' });
+    await said.ready;
+    expect(said.source).toBe('silent');
+    expect(fetched).not.toHaveBeenCalled();
+    expect(audio.stats().voiceFetch).toEqual({ ahead: 0, late: 0, bytes: 0, played: 0 });
+    audio.dispose();
+    fetched.mockRestore();
+  });
+
   it('warns once about badly named recordings and ignores them', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const audio = new AudioEngine({ voiceFiles: { '/v/voices/girl/night1/a.ogg': 'x', '/v/voices/girl/n01/ok.ogg': 'y' } });

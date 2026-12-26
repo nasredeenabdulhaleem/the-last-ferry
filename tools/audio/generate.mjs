@@ -9,12 +9,20 @@
 //   node tools/audio/generate.mjs --budget 500 --floor 2500 ...and never let the balance fall under 2500
 //   node tools/audio/generate.mjs --only bell,creak         only these cues (derived cues follow their source)
 //   node tools/audio/generate.mjs --sfx | --voices          one category
-//   node tools/audio/generate.mjs --voices --nights 1,2     radio lines of these nights (default: voices.json)
+//   node tools/audio/generate.mjs --voices --nights 1,2     spoken lines of these nights (default: voices.json; 13 is the epilogue)
+//   node tools/audio/generate.mjs --voices --only tari,h-0a1b2c3d   only these speakers or line ids
+//   node tools/audio/generate.mjs --voices --retake h-0a1b2c3d --budget 50   make these lines again with another seed
 //   node tools/audio/generate.mjs --reprocess               redo post-processing from tools/audio/raw (no API)
 //   node tools/audio/generate.mjs --manifest                only rewrite assets/audio/GENERATED.md + generated.json
 //
+// The spoken lines come from tools/audio/speech-lines.json (every line the game
+// can hand to `speak`; make it with `node tools/audio/speech-lines.mjs`), the
+// casting from tools/audio/voices.json. Nights are voiced in story order and
+// whole: a night that does not fit the budget is left out entirely.
+//
 // The key is read from .env (ELEVEN_LABS_API_KEY) by api.mjs and is never
-// printed. Without --budget nothing is sent to the API.
+// printed. Without --budget nothing is sent to the API. The balance is never
+// taken under the floor (--floor, default `floor` in voices.json).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -27,7 +35,7 @@ const DRY = flag('dry-run');
 const REPROCESS = flag('reprocess');
 const MANIFEST_ONLY = flag('manifest');
 const BUDGET = value('budget') === undefined ? 0 : Number(value('budget'));
-const FLOOR = value('floor') === undefined ? 0 : Number(value('floor'));
+const RETAKE = value('retake') ? new Set(value('retake').split(',')) : null;
 const ONLY = value('only') ? new Set(value('only').split(',')) : null;
 const DO_SFX = flag('sfx') || !flag('voices');
 const DO_VOICES = flag('voices') || !flag('sfx');
@@ -36,6 +44,8 @@ const here = (...p) => path.join(ROOT, 'tools/audio', ...p);
 const SFX = JSON.parse(fs.readFileSync(here('sfx.json'), 'utf8'));
 const VOICES = JSON.parse(fs.readFileSync(here('voices.json'), 'utf8'));
 const NIGHTS = (value('nights') ? value('nights').split(',').map(Number) : VOICES.nights);
+const FLOOR = value('floor') === undefined ? (VOICES.floor ?? 0) : Number(value('floor'));
+const CONCURRENCY = Math.max(1, Number(value('concurrency') ?? VOICES.concurrency ?? 1));
 const MANIFEST = path.join(ROOT, 'assets/audio/generated.json');
 const manifest = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : { files: [], spend: [] };
 const today = new Date().toISOString().slice(0, 10);
@@ -129,14 +139,26 @@ if (DO_SFX) {
     });
   }
 }
-let radioLines = [];
+let speechLines = [];
+/** The casting for one line: the folder's voice, with the settings of a double (`OTHER TARI`) if the line is one. */
+function castOf(l) {
+  const c = VOICES.characters[l.character];
+  if (!c) return null;
+  const double = c.doubles?.[l.speaker];
+  return double ? { ...c, ...double, doubleOf: l.speaker } : c;
+}
 if (DO_VOICES) {
-  const file = here('radio-lines.json');
-  if (!fs.existsSync(file)) console.log('voices: tools/audio/radio-lines.json is missing; run `node tools/audio/radio-lines.mjs` first');
-  else radioLines = JSON.parse(fs.readFileSync(file, 'utf8')).lines.filter((l) => NIGHTS.includes(l.night) && VOICES.characters[l.character]);
-  for (const l of radioLines) {
+  const file = here('speech-lines.json');
+  if (!fs.existsSync(file)) console.log('voices: tools/audio/speech-lines.json is missing; run `npm run story:build && node tools/audio/speech-lines.mjs` first');
+  else speechLines = JSON.parse(fs.readFileSync(file, 'utf8')).lines.filter((l) => NIGHTS.includes(l.night));
+  const uncast = [...new Set(speechLines.filter((l) => !castOf(l)).map((l) => l.character))];
+  if (uncast.length) console.log(`voices: nobody is cast for ${uncast.join(', ')} (tools/audio/voices.json); their lines keep the murmur`);
+  // Story order: night by night, and inside a night as the story file has the lines.
+  speechLines = speechLines.filter(castOf).sort((a, b) => a.night - b.night || a.order - b.order);
+  for (const l of speechLines) {
     if (ONLY && !ONLY.has(l.id) && !ONLY.has(l.character)) continue;
-    const c = VOICES.characters[l.character];
+    if (RETAKE && !RETAKE.has(l.id)) continue;
+    const c = castOf(l);
     const rel = `${l.character}/${l.folder}/${l.id}.mp3`;
     plan.push({
       kind: 'voice', line: l, character: c, name: rel,
@@ -146,10 +168,14 @@ if (DO_VOICES) {
   }
 }
 const abs = (p) => path.join(ROOT, p);
+const listed = new Set(manifest.files.map((f) => f.path));
 for (const p of plan) {
   p.haveOut = fs.existsSync(abs(p.out));
   p.haveRaw = fs.existsSync(abs(p.raw));
   p.call = !p.haveRaw && !(p.haveOut && !REPROCESS);
+  if (RETAKE && p.kind === 'voice') { p.call = true; p.retake = true; }
+  // Made by a run that was cut off before it could write the list: measure it again from the kept API output (no credits).
+  p.unlisted = p.haveOut && p.haveRaw && !listed.has(p.out);
 }
 const toCall = plan.filter((p) => p.call);
 const planned = toCall.reduce((a, p) => a + p.cost, 0);
@@ -198,11 +224,27 @@ function writeManifest() {
   }
   const voices = files.filter((f) => f.kind === 'voice');
   if (voices.length) {
-    md.push('## Radio voices (`assets/audio/voices/<character>/<night>/<line-id>.mp3`)', '');
-    md.push('Named by the rule in `assets/audio/voices/README.md`; the ids come from the game\'s own hash (`src/audio/lineId.ts`) over the text the compiled story speaks. Rendered clean and dry: the game adds the radio speaker and static. The voices are shared ElevenLabs Voice Library voices; nobody was cloned.', '');
+    md.push('## Voices (`assets/audio/voices/<character>/<night>/<line-id>.mp3`)', '');
+    md.push('Named by the rule in `assets/audio/voices/README.md`; the ids come from the game\'s own hash (`src/audio/lineId.ts`) over the text the compiled story speaks (`tools/audio/speech-lines.json` lists every line). Rendered clean and dry, mono, levelled to the same loudness: the game adds the lagoon\'s echo for passengers and the radio speaker and static for the two hosts. The voices are shared ElevenLabs Voice Library voices, used by their public voice id; nobody was cloned.', '');
+    md.push('### Casting', '');
+    md.push('One voice for each speaker folder, from `tools/audio/voices.json`. A double (`OTHER TARI`, `OTHER HALIMA`) has the voice of the person they are, with slightly different settings.', '');
+    md.push('| Folder | Who | Voice | Voice id | Model | Settings | Files | MB |', '|---|---|---|---|---|---|---|---|');
+    const set = (x) => Object.entries(x ?? {}).filter(([k]) => k !== 'use_speaker_boost').map(([k, v]) => `${k} ${v}`).join(', ');
+    for (const [folder, c] of Object.entries(VOICES.characters)) {
+      const mine = voices.filter((f) => f.character === folder);
+      md.push(`| \`${folder}\` | ${esc(c.who)} | ${esc(c.voice)} | ${c.voiceId ?? '(by name)'} | ${c.model ?? VOICES.model} | ${set(c.settings)} | ${mine.length} | ${(mine.reduce((a, f) => a + f.bytes, 0) / 1048576).toFixed(2)} |`);
+      for (const [prefix, d] of Object.entries(c.doubles ?? {})) md.push(`| \`${folder}\` | \`${prefix}:\` ${esc(d.who)} | the same | the same | ${c.model ?? VOICES.model} | ${set(d.settings)} | ${mine.filter((f) => f.speaker === prefix).length} | |`);
+    }
+    md.push('');
+    md.push('### Per night', '', '| Night | Files | MB | Seconds |', '|---|---|---|---|');
+    for (const n of [...new Set(voices.map((f) => f.night))].sort((a, b) => a - b)) {
+      const mine = voices.filter((f) => f.night === n);
+      md.push(`| ${n === 13 ? 'epilogue' : n} | ${mine.length} | ${(mine.reduce((a, f) => a + f.bytes, 0) / 1048576).toFixed(2)} | ${Math.round(mine.reduce((a, f) => a + f.seconds, 0))} |`);
+    }
+    md.push('', '### Every line', '');
     md.push('| File | Night | Text | Voice | Model | s | words/s | kB | mean / peak dB | Credits | Tier | Date |', '|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const f of voices) {
-      md.push(`| \`${f.path.replace('assets/audio/voices/', '')}\` | ${f.night} | ${esc(f.text)} | ${esc(f.voice)} | ${f.model} | ${f.seconds} | ${f.wordsPerSecond} | ${(f.bytes / 1000).toFixed(0)} | ${f.meanDb} / ${f.peakDb} | ${f.credits ?? 0} | ${f.tier ?? '-'} | ${f.date} |`);
+      md.push(`| \`${f.path.replace('assets/audio/voices/', '')}\` | ${f.night === 13 ? 'epilogue' : f.night} | ${esc(f.text)} | ${esc(f.voice)} | ${f.model} | ${f.seconds} | ${f.wordsPerSecond} | ${(f.bytes / 1000).toFixed(0)} | ${f.meanDb} / ${f.peakDb} | ${f.credits ?? 0} | ${f.tier ?? '-'} | ${f.date} |`);
     }
     md.push('');
   }
@@ -232,10 +274,10 @@ function processLoop(p) {
   return v;
 }
 function processVoice(p) {
-  render([['-i', abs(p.raw)]], trimGraph(abs(p.raw), { fadeIn: 0.006, tail: 0.04, endPad: 0.08, threshold: -50 }), abs(p.out), { level: VOICES.level, bitrate: '40k' });
+  render([['-i', abs(p.raw)]], trimGraph(abs(p.raw), { fadeIn: 0.006, tail: 0.04, endPad: 0.08, threshold: -50 }), abs(p.out), { level: VOICES.level, bitrate: VOICES.bitrate ?? '40k' });
   const v = probe(abs(p.out));
   const words = p.line.text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  record({ path: p.out, kind: 'voice', character: p.line.character, night: p.line.night, lineId: p.line.id, text: p.line.text, voice: p.voiceName ?? p.character.voice, model: p.character.model ?? VOICES.model, settings: p.character.settings, level: VOICES.level, words, wordsPerSecond: Math.round((words / v.seconds) * 100) / 100, ...v, date: today, ...(p.spent !== undefined ? { credits: p.spent, tier: p.tier } : {}) });
+  record({ path: p.out, kind: 'voice', character: p.line.character, speaker: p.line.speaker, night: p.line.night, folder: p.line.folder, lineId: p.line.id, text: p.line.text, radio: p.line.radio === true, voice: p.voiceName ?? p.character.voice, ...(p.seed !== undefined ? { seed: p.seed } : {}), model: p.character.model ?? VOICES.model, settings: p.character.settings, level: VOICES.level, words, wordsPerSecond: Math.round((words / v.seconds) * 100) / 100, ...v, date: today, ...(p.spent !== undefined ? { credits: p.spent, tier: p.tier } : {}) });
   return v;
 }
 function derive() {
@@ -259,18 +301,23 @@ async function main() {
   if (MANIFEST_ONLY) { writeManifest(); return; }
   console.log(`plan: ${plan.length} files (${plan.filter((p) => p.kind === 'sfx').length} sfx, ${plan.filter((p) => p.kind === 'loop').length} loops, ${plan.filter((p) => p.kind === 'voice').length} voice lines); ${toCall.length} need the API, about ${planned} credits; ${plan.filter((p) => p.haveOut).length} already exist`);
   if (DRY) {
-    for (const p of plan) console.log(`${p.call ? 'CALL' : p.haveOut && !REPROCESS ? 'have' : 'proc'}  ${String(p.cost).padStart(4)}  ${p.out}`);
+    if (plan.length <= 400 || flag('list')) for (const p of plan) console.log(`${p.call ? 'CALL' : p.haveOut && !REPROCESS ? 'have' : 'proc'}  ${String(p.cost).padStart(4)}  ${p.out}`);
     if (DO_SFX) derive();
     if (DO_VOICES) {
-      const all = fs.existsSync(here('radio-lines.json')) ? JSON.parse(fs.readFileSync(here('radio-lines.json'), 'utf8')).lines : [];
-      const per = (c) => all.filter((l) => l.character === c).reduce((a, l) => a + Math.ceil(l.text.length * (VOICES.characters[c].creditsPerChar ?? VOICES.creditsPerChar)), 0);
-      console.log(`all twelve nights would cost about: sunny ${per('sunny')} credits, stranger ${per('stranger')} credits (${all.length} lines)`);
+      const rows = {};
+      for (const p of plan.filter((x) => x.kind === 'voice')) {
+        const r = (rows[p.line.folder] ??= { lines: 0, have: 0, toMake: 0, credits: 0 });
+        r.lines++;
+        if (p.call) { r.toMake++; r.credits += p.cost; } else r.have++;
+      }
+      console.table(rows);
     }
     console.log(`dry run: ${planned} credits planned, nothing sent`);
     return;
   }
   if (!hasFfmpeg) console.log('ffmpeg not found: API output will be copied as it is, unprocessed');
-  let before = null, spent = 0, calls = 0, voiceIds = null;
+  let before = null, spent = 0, counted = 0, calls = 0;
+  const voiceIds = new Map();
   if (toCall.length && !REPROCESS) {
     if (!(BUDGET > 0)) { console.log('no --budget given: nothing will be sent to the API (use --dry-run to see the plan)'); }
     else {
@@ -291,54 +338,86 @@ async function main() {
       for (const p of plan) if (p.kind === 'voice' && p.line.night === n) p.call = false;
     }
   }
-  for (const p of plan) {
+  let stop = false, sinceSave = 0;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /** One API call, tried again (slower each time) when the API says "too many at once" or fails for a moment. */
+  async function callApi(route, body, query) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await postAudio(route, body, query); }
+      catch (e) {
+        const busy = e.status === 429 && !/quota/i.test(e.message);
+        if (!(busy || e.status >= 500 || e.status === undefined) || attempt >= 6) throw e;
+        await sleep(1500 * 2 ** attempt + Math.random() * 500);
+      }
+    }
+  }
+  async function one(p) {
     try {
       if (p.call && before && !REPROCESS) {
-        if (spent + p.cost > BUDGET) { console.log(`budget: skipping ${p.name} (${p.cost} credits would pass the budget of ${BUDGET})`); continue; }
-        if (before.remaining - spent - p.cost < FLOOR) { console.log(`floor: skipping ${p.name}`); continue; }
+        // The cost is set aside before the call, so calls running side by side cannot pass the budget together.
+        if (spent + p.cost > BUDGET) { console.log(`budget: skipping ${p.name} (${p.cost} credits would pass the budget of ${BUDGET})`); return; }
+        if (before.remaining - spent - p.cost < FLOOR) { console.log(`floor: skipping ${p.name}`); return; }
+        spent += p.cost;
         let got;
-        if (p.kind === 'sfx' || p.kind === 'loop') {
-          const e = p.entry;
-          got = await postAudio('/v1/sound-generation', { text: promptOf(e), duration_seconds: e.seconds, prompt_influence: e.influence ?? SFX.promptInfluence, loop: p.kind === 'loop', model_id: SFX.model }, { output_format: 'mp3_44100_128' });
-        } else {
-          if (!voiceIds) {
-            voiceIds = new Map();
-            let token = null;
-            do {
-              const r = await getJson('/v2/voices', { page_size: 100, ...(token ? { next_page_token: token } : {}) });
-              for (const v of r.voices) voiceIds.set(v.name, v.voice_id);
-              token = r.has_more ? r.next_page_token : null;
-            } while (token);
+        try {
+          if (p.kind === 'sfx' || p.kind === 'loop') {
+            const e = p.entry;
+            got = await callApi('/v1/sound-generation', { text: promptOf(e), duration_seconds: e.seconds, prompt_influence: e.influence ?? SFX.promptInfluence, loop: p.kind === 'loop', model_id: SFX.model }, { output_format: 'mp3_44100_128' });
+          } else {
+            let voiceId = p.character.voiceId;
+            if (!voiceId) {
+              const name = [...voiceIds.keys()].find((n) => n.includes(p.character.find));
+              if (!name) throw new Error(`no voice in the account matches "${p.character.find}"`);
+              p.voiceName = name;
+              voiceId = voiceIds.get(name);
+            }
+            // The same line always asks for the same take; a retake asks for the next one.
+            const base = parseInt(p.line.id.replace(/[^0-9a-f]/g, '').slice(0, 7) || '1', 16);
+            const takes = p.retake ? (manifest.files.find((f) => f.path === p.out)?.take ?? 1) : 0;
+            p.seed = base + takes;
+            p.take = takes + 1;
+            got = await callApi(`/v1/text-to-speech/${voiceId}`, { text: p.line.text, model_id: p.character.model ?? VOICES.model, voice_settings: p.character.settings, seed: p.seed }, { output_format: VOICES.outputFormat });
           }
-          const name = [...voiceIds.keys()].find((n) => n.includes(p.character.find));
-          if (!name) throw new Error(`no voice in the account matches "${p.character.find}"`);
-          p.voiceName = name;
-          const seed = parseInt(p.line.id.replace(/[^0-9a-f]/g, '').slice(0, 7) || '1', 16);
-          got = await postAudio(`/v1/text-to-speech/${voiceIds.get(name)}`, { text: p.line.text, model_id: p.character.model ?? VOICES.model, voice_settings: p.character.settings, seed }, { output_format: VOICES.outputFormat });
-        }
+        } catch (e) { spent -= p.cost; throw e; }
         fs.mkdirSync(path.dirname(abs(p.raw)), { recursive: true });
         fs.writeFileSync(abs(p.raw), got.bytes);
         p.haveRaw = true;
         p.spent = Number.isFinite(got.characterCost) ? got.characterCost : p.cost;
         p.tier = before.tier;
-        spent += p.spent; calls++;
-        console.log(`api  ${p.name}: ${got.bytes.length} bytes, ${p.spent} credits${Number.isFinite(got.characterCost) ? '' : ' (estimated)'}; run total ${spent}`);
+        spent += p.spent - p.cost; counted += p.spent; calls++;
+        console.log(`api  ${p.name}: ${got.bytes.length} bytes, ${p.spent} credits${Number.isFinite(got.characterCost) ? '' : ' (estimated)'}; run total ${counted}`);
       }
-      if (!p.haveRaw) continue;
-      if (p.haveOut && !REPROCESS && p.spent === undefined) continue;
-      if (!hasFfmpeg) { fs.mkdirSync(path.dirname(abs(p.out)), { recursive: true }); fs.copyFileSync(abs(p.raw), abs(p.out)); continue; }
+      if (!p.haveRaw) return;
+      if (p.haveOut && !REPROCESS && p.spent === undefined && !p.unlisted) return;
+      if (!hasFfmpeg) { fs.mkdirSync(path.dirname(abs(p.out)), { recursive: true }); fs.copyFileSync(abs(p.raw), abs(p.out)); return; }
       const v = p.kind === 'sfx' ? processSfx(p) : p.kind === 'loop' ? processLoop(p) : processVoice(p);
-      console.log(`made ${p.out}: ${v.seconds}s ${v.channels}ch ${v.sampleRate}Hz mean ${v.meanDb} peak ${v.peakDb} ${v.bytes}B`);
+      if (p.take) record({ path: p.out, take: p.take });
+      if (plan.length <= 400) console.log(`made ${p.out}: ${v.seconds}s ${v.channels}ch ${v.sampleRate}Hz mean ${v.meanDb} peak ${v.peakDb} ${v.bytes}B`);
+      // A long run keeps its list up to date, so stopping it loses nothing.
+      if (++sinceSave >= 40) { sinceSave = 0; writeManifest(); }
     } catch (e) {
       console.log(`FAILED ${p.name}: ${e.message}`);
-      if (e.status === 401 || e.status === 402 || e.status === 429) { console.log('stopping: the API refused (key, quota or rate limit)'); break; }
+      if (e.status === 401 || e.status === 402 || e.status === 429) { console.log('stopping: the API refused (key, quota or rate limit)'); stop = true; }
     }
   }
+  if (before && plan.some((p) => p.call && p.kind === 'voice' && !p.character.voiceId)) {
+    let token = null;
+    do {
+      const r = await getJson('/v2/voices', { page_size: 100, ...(token ? { next_page_token: token } : {}) });
+      for (const v of r.voices) voiceIds.set(v.name, v.voice_id);
+      token = r.has_more ? r.next_page_token : null;
+    } while (token);
+  }
+  // In order, a few at a time: a line is handed out only when a worker is free, so the run stops within a few lines of a refusal.
+  let next = 0;
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+    while (!stop && next < plan.length) await one(plan[next++]);
+  }));
   if (DO_SFX && hasFfmpeg) derive();
   if (before && calls) {
     const after = await subscription();
-    manifest.spend = [...(manifest.spend ?? []), { date: today, tier: after.tier, before: before.remaining, after: after.remaining, calls, countedByHeaders: spent }];
-    console.log(`balance: ${before.remaining} -> ${after.remaining} (used ${before.remaining - after.remaining}; counted ${spent}); overage ${JSON.stringify(after.overage)}`);
+    manifest.spend = [...(manifest.spend ?? []), { date: today, tier: after.tier, before: before.remaining, after: after.remaining, calls, countedByHeaders: counted }];
+    console.log(`balance: ${before.remaining} -> ${after.remaining} (used ${before.remaining - after.remaining}; counted ${counted}); overage ${JSON.stringify(after.overage)}`);
   }
   writeManifest();
 }

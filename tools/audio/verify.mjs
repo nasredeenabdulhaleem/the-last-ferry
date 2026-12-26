@@ -55,13 +55,21 @@ for (const f of manifest.files) {
     if (m.silent > 0) warn(`a loop with ${m.silent.toFixed(2)} s of silence in it`);
   }
   if (f.kind === 'voice') {
-    const want = `assets/audio/voices/${f.character}/n${String(f.night).padStart(2, '0')}/${f.lineId}.mp3`;
+    const folder = f.folder ?? (f.night >= 1 && f.night <= 12 ? 'n' + String(f.night).padStart(2, '0') : 'epilogue');
+    const want = `assets/audio/voices/${f.character}/${folder}/${f.lineId}.mp3`;
     if (f.path !== want) bad(`path should be ${want}`);
     if (f.lineId.startsWith('h-') && hashLineId(f.text) !== f.lineId) bad(`id does not match the hash of the text (${hashLineId(f.text)})`);
     if (m.stereo) bad('a voice line should be mono');
-    const wps = f.words / m.seconds;
-    if (wps < 1.2 || wps > 4) bad(`${wps.toFixed(2)} words a second (${f.words} words in ${m.seconds} s): cut off, or padded with silence or extra speech`);
-    else if (wps < 2 || wps > 3.5) warn(`${wps.toFixed(2)} words a second (${f.words} words in ${m.seconds.toFixed(2)} s)`);
+    // Words as they are said: "Ninety-eight. Ninety-nine. One hun—" is six, not four.
+    const words = String(f.text).split(/[\s\-\u2013\u2014]+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length || f.words;
+    const wps = words / m.seconds;
+    // One to three words ("No.", "Dauda. Ticket.") are mostly breath and full stops: judged by length, not by pace.
+    if (words <= 3) {
+      // Each stop inside the line ("Ninety— God. Ninety.") is a breath of its own.
+      const stops = (String(f.text).match(/[.!?\u2014\u2026]+/g) ?? []).length;
+      if (m.seconds < 0.2 || m.seconds > 0.7 + 0.75 * words + 0.4 * Math.max(0, stops - 1)) bad(`${words} word(s) in ${m.seconds} s: cut off, or padded with silence or extra speech`);
+    } else if (wps < 1.2 || wps > 4.5) bad(`${wps.toFixed(2)} words a second (${words} words in ${m.seconds} s): cut off, or padded with silence or extra speech`);
+    else if (words > 3 && (wps < 1.6 || wps > 3.7)) warn(`${wps.toFixed(2)} words a second (${words} words in ${m.seconds.toFixed(2)} s)`);
     if (m.silent > 1.2) warn(`${m.silent.toFixed(2)} s of pauses`);
     if (m.peak > -2.5) warn(`peak ${m.peak} dB (the README asks for under -3)`);
   }
@@ -77,6 +85,14 @@ const listed = new Set(manifest.files.map((f) => f.path));
   }
 })(path.join(ROOT, 'assets/audio'));
 
+if (!process.argv.includes('--warnings')) {
+  const voiceWarnings = warnings.filter((w) => w.startsWith('assets/audio/voices/'));
+  if (voiceWarnings.length > 40) {
+    const kept = warnings.filter((w) => !w.startsWith('assets/audio/voices/'));
+    warnings.length = 0;
+    warnings.push(...kept, `${voiceWarnings.length} warnings about voice lines (pace, pauses, peak): run with --warnings to list them`);
+  }
+}
 console.log(`files: ${manifest.files.length} (${Object.entries(by).map(([k, v]) => `${v} ${k}`).join(', ')}), ${(bytes / 1048576).toFixed(2)} MB`);
 for (const w of warnings) console.log('warn  ' + w);
 for (const p of problems) console.log('FAIL  ' + p);

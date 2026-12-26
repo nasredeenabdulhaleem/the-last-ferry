@@ -3,7 +3,7 @@ import { hashLineId as audioHash } from '../audio/lineId';
 import { MemoryBackend } from '../save';
 import { NightRunner, ROUGH, SMOOTH, type StoryLine } from '../story';
 import { compileNightFromDisk } from '../story/testkit';
-import { hashLineId, parseResumeBlob } from './game';
+import { hashLineId, parseResumeBlob, spokenLinesOf } from './game';
 import { autoplay, makeRig, seeded, settle, silent, talkative, untilNightEnd, type Policy, type Rig } from './testkit';
 
 const PHASES = ['recap', 'jetty', 'boarding', 'crossing', 'fog', 'shore', 'dawn', 'lastbeat'];
@@ -75,6 +75,18 @@ describe('the runner', () => {
     expect(r.examine('banknote').map((l) => l.kind)).toEqual(['dir']); // already seen
     expect(r.examine('no_such_thing')).toEqual([]);
     expect(r.next(SMOOTH).type).toBe('line');
+  });
+
+  it('lists every line a night can speak, with the ids the game speaks them under', async () => {
+    const listed = new Set(spokenLinesOf(compileNightFromDisk(1)).map((l) => `${l.speakerId}/${l.lineId}`));
+    expect(listed.size).toBeGreaterThan(100);
+    const rig = await playNight1(talkative);
+    const spoken = rig.audio.calls.filter((c) => c.startsWith('speak ')).map((c) => {
+      const words = c.split(' ');
+      return `${words[1]}/${words[words.length - 1]}`;
+    });
+    expect(spoken.length).toBeGreaterThan(40);
+    for (const s of spoken) expect(listed.has(s), s).toBe(true);
   });
 
   it('agrees with the audio module on line ids', () => {
