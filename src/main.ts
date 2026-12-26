@@ -1,8 +1,16 @@
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
+import { createAudio, createAudioPort } from './audio';
 import { DynamicResolution, Loop, createEngine, createPost, createSteeringInput, pickQuality, webgl2Available } from './engine';
-import type { FerryHook, FerryStats } from './hook';
+import { createGame } from './game';
+import { registerGameDebugPanels } from './game/debugPanels';
+import { createRealWorld } from './game/worldAdapter';
+import type { FerryHook, FerryStats, GameHook, GameRunTarget, GameSnapshot } from './hook';
+import { MemoryBackend, SafeStorage, createSaveManager, defaultSettings } from './save';
+import { ROUGH, createBrowserNightLoader } from './story';
+import { createUI } from './ui';
 import { ANCHOR_NAMES } from './world/boat';
-import { envUniforms, setEnv, snapshotEnv } from './world/env';
+import { env, envUniforms, setEnv, snapshotEnv } from './world/env';
+import { FAR_JETTY, OLD_JETTY } from './world/layout';
 import type { WorldEvents } from './world/events';
 import { CAMERA_CUES, DEFAULT_SCENE, SCENE_NAMES, isSceneName, type CameraCueName } from './world/scenes';
 import { BUILDINGS } from './world/town';
@@ -26,7 +34,16 @@ function start(): FerryHook {
   const post = createPost(renderer, quality, envUniforms);
   const shot = params.get('shot');
   const touch = matchMedia('(pointer: coarse)').matches;
-  const input = createSteeringInput(canvas, { touchButtons: touch && shot === null });
+  /**
+   * The game runs unless a tool asks for the bare world: `?shot=<scene>` (a
+   * frozen picture of a named scene) or `?world=1` (free steering, no story).
+   */
+  const playing = shot === null && params.get('world') !== '1';
+  /** `?speed=20`: the story and the boat both run this many times faster (tools). */
+  let speed = playing ? Math.max(1, Math.min(60, Number(params.get('speed') ?? 1) || 1)) : 1;
+  const debugOn = params.get('debug') === '1';
+  // In the game the UI draws its own bell and slow buttons.
+  const input = createSteeringInput(canvas, { touchButtons: touch && !playing });
   const dynres = new DynamicResolution();
   let manualScale: number | null = null;
   let slowAtFloor = 0;
@@ -45,6 +62,47 @@ function start(): FerryHook {
   /** Extra look offset set by tools, on top of the player's. */
   const toolLook = { yaw: 0, pitch: 0 };
   let lastFrameAt = 0;
+
+  /** A small JPEG of the town as it is now, for the Continue card: seen from the water, whatever the camera is doing. */
+  const thumbCanvas = document.createElement('canvas');
+  thumbCanvas.width = 320;
+  thumbCanvas.height = 180;
+  const thumbnail = (): string | null => {
+    const g = thumbCanvas.getContext('2d');
+    if (!g || canvas.width === 0) return null;
+    const cam = world.camera;
+    const pos = cam.position.clone();
+    const quat = new Quaternion().copy(cam.quaternion);
+    const fov = cam.fov;
+    cam.position.set(26, env.waterLevel + 7.5, 104);
+    cam.fov = 40;
+    cam.updateProjectionMatrix();
+    cam.lookAt(-14, 7, -44);
+    cam.updateMatrixWorld(true);
+    post.render(world.scene, cam, loop.time);
+    // Cover-crop the frame to 16:9.
+    const sw = canvas.width;
+    const sh = canvas.height;
+    const want = 320 / 180;
+    const cw = Math.min(sw, sh * want);
+    const ch = cw / want;
+    g.drawImage(canvas, (sw - cw) / 2, (sh - ch) * 0.42, cw, ch, 0, 0, 320, 180);
+    cam.position.copy(pos);
+    cam.quaternion.copy(quat);
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    post.render(world.scene, cam, loop.time);
+    for (const q of [0.62, 0.45, 0.3]) {
+      const url = thumbCanvas.toDataURL('image/jpeg', q);
+      if (url.length <= 26_000) return url;
+    }
+    return null;
+  };
+
+  const real = createRealWorld({ world, canvas, baseUrl: import.meta.env.BASE_URL, year: new Date().getFullYear(), speed: () => speed, debug: debugOn, thumbnail });
+  if (playing) world.drive.mode = 'hold';
+  let audioUpdate: ((dt: number) => void) | null = null;
 
   const frameInput: WorldInput = {
     get steer() {
@@ -65,7 +123,8 @@ function start(): FerryHook {
     get looking() {
       return input.looking;
     },
-    consumeBell: () => input.consumeBell(),
+    // In the game Space belongs to the UI (it rings through the story); here it is only swallowed.
+    consumeBell: () => input.consumeBell() && !playing,
   };
 
   const loop = new Loop((dt, time) => {
@@ -89,8 +148,30 @@ function start(): FerryHook {
       post.setSize(canvas.width, canvas.height);
     }
     world.viewportHeight = canvas.height;
-    envUniforms.uTime.value = time;
-    world.update(dt, time, frameInput);
+    if (dt > 0 && playing && real.paused) {
+      // A menu or the ledger is open: the boat, the people and the clock all hold still.
+      loop.time -= dt;
+      time = loop.time;
+    } else if (dt > 0 && speed > 1) {
+      // Tools: run the world faster in a few larger steps.
+      const total = dt * speed;
+      const n = Math.max(1, Math.ceil(total / (1 / 15)));
+      const step = total / n;
+      let t = time - dt;
+      for (let i = 0; i < n; i++) {
+        t += step;
+        envUniforms.uTime.value = t;
+        world.update(step, t, frameInput);
+        real.update(step);
+      }
+      loop.time = t;
+      time = t;
+    } else {
+      envUniforms.uTime.value = time;
+      world.update(dt, time, frameInput);
+      if (playing) real.update(dt);
+    }
+    audioUpdate?.(dt);
 
     renderer.info.reset();
     post.render(world.scene, world.camera, time);
@@ -105,7 +186,7 @@ function start(): FerryHook {
       height: canvas.height,
       pixelRatio: renderer.getPixelRatio(),
     };
-    if (input.used && hint.style.opacity !== '0') hint.style.opacity = '0';
+    if ((input.used || playing) && hint.style.opacity !== '0') hint.style.opacity = '0';
   });
 
   engine.onContextLost(() => {
@@ -147,17 +228,259 @@ function start(): FerryHook {
     });
   }
 
-  if (params.get('debug') === '1') {
+  if (debugOn && !playing) {
     void import('./debug').then((debug) => {
       debug.registerCorePanels({ renderer, loop, world, post, engine, quality: quality.name, stats: () => last });
       debug.openDebugOverlay();
     });
   }
 
+  // ---------------------------------------------------------------- the game
+  let gameHook: GameHook | null = null;
+  const bootGame = async (): Promise<void> => {
+    hint.style.display = 'none';
+    const loader = createBrowserNightLoader();
+    const manifest = await loader.manifest();
+    // `?mem=1`: saves in memory only (a clean start on every load; tools).
+    const storage = params.get('mem') === '1' ? SafeStorage.over(new MemoryBackend()) : undefined;
+    const saves = createSaveManager({
+      ...(storage ? { storage } : {}),
+      ...(manifest ? { story: { schema: manifest.schema, defaults: manifest.defaults } } : {}),
+      settingsBase: defaultSettings({ reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }),
+    });
+    const sound = createAudio();
+    const port = createAudioPort(sound);
+    // What the story asked the sound for, counted (tools check that cues really fire).
+    const heard = { sfx: {} as Record<string, number>, speak: 0, music: 0, radio: 0, bell: 0 };
+    const audio: typeof port = {
+      ...port,
+      sfx(id) {
+        heard.sfx[id] = (heard.sfx[id] ?? 0) + 1;
+        port.sfx(id);
+      },
+      speak(line) {
+        heard.speak++;
+        port.speak(line);
+      },
+      music(id) {
+        heard.music++;
+        port.music(id);
+      },
+      radio(state) {
+        heard.radio++;
+        port.radio(state);
+      },
+      bell() {
+        heard.bell++;
+        port.bell();
+      },
+    };
+    const g = createGame({ world: real, audio, saves, loader, timeScale: 1 / speed });
+    const ui = createUI(document.body, g, { world: real, saves, audio });
+    if (params.get('touch') === '1') {
+      ui.root.dataset['touch'] = '1';
+      ui.root.classList.add('lf-touch');
+    }
+
+    // Sound may only start after a touch or a key.
+    const unlock = (): void => audio.unlock();
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true });
+
+    // What the sound engine hears of the world, every frame.
+    const near = (m: { x: number; z: number }): number => Math.max(0, Math.min(1, 1 - Math.hypot(world.boat.state.x - m.x, world.boat.state.z - m.z) / 420));
+    const bearing = (m: { x: number; z: number }): number => {
+      const b = world.boat.state;
+      const a = Math.atan2(m.x - b.x, m.z - b.z) - b.heading;
+      // Port is +X here; the engine wants positive to starboard.
+      return -Math.atan2(Math.sin(a), Math.cos(a));
+    };
+    audioUpdate = () => {
+      const b = world.boat.state;
+      sound.update({
+        speed: Math.abs(b.speed),
+        throttle: b.throttle,
+        lean: Math.abs(world.boat.group.rotation.z),
+        waveScale: env.waveScale,
+        rain: env.rain,
+        wind: env.wind,
+        fogDepth: world.crossing.fogDepth,
+        shoreProximity: { old: near(OLD_JETTY), far: near(FAR_JETTY) },
+        bearing: { old: bearing(OLD_JETTY), far: bearing(FAR_JETTY) },
+        weather: env.weather,
+        night: g.night,
+        paused: g.paused || document.hidden,
+        lightning: envUniforms.uLightning?.value ?? env.lightning,
+      });
+      real.setPastTown(g.screen === 'playing' && g.night === 13 && g.globals()['epilogue_past'] === true);
+      real.setRadio(g.screen === 'playing' && (g.scene.radio === 'on' || g.scene.radio === 'static'));
+    };
+
+    const toMenu = (): void => real.showMenu(saves.getContinue());
+    g.events.on('screen', ({ screen }) => {
+      if (screen === 'menu') toMenu();
+    });
+    g.events.on('line', (p) => {
+      if (p.line.kind === 'speech' && !p.line.lost) real.speak(p.line.speakerId, p.line.tags.radio);
+    });
+    g.events.on('lineDone', () => real.speak(null));
+    g.events.on('ride', ({ ride }) => real.setRough(ride === ROUGH));
+    g.events.on('night', ({ night }) => {
+      real.setRough(false);
+      // The next night's people, while this one plays (the story file is preloaded by the game itself).
+      window.setTimeout(() => real.preloadNight(night + 1), 20_000 / speed);
+    });
+    // A hidden tab: the loop stops by itself; hold the story's timers too.
+    document.addEventListener('visibilitychange', () => {
+      if (g.screen === 'playing') g.setHold('hidden', document.hidden);
+      if (document.hidden) saves.flush();
+    });
+    toMenu();
+
+    if (debugOn) {
+      const debug = await import('./debug');
+      const { auditionPanel } = await import('./audio/audition');
+      debug.registerCorePanels({ renderer, loop, world, post, engine, quality: quality.name, stats: () => last });
+      registerGameDebugPanels(g, debug.registerDebugPanel);
+      debug.registerDebugPanel(auditionPanel(sound));
+      debug.openDebugOverlay();
+    }
+
+    // ------------------------------------------------------------ for tools
+    const snapshot = (): GameSnapshot => {
+      const line = g.currentLine;
+      const set = g.currentChoices;
+      return {
+        screen: g.screen,
+        night: g.night,
+        title: g.nightTitle,
+        phase: g.phase,
+        held: g.held,
+        clock: g.scene.clock,
+        route: g.scene.route,
+        place: g.scene.place,
+        cam: g.scene.cam,
+        seats: g.scene.seats.slice(),
+        waiting: g.scene.waiting.slice(),
+        line: line ? { kind: line.line.kind, speaker: line.line.speakerId, text: line.line.text, lost: line.line.lost } : null,
+        choices: set ? { kind: set.kind, list: set.choices.map((c) => ({ index: c.index, kind: c.kind, id: c.id, label: c.label })) } : null,
+        nextCard: g.nextCard ? { night: g.nextCard.night, nextNight: g.nextCard.nextNight, nextTitle: g.nextCard.nextTitle, available: g.nextCard.available } : null,
+        logLength: g.log.length,
+        lastLog: g.log.slice(-1).map((e) => `${e.speaker}: ${e.text}`)[0] ?? '',
+      };
+    };
+    let seed = 12345;
+    const random = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const savePoints: string[] = [];
+    const lines: string[] = [];
+    g.events.on('savePoint', ({ path }) => savePoints.push(`${g.night}:${path}`));
+    g.events.on('line', (p) => {
+      lines.push(`${p.line.prefix}: ${p.line.text}`);
+      if (lines.length > 400) lines.shift();
+    });
+    const matches = (t: GameRunTarget, s: GameSnapshot): boolean => {
+      if (t.screen !== undefined && s.screen !== t.screen) return false;
+      if (t.night !== undefined && s.night !== t.night) return false;
+      if (t.phase !== undefined && s.phase !== t.phase) return false;
+      if (t.text !== undefined && !(s.line && s.line.text.includes(t.text))) return false;
+      if (t.choices !== undefined && !(s.choices && s.choices.kind === t.choices)) return false;
+      if (t.choiceLabel !== undefined && !(s.choices && s.choices.list.some((c) => c.label.includes(t.choiceLabel as string)))) return false;
+      return true;
+    };
+    gameHook = {
+      game: g,
+      ui,
+      saves,
+      world: real,
+      state: snapshot,
+      async newGame(slot = 0) {
+        audio.unlock();
+        return g.newGame(slot as 0 | 1 | 2, { overwrite: true });
+      },
+      async continue() {
+        const c = saves.getContinue();
+        return c ? g.continueGame(c.id) : false;
+      },
+      advance: () => g.advance(),
+      choose(what) {
+        const set = g.currentChoices;
+        if (!set) return false;
+        const c = typeof what === 'number' ? set.choices.find((x) => x.index === what) : set.choices.find((x) => `${x.kind}:${x.id}` === what || x.kind === what || x.label.includes(what));
+        return c ? g.choose(c.index) : false;
+      },
+      jump: (night, path) => g.debugNight(night, path),
+      setSpeed(n) {
+        speed = Math.max(1, Math.min(60, n));
+        g.timeScale = 1 / speed;
+      },
+      async runTo(target, opts = {}) {
+        const policy = opts.pick ?? 'first';
+        const prefer = opts.prefer ?? [];
+        const deadline = performance.now() + (opts.timeoutMs ?? 120_000);
+        if (opts.seed !== undefined) seed = opts.seed;
+        let picks = 0;
+        let heldFor = 0;
+        for (;;) {
+          const s = snapshot();
+          if (matches(target, s)) return { ok: true, state: s, picks };
+          if (performance.now() > deadline) return { ok: false, state: s, picks, why: 'timeout' };
+          if (s.screen === 'nextcard' && target.screen !== 'nextcard') return { ok: false, state: s, picks, why: 'night ended' };
+          if (s.screen === 'menu') return { ok: false, state: s, picks, why: 'at the menu' };
+          const set = g.currentChoices;
+          if (g.held && !g.paused && !set && ++heldFor > 12) {
+            // The book was opened for the player to read: close it, as they would.
+            ui.closeLedger();
+            heldFor = 0;
+          }
+          if (set && !g.paused) {
+            const list = set.choices;
+            let c = list.find((x) => prefer.includes(`${x.kind}:${x.id}`) || prefer.some((p) => p.length > 3 && x.label.includes(p)));
+            if (!c) {
+              const open = list.filter((x) => !(x.kind === 'hotspot' && x.id === 'bell'));
+              const bell = list.find((x) => x.kind === 'hotspot' && x.id === 'bell');
+              if (policy === 'silence') c = list.find((x) => x.kind === 'silence');
+              if (!c && policy === 'random') {
+                // Hubs can go round for ever: lean on the bell and on seats once a few things have been looked at.
+                const pool = bell && picks % 5 === 4 ? [bell] : list;
+                c = pool[Math.floor(random() * pool.length)];
+              }
+              if (!c) c = open[0] ?? bell ?? list[0];
+            }
+            if (c && g.choose(c.index)) picks++;
+          } else if (s.line || s.screen === 'playing') {
+            g.advance();
+          }
+          await new Promise((r) => setTimeout(r, opts.stepMs ?? 25));
+        }
+      },
+      lines: () => lines.slice(),
+      savePoints: () => savePoints.slice(),
+      unknown: () => ({
+        cams: real.unknown.cams.slice(),
+        acts: real.unknown.acts.slice(),
+        looks: real.unknown.looks.slice(),
+        shows: real.unknown.shows.slice(),
+        hotspots: real.unknown.hotspots.slice(),
+        sfx: audio.unknownSfx.slice(),
+        sfxGuessed: audio.guessedSfx.slice(),
+      }),
+      audio: () => ({ ...sound.stats(), state: sound.state, heard: { ...heard, sfx: { ...heard.sfx } } }),
+      people: () => [...real.stage.people.all()].filter((p) => p.root.parent !== null).map((p) => p.id),
+      thumbnail,
+    };
+  };
+  if (playing) void bootGame().catch((err: unknown) => {
+    console.error(err);
+    showNotice('The story could not be started. Please reload the page.');
+  });
+
   const v = new Vector3();
   const hook: FerryHook = {
-    phase: 2,
+    phase: 3,
     ready,
+    get game() {
+      return gameHook;
+    },
     get isReady() {
       return isReady;
     },

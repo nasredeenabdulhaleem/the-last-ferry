@@ -6,7 +6,7 @@
  */
 import { BOAT } from './boat';
 import type { CameraCue } from './camera';
-import type { Env } from './env';
+import type { Env, Weather } from './env';
 import { FAR_JETTY, OLD_JETTY, waterLevelForStep } from './layout';
 import { CROSSING, FOG_PROGRESS } from './path';
 import type { BuildingState } from './town';
@@ -224,4 +224,42 @@ export const DEFAULT_SCENE: SceneName = 'start';
 
 export function isSceneName(name: string): name is SceneName {
   return Object.prototype.hasOwnProperty.call(SCENES, name);
+}
+
+/**
+ * The weather of each night (13 = the epilogue). THE one place it is decided;
+ * the story may still override it for a scene (`WorldPort.setWeather`).
+ *
+ *  1 Exact Change      clear, a moon: the town is seen whole once
+ *  2 Smoke             mist: the smoke of the shop hangs low
+ *  3                   clear
+ *  4                   heat lightning: silent flashes, nothing falls
+ *  5                   drizzle
+ *  6                   mist
+ *  7 Dead Air          dead calm: no wind, no radio
+ *  8                   heat lightning over the resort's party
+ *  9                   the storm (the bible: "the hardest steering in the game")
+ * 10 Full Boat         drizzle, the storm's tail
+ * 11 The Third Seat    mist
+ * 12                   dead calm: mirror water under the last crossing
+ * 13 epilogue          clear
+ */
+export const NIGHT_WEATHER: Readonly<Record<number, Weather>> = {
+  1: 'clear',
+  2: 'mist',
+  3: 'clear',
+  4: 'heat-lightning',
+  5: 'drizzle',
+  6: 'mist',
+  7: 'calm',
+  8: 'heat-lightning',
+  9: 'storm',
+  10: 'drizzle',
+  11: 'mist',
+  12: 'calm',
+  13: 'clear',
+};
+
+export function weatherForNight(night: number): Weather {
+  return NIGHT_WEATHER[night] ?? 'clear';
 }

@@ -74,6 +74,8 @@ export interface BoatInput {
   power: number;
   /** If set, the engine eases to this setting by itself (touch controls, story mode). */
   throttleTarget?: number | null;
+  /** 1..1.6: the engine opened right up (the story drive, when the boat has fallen behind the story). Default 1. */
+  speedScale?: number;
 }
 
 /** Names of the places on the ferry other code may attach things to or aim at. */
@@ -448,7 +450,7 @@ export function createBoat(baseUrl: string): Boat {
       }
       s.rudder += (clamp(input.steer, -1, 1) - s.rudder) * ease(1 / BOAT.rudderLag, dt);
       const before = s.speed;
-      s.speed += (s.throttle * BOAT.maxSpeed - s.speed) * ease(1 / BOAT.speedLag, dt);
+      s.speed += (s.throttle * BOAT.maxSpeed * clamp(input.speedScale ?? 1, 1, 1.6) - s.speed) * ease(1 / BOAT.speedLag, dt);
       accel = dt > 0 ? (s.speed - before) / dt : 0;
 
       // A rudder needs water moving past it: no turning when stopped, reversed astern.

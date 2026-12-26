@@ -8,10 +8,22 @@ export default defineConfig(({ mode }) => {
   const base = loadEnv(mode, '.', 'BASE_PATH').BASE_PATH || './';
   return {
     base,
+    plugins: [
+      {
+        // three's DRACOLoader carries its own copies of the Draco decoder as assets. The game
+        // always fetches the decoder from public/draco (setDecoderPath), so those copies
+        // (about 1.3 MB) are never asked for: leave them out of the build.
+        name: 'drop-unused-draco',
+        apply: 'build' as const,
+        generateBundle(_options: unknown, bundle: Record<string, unknown>) {
+          for (const file of Object.keys(bundle)) if (/(^|\/)draco_(decoder|wasm_wrapper)-/.test(file)) delete bundle[file];
+        },
+      },
+    ],
     build: {
       target: 'es2022',
       sourcemap: false,
-      chunkSizeWarningLimit: 900,
+      chunkSizeWarningLimit: 1500,
     },
     server: { host: true },
     test: {

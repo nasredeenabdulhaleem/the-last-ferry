@@ -19,6 +19,7 @@ import type { Quality } from '../engine/quality';
 import { BOAT, createBoat, type Boat, type BoatInput } from './boat';
 import { createChaseCamera, type CameraCue, type ChaseCamera } from './camera';
 import { Crossing, type JettyName } from './crossing';
+import { StoryDrive } from './drive';
 import { env, envUniforms, resetEnv, setEnv, syncEnvDynamics } from './env';
 import type { Emitter, WorldEvents } from './events';
 import { createMist, type Mist } from './fog';
@@ -70,10 +71,20 @@ export interface World {
   setStoryMode(on: boolean): void;
   /** Calmer camera and rocking. */
   setReducedMotion(on: boolean): void;
+  /** The next frame's camera is exactly where its cue says (a cut), with no easing from where it was. */
+  snapCamera(): void;
   /** Reframe: a named cue or a custom one, over `seconds` (0 = cut). */
   setCameraCue(cue: CameraCueName | CameraCue, seconds?: number): void;
-  /** Put the ferry on the safe line at a share of the crossing (0..1), under way. */
-  teleport(progress: number): void;
+  /** Put the ferry on the safe line at a share of the crossing (0..1), under way. `toward` 'old' faces her home. */
+  teleport(progress: number, speed?: number, toward?: JettyName): void;
+  /** The story's hand on the engine (src/world/drive.ts). `drive.mode = 'off'` gives the engine back to the player. */
+  readonly drive: StoryDrive;
+  /** While false the wheel ignores the player (jetty, menus). Only matters while the story drive is on. */
+  steeringEnabled: boolean;
+  /** Called every frame after the hull has settled and before the camera moves: people, props. Returns a function that removes it. */
+  addUpdater(fn: (dt: number, time: number) => void): () => void;
+  /** The last frame's world time. */
+  readonly time: number;
   /** Put the ferry alongside a jetty, stopped. */
   moor(at: JettyName): void;
   ringBell(): void;
@@ -134,6 +145,8 @@ export function createWorld(quality: Quality, baseUrl: string): World {
   let wakeTime = 0;
   let passenger: Object3D | null = null;
   let passengerWanted = false;
+  const drive = new StoryDrive();
+  const updaters = new Set<(dt: number, time: number) => void>();
   const pending = new Set<Promise<unknown>>();
   const track = <T>(p: Promise<T>): Promise<T> => {
     pending.add(p);
@@ -204,11 +217,31 @@ export function createWorld(quality: Quality, baseUrl: string): World {
     get cameraCue() {
       return rig.cue;
     },
+    drive,
+    steeringEnabled: true,
+    get time() {
+      return lastTime;
+    },
+    addUpdater(fn) {
+      updaters.add(fn);
+      return () => void updaters.delete(fn);
+    },
 
     update(dt, time, input) {
       lastTime = time;
       if (dt > 0) {
-        if (storyMode) {
+        if (drive.mode !== 'off') {
+          boat.step(
+            dt,
+            drive.input(boat.state, input, {
+              path: crossing.path,
+              outbound: crossing.destination === 'far',
+              steering: world.steeringEnabled,
+              autopilot: storyMode,
+              fogDepth: crossing.fogDepth,
+            }),
+          );
+        } else if (storyMode) {
           const auto = crossing.pilot(boat.state);
           // The player may still nudge the wheel; hands off, the pilot has it.
           const steer = Math.abs(input.steer) > 0.05 ? input.steer : auto.steer;
@@ -232,6 +265,7 @@ export function createWorld(quality: Quality, baseUrl: string): World {
       if (input.consumeBell?.()) world.ringBell();
 
       boat.settle(time, dt);
+      for (const fn of updaters) fn(dt, time);
       props.update(time);
       // Time jumped (a tool froze or moved the clock): the old trail means nothing now.
       if (Math.abs(time - wakeTime) > 1.5) needPrefill = true;
@@ -287,13 +321,17 @@ export function createWorld(quality: Quality, baseUrl: string): World {
       boat.setReducedMotion(on);
       rig.setReducedMotion(on);
     },
+    snapCamera() {
+      rig.snap();
+    },
     setCameraCue(cue, seconds = 1.6) {
       rig.setCue(typeof cue === 'string' ? CAMERA_CUES[cue] : cue, seconds);
     },
-    teleport(progress) {
+    teleport(progress, speed = BOAT.maxSpeed * 0.85, toward = 'far') {
       const d = Math.max(0, Math.min(1, progress)) * CROSSING.length;
       const p = CROSSING.pointAt(d);
-      placeBoat({ x: p.x, z: p.z, heading: CROSSING.headingAt(d), speed: BOAT.maxSpeed * 0.85 });
+      placeBoat({ x: p.x, z: p.z, heading: CROSSING.headingAt(d) + (toward === 'old' ? Math.PI : 0), speed });
+      crossing.destination = toward;
     },
     moor(at) {
       const m = at === 'old' ? OLD_JETTY : FAR_JETTY;
@@ -313,6 +351,7 @@ export function createWorld(quality: Quality, baseUrl: string): World {
     dispose() {
       disposed = true;
       offTown();
+      updaters.clear();
       crossing.events.clear();
       boat.dispose();
       sky.dispose();

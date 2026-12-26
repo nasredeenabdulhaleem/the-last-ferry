@@ -8,15 +8,21 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "predev": "npm run story:build",
     "dev": "vite",
+    "prebuild": "npm run story:build",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "story:check": "node tools/story-check.mjs",
+    "story:check": "node tools/story-check.mjs --require-all",
+    "story:build": "node src/story/build/compile-ink.mjs",
     "story:read": "node tools/reader/read.mjs",
     "shots": "node tools/shots/shots.mjs",
-    "check": "npm run typecheck && npm run story:check && npm run test && npm run build"
+    "shots:story": "node tools/shots/story.mjs",
+    "check": "npm run story:build && npm run typecheck && npm run story:check && npm run test && npm run build",
+    "play": "node tools/shots/play.mjs",
+    "cast": "node tools/shots/gen-cast.mjs"
   },
   "dependencies": {
     "inkjs": "2.4.1",

@@ -24,6 +24,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The ink files are compiled into public/story/ (the build does this by itself; the tests want it too).
+      - run: npm run story:build
       - run: npm run typecheck
       - run: npm run story:check
       - run: npm run test

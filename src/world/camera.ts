@@ -20,6 +20,8 @@ export interface CameraCue {
   readonly turnWithBoat?: number;
   /** The camera sits inside the boat (the pilot's eyes): it rides with the hull and is not pulled back on tall screens. */
   readonly inside?: boolean;
+  /** A set shot (a close-up of somebody on the jetty): no pull-back on tall screens and no bobbing with the hull. */
+  readonly fixed?: boolean;
 }
 
 export interface CameraTarget {
@@ -130,9 +132,10 @@ export function createChaseCamera(camera: PerspectiveCamera): ChaseCamera {
       // Tall screens: step back, rise a little and widen, so the boat sits in the lower third.
       const narrow = camera.aspect < 1;
       const inside = (blend < 0.5 ? from.inside : to.inside) === true;
-      const tall = narrow && !inside;
+      const fixed = (blend < 0.5 ? from.fixed : to.fixed) === true;
+      const tall = narrow && !inside && !fixed;
       const pull = tall ? 1.32 : 1;
-      const wantFov = narrow ? Math.min(inside ? 82 : 74, fov + 20) : fov;
+      const wantFov = narrow ? Math.min(inside ? 82 : 74, fov + (fixed ? 12 : 20)) : fov;
       if (Math.abs(camera.fov - wantFov) > 0.01) {
         camera.fov = wantFov;
         camera.updateProjectionMatrix();
@@ -151,7 +154,7 @@ export function createChaseCamera(camera: PerspectiveCamera): ChaseCamera {
       const s = Math.sin(camHeading);
       const c = Math.cos(camHeading);
       // Port is (cos h, -sin h), the bow is (sin h, cos h).
-      const bob = target.heave * (inside ? 1 : reduced ? 0.1 : 0.35);
+      const bob = fixed ? 0 : target.heave * (inside ? 1 : reduced ? 0.1 : 0.35);
       wantPos.set(target.x + rx * c + rz * s, target.waterLevel + Math.max(0.7, height) + bob, target.z - rx * s + rz * c);
       const lookUp = tall ? 1.5 : 0;
       wantAim.set(target.x + lookAt[0] * c + lookAt[2] * s, target.waterLevel + lookAt[1] + lookUp + bob * (inside ? 1 : 0.6), target.z - lookAt[0] * s + lookAt[2] * c);
