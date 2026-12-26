@@ -1,15 +1,71 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from './env';
 import { rhythmAt } from './lights';
-import { BUILDINGS, MAX_GROUPS, TownState, allLampColors, tooCloseToNengiYellow } from './town';
+import { BUILDINGS, DEFAULT_OFF, MAX_GROUPS, STATE_EXTRAS, TownState, allLampColors, extraId, gateSignalAt, tooCloseToNengiYellow } from './town';
 import { buildTown } from './townMesh';
 import { lightningAt } from './weather';
 
 describe('town state', () => {
-  it('starts with every light on', () => {
+  it('starts with every light on, and the things that have not happened yet off', () => {
     const town = new TownState();
-    for (const id of town.ids) expect(town.get(id)).toEqual({ lit: 1, state: 'lit' });
+    const extras = new Set<string>();
+    for (const [id, states] of Object.entries(STATE_EXTRAS)) for (const s of states) extras.add(extraId(id, s));
+    for (const id of town.ids) {
+      const off = extras.has(id) || (DEFAULT_OFF as readonly string[]).includes(id);
+      expect(town.get(id), id).toEqual(off ? { lit: 0, state: 'dark' } : { lit: 1, state: 'lit' });
+    }
     expect(town.ids.length).toBeLessThanOrEqual(MAX_GROUPS - 2);
+    for (const id of ['wedding-hall', 'resort-pool', 'gate-lamp', 'boats', 'jetty-crowd']) expect(town.has(id)).toBe(true);
+  });
+
+  it('a state brings its own scenery and takes it away again', () => {
+    const town = new TownState();
+    const on = (id: string): number => town.get(id).lit;
+    town.set('resort-lobby', { state: 'party' });
+    expect(on('resort-lobby:party')).toBe(1);
+    expect(on('resort-lobby')).toBe(1);
+    town.set('resort-lobby', { state: 'candle' });
+    expect(on('resort-lobby:party')).toBe(0);
+    expect(on('resort-lobby:candle')).toBe(1);
+    // One candle means the house lights are out.
+    expect(on('resort-lobby')).toBe(0);
+    town.set('resort-lobby', { state: 'flooded' });
+    expect(on('resort-lobby:candle')).toBe(0);
+    expect(on('resort-lobby:flooded')).toBe(1);
+    town.set('mama-risi', { state: 'burned' });
+    expect(on('mama-risi:burned')).toBe(1);
+    town.set('gate-nine', { state: 'open' });
+    expect(on('gate-nine:open')).toBe(1);
+    expect(town.statesOf('resort-lobby')).toEqual(['party', 'candle', 'flooded']);
+    town.reset();
+    for (const [id, states] of Object.entries(STATE_EXTRAS)) for (const s of states) expect(on(extraId(id, s)), `${id}:${s}`).toBe(0);
+    expect(on('resort-lobby')).toBe(1);
+  });
+
+  it('the boats and the crowd gather one at a time', () => {
+    const town = new TownState();
+    town.set('boats', { lit: 4 / 9 });
+    expect(town.get('boats').lit).toBeCloseTo(4 / 9);
+    const built = buildTown(town);
+    const boats = built.lights.filter((l) => l.group === town.index('boats'));
+    expect(boats.length).toBe(9);
+    expect(boats.filter((l) => (l.after ?? 0) <= 4 / 9 + 0.001).length).toBe(4);
+    expect(built.lights.filter((l) => l.group === town.index('jetty-crowd')).length).toBe(12);
+  });
+
+  it('the gate lamp signals with two flashes and then stays dark', () => {
+    let flashes = 0;
+    let was = 0;
+    for (let t = -1; t < 6; t += 0.01) {
+      const v = gateSignalAt(t);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      if (v > 0.5 && was <= 0.5) flashes++;
+      was = v;
+    }
+    expect(flashes).toBe(2);
+    expect(gateSignalAt(-0.5)).toBe(0);
+    expect(gateSignalAt(5)).toBe(0);
   });
 
   it('switches a building off and on, and tells listeners', () => {
@@ -69,7 +125,7 @@ describe('landmark lights', () => {
   });
 
   it('rhythms stay between 0 and 1', () => {
-    for (const rhythm of ['steady', 'blink', 'flicker', 'pulse'] as const) {
+    for (const rhythm of ['steady', 'blink', 'flicker', 'pulse', 'double'] as const) {
       for (let t = 0; t < 20; t += 0.07) {
         const v = rhythmAt({ rhythm, period: 3.2, duty: 0.5, phase: 0.3 }, t);
         expect(v).toBeGreaterThanOrEqual(0);
@@ -78,6 +134,11 @@ describe('landmark lights', () => {
     }
     expect(rhythmAt({ rhythm: 'blink', period: 2, duty: 0.5 }, 0.5)).toBe(1);
     expect(rhythmAt({ rhythm: 'blink', period: 2, duty: 0.5 }, 1.5)).toBe(0);
+    // Two short flashes, then dark for the rest of the period.
+    expect(rhythmAt({ rhythm: 'double', period: 4.5 }, 0.1)).toBe(1);
+    expect(rhythmAt({ rhythm: 'double', period: 4.5 }, 0.45)).toBe(0);
+    expect(rhythmAt({ rhythm: 'double', period: 4.5 }, 0.75)).toBe(1);
+    expect(rhythmAt({ rhythm: 'double', period: 4.5 }, 2.5)).toBe(0);
   });
 });
 

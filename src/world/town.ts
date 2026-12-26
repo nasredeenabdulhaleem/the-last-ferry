@@ -13,7 +13,7 @@ import { FAR_JETTY, JETTY_DECK_Y, OLD_JETTY } from './layout';
 
 export type Side = 'old' | 'far' | 'gate';
 export type LightShape = 'point' | 'soft' | 'bar' | 'tall' | 'cross' | 'star';
-export type LightRhythm = 'steady' | 'blink' | 'flicker' | 'pulse';
+export type LightRhythm = 'steady' | 'blink' | 'flicker' | 'pulse' | 'double';
 
 export interface LampDef {
   /** Position relative to the building's origin (its centre on the ground), before rotation. */
@@ -36,6 +36,10 @@ export interface LampDef {
   readonly spread?: number;
   /** Lights the ground and walls near it (jetty lamps). */
   readonly casts?: boolean;
+  /** Never drawn smaller than this many pixels: a landmark stays a shape across the lagoon. */
+  readonly minPixels?: number;
+  /** Lit only in this state of its building (`burned`: the ember; `wedding`: the bulb strings...). */
+  readonly when?: BuildingState;
 }
 
 export type BuildingKind =
@@ -46,6 +50,9 @@ export type BuildingKind =
   | 'market'
   | 'booth'
   | 'school'
+  | 'hall'
+  | 'pool'
+  | 'gate-lamp'
   | 'jetty'
   | 'tank'
   | 'resort-wing'
@@ -115,6 +122,17 @@ export const LAMP = {
   canoe: 0xffa85a,
   netLamp: 0x9fe8c8,
   beacon: 0xff4a2a,
+  poolCyan: 0x6fe0e6,
+  partyPink: 0xff6fae,
+  partyBlue: 0x7fb8ff,
+  partyGreen: 0x8dffa6,
+  partyOrange: 0xff9a4a,
+  candle: 0xffb070,
+  ember: 0xff4a18,
+  smoke: 0x8fa2ac,
+  gateLamp: 0xeaf4ff,
+  poleLamp: 0xffb46a,
+  crowdLantern: 0xffb878,
 } as const;
 
 /** Heights of the land. */
@@ -145,7 +163,8 @@ function houses(): BuildingDef[] {
     [-36, -8], // Mama Risi and the jetty head
     [28, 100], // market
     [-96, -50], // clinic
-    [106, 140], // radio station
+    [-134, -102], // wedding hall
+    [90, 124], // radio station
   ];
   let n = 0;
   for (let row = 0; row < 4; row++) {
@@ -228,6 +247,7 @@ const LANDMARKS: BuildingDef[] = [
         rhythm: 'steady',
         reflect: 3,
         casts: true,
+        minPixels: 2.6,
       },
     ],
     signature: 'One warm lamp on a tall post at the very end of the jetty, low over the water, steady.',
@@ -280,15 +300,22 @@ const LANDMARKS: BuildingDef[] = [
       {
         at: [0, 2.0, 4.6],
         color: LAMP.kerosene,
-        size: 3.4,
-        power: 2.6,
+        size: 4.6,
+        power: 3.2,
         shape: 'soft',
         rhythm: 'flicker',
         period: 0.9,
-        reflect: 3,
-        spread: 5,
+        reflect: 3.6,
+        spread: 7,
         casts: true,
+        minPixels: 4.5,
       },
+      // What is left after the fire: one ember low in the ruin, and smoke standing over it.
+      { at: [1.2, 1.3, 2.2], color: LAMP.ember, size: 0.7, power: 2.6, shape: 'point', rhythm: 'pulse', period: 3.7, reflect: 0.7, minPixels: 1.8, when: 'burned' },
+      { at: [0.6, 1.8, 1.6], color: LAMP.ember, size: 3.2, power: 0.5, shape: 'soft', rhythm: 'pulse', period: 5.3, phase: 0.3, when: 'burned' },
+      { at: [0.4, 4.5, 0], color: LAMP.smoke, size: 3.4, power: 0.22, shape: 'soft', rhythm: 'pulse', period: 9, when: 'burned' },
+      { at: [1.6, 9.5, -0.5], color: LAMP.smoke, size: 4.6, power: 0.16, shape: 'soft', rhythm: 'pulse', period: 11, phase: 0.4, when: 'burned' },
+      { at: [3.4, 15, -1], color: LAMP.smoke, size: 6, power: 0.1, shape: 'soft', rhythm: 'pulse', period: 13, phase: 0.7, when: 'burned' },
       { at: [-2.6, 2.3, 4.9], color: LAMP.kerosene, size: 0.5, power: 2.2, shape: 'point', rhythm: 'flicker', period: 0.7, phase: 0.4 },
       { at: [2.4, 2.3, 4.9], color: LAMP.kerosene, size: 0.5, power: 2.0, shape: 'point', rhythm: 'flicker', period: 1.1, phase: 0.7 },
     ],
@@ -314,11 +341,12 @@ const LANDMARKS: BuildingDef[] = [
       {
         at: [0, 6.8, 2.6],
         color: LAMP.clinicGreen,
-        size: 2.1,
-        power: 3.2,
+        size: 2.6,
+        power: 3.4,
         shape: 'cross',
         rhythm: 'steady',
-        reflect: 2.6,
+        reflect: 2.8,
+        minPixels: 5.5,
       },
     ],
     signature: 'A steady green-white cross above a long row of pale green windows, to the left of the jetty seen from the water.',
@@ -361,7 +389,7 @@ const LANDMARKS: BuildingDef[] = [
     title: "Midnight Sunny's radio station",
     side: 'old',
     kind: 'station',
-    x: 122,
+    x: 106,
     z: SHORE.oldZ - 30,
     ground: GROUND.old + 0.9,
     w: 11,
@@ -381,12 +409,16 @@ const LANDMARKS: BuildingDef[] = [
         rhythm: 'blink',
         period: 3.2,
         duty: 0.5,
-        reflect: 2.4,
+        reflect: 2.6,
+        minPixels: 3.4,
       },
-      { at: [5.5, 27, 0], color: LAMP.mastRed, size: 0.8, power: 2.2, shape: 'point', rhythm: 'steady' },
+      // Steady reds down the mast: with the blink on top, a dotted red line no other light makes.
+      { at: [5.5, 39, 0], color: LAMP.mastRed, size: 0.8, power: 2.2, shape: 'point', rhythm: 'steady', minPixels: 1.9 },
+      { at: [5.5, 26, 0], color: LAMP.mastRed, size: 0.8, power: 2.2, shape: 'point', rhythm: 'steady', minPixels: 1.9 },
+      { at: [5.5, 13, 0], color: LAMP.mastRed, size: 0.8, power: 2.0, shape: 'point', rhythm: 'steady', minPixels: 1.9, reflect: 1.1 },
       { at: [-1.8, 2.5, 4.2], color: LAMP.onAir, size: 1.2, power: 2.4, shape: 'bar', rhythm: 'steady', reflect: 0.8 },
     ],
-    signature: 'The tallest thing in town: a slow red blink on top of the mast, a small steady red halfway down, a red bar at its foot.',
+    signature: 'The tallest thing in town: a slow red blink on top of the mast, three steady reds in a line below it, a red bar at its foot.',
   },
   {
     id: 'school',
@@ -405,9 +437,53 @@ const LANDMARKS: BuildingDef[] = [
     roofKind: 'pitch',
     windows: { rows: 2, cols: 9, color: LAMP.fluorescent, lit: 0.5, seed: 9, size: [2.2, 1.2] },
     lamps: [
-      { at: [0, 4.6, 5], color: LAMP.fluorescent, size: 2.0, power: 2.0, shape: 'bar', rhythm: 'steady', reflect: 1.2, spread: 24 },
+      { at: [0, 4.6, 5], color: LAMP.fluorescent, size: 2.0, power: 2.0, shape: 'bar', rhythm: 'steady', reflect: 1.2, spread: 24, minPixels: 3 },
+      // Opened as a shelter: every room lit, lanterns in the yard.
+      { at: [0, 4.6, 5.2], color: LAMP.fluorescent, size: 3.4, power: 3.2, shape: 'bar', rhythm: 'steady', reflect: 2, spread: 30, minPixels: 4.5, when: 'open' },
+      { at: [-12, 1.6, 9], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 0.8, minPixels: 1.6, when: 'open' },
+      { at: [-3, 1.6, 10.5], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 1.1, phase: 0.3, minPixels: 1.6, when: 'open' },
+      { at: [6, 1.6, 9.5], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 0.9, phase: 0.6, minPixels: 1.6, when: 'open' },
+      { at: [14, 1.6, 10], color: LAMP.crowdLantern, size: 0.6, power: 2, shape: 'point', rhythm: 'flicker', period: 1.3, phase: 0.8, minPixels: 1.6, when: 'open' },
     ],
     signature: 'High above everything else on the hill: a long, cold, blue-white bar of classroom windows.',
+  },
+  {
+    id: 'wedding-hall',
+    title: 'The wedding hall',
+    side: 'old',
+    kind: 'hall',
+    x: -118,
+    z: SHORE.oldZ - 13,
+    ground: GROUND.old,
+    w: 16,
+    d: 9,
+    h: 5.2,
+    rot: 0.03,
+    wall: 0xb7a98c,
+    roof: 0x6a4034,
+    roofKind: 'pitch',
+    windows: { rows: 1, cols: 5, color: LAMP.warmWindow, lit: 1, seed: 61, size: [1.2, 2.6] },
+    lamps: [
+      { at: [0, 2.6, 4.8], color: LAMP.warmWindow, size: 1.8, power: 1.8, shape: 'bar', rhythm: 'steady', reflect: 1.5, spread: 12, minPixels: 2.4 },
+      // The wedding: two strings of coloured bulbs from the gable down to poles by the water.
+      ...Array.from({ length: 16 }, (_, i): LampDef => {
+        const side = i < 8 ? -1 : 1;
+        const t = ((i % 8) + 0.5) / 8;
+        const sag = Math.sin(t * Math.PI) * 0.8;
+        return {
+          at: [side * (1 + t * 11), 8.4 - t * 4.6 - sag, 4.6 + t * 9],
+          color: [LAMP.bareBulb, LAMP.partyPink, LAMP.warmWindow, LAMP.partyBlue][i % 4] as number,
+          size: 0.5,
+          power: 2.2,
+          shape: 'point',
+          rhythm: 'steady',
+          minPixels: 1.5,
+          when: 'wedding',
+        };
+      }),
+      { at: [0, 5.2, 9], color: LAMP.warmWindow, size: 2.6, power: 2.2, shape: 'soft', rhythm: 'steady', reflect: 2.2, spread: 22, minPixels: 3, when: 'wedding' },
+    ],
+    signature: 'Five tall warm windows under a steep roof, left of the clinic seen from the water. On the wedding night, two strings of coloured bulbs fan out from its gable.',
   },
   {
     id: 'water-tank',
@@ -452,6 +528,7 @@ const LANDMARKS: BuildingDef[] = [
         rhythm: 'steady',
         reflect: 3,
         casts: true,
+        minPixels: 2.6,
       },
       { at: [-1.7, JETTY_DECK_Y + 1.0, -8], color: LAMP.farJettyLamp, size: 0.45, power: 1.6, shape: 'point', rhythm: 'steady', casts: true },
       { at: [-1.7, JETTY_DECK_Y + 1.0, 6], color: LAMP.farJettyLamp, size: 0.45, power: 1.6, shape: 'point', rhythm: 'steady' },
@@ -474,9 +551,9 @@ const LANDMARKS: BuildingDef[] = [
     wall: 0xd7d2c4,
     roof: 0x8a8f8c,
     roofKind: 'flat',
-    windows: { rows: 4, cols: 16, color: LAMP.champagne, lit: 0.9, seed: 21, size: [2.6, 1.9] },
-    lamps: [{ at: [0, 9, 9.5], color: LAMP.champagne, size: 2.5, power: 2.6, shape: 'soft', rhythm: 'steady', reflect: 2.8, spread: 74 }],
-    signature: 'Four ruler-straight rows of champagne-white windows, far brighter and more regular than anything on the Old Jetty side.',
+    windows: { rows: 4, cols: 16, color: LAMP.champagne, lit: 0.66, seed: 21, size: [1.7, 1.9] },
+    lamps: [{ at: [8, 8, 9.5], color: LAMP.champagne, size: 2.5, power: 2.4, shape: 'soft', rhythm: 'steady', reflect: 2.8, spread: 60 }],
+    signature: 'A long block that steps down from four floors to two, ruled into rows of champagne balcony doors: far more regular than anything on the Old Jetty side.',
   },
   {
     id: 'resort-east',
@@ -493,9 +570,9 @@ const LANDMARKS: BuildingDef[] = [
     wall: 0xd7d2c4,
     roof: 0x8a8f8c,
     roofKind: 'flat',
-    windows: { rows: 4, cols: 16, color: LAMP.resortWhite, lit: 0.86, seed: 22, size: [2.6, 1.9] },
-    lamps: [{ at: [0, 9, 9.5], color: LAMP.resortWhite, size: 2.5, power: 2.6, shape: 'soft', rhythm: 'steady', reflect: 2.8, spread: 74 }],
-    signature: 'The same four rows, cooler white, on the other side of the lobby.',
+    windows: { rows: 4, cols: 16, color: LAMP.resortWhite, lit: 0.6, seed: 22, size: [1.7, 1.9] },
+    lamps: [{ at: [-8, 8, 9.5], color: LAMP.resortWhite, size: 2.5, power: 2.4, shape: 'soft', rhythm: 'steady', reflect: 2.8, spread: 60 }],
+    signature: 'The same stepped rows, cooler white, on the other side of the lobby.',
   },
   {
     id: 'resort-lobby',
@@ -515,9 +592,45 @@ const LANDMARKS: BuildingDef[] = [
     windows: { rows: 1, cols: 5, color: LAMP.balcony, lit: 1, seed: 23, size: [4.2, 4.6] },
     lamps: [
       { at: [0, 17.5, 12.5], color: LAMP.balcony, size: 3.2, power: 3.0, shape: 'soft', rhythm: 'steady', reflect: 2.6, spread: 16 },
-      { at: [0, 26.5, 0], color: LAMP.resortWhite, size: 1.2, power: 3.2, shape: 'star', rhythm: 'pulse', period: 6, reflect: 1 },
+      { at: [0, 26.5, 0], color: LAMP.resortWhite, size: 1.2, power: 3.2, shape: 'star', rhythm: 'pulse', period: 6, reflect: 1, minPixels: 2.4 },
+      // The power is out: one candle in the lobby doorway.
+      { at: [-3, 2.2, 11.6], color: LAMP.candle, size: 0.5, power: 2.6, shape: 'point', rhythm: 'flicker', period: 0.6, reflect: 1.6, minPixels: 2.4, when: 'candle' },
+      // The party: coloured bulbs strung along the terrace, beating slowly.
+      ...Array.from({ length: 14 }, (_, i): LampDef => ({
+        at: [-26 + i * 4, 5.2 - Math.sin(((i % 4) / 3) * Math.PI) * 0.5, 24],
+        color: [LAMP.partyPink, LAMP.partyBlue, LAMP.partyOrange, LAMP.partyGreen][i % 4] as number,
+        size: 0.6,
+        power: 2.6,
+        shape: 'point',
+        rhythm: 'pulse',
+        period: 1.6,
+        phase: (i % 4) * 0.25,
+        minPixels: 1.9,
+        when: 'party',
+      })),
+      { at: [0, 5, 24], color: LAMP.partyPink, size: 2.4, power: 1.8, shape: 'soft', rhythm: 'pulse', period: 3.2, reflect: 2.2, spread: 50, when: 'party' },
     ],
     signature: 'The tallest block on the Far Shore: one warm balcony high up, and a slow white pulse on the roof.',
+  },
+  {
+    id: 'resort-pool',
+    title: 'The resort pool',
+    side: 'far',
+    kind: 'pool',
+    x: 17,
+    z: SHORE.farZ + 40,
+    ground: GROUND.far + 1.5,
+    w: 30,
+    d: 11,
+    h: 0.5,
+    rot: Math.PI,
+    wall: 0xd7d2c4,
+    roof: 0x2f8f96,
+    roofKind: 'flat',
+    lamps: [
+      { at: [0, 0.9, 0], color: LAMP.poolCyan, size: 2.6, power: 1.5, shape: 'bar', rhythm: 'pulse', period: 7, reflect: 1.8, spread: 26, minPixels: 3.4 },
+    ],
+    signature: 'Low between the two wings, at the foot of the lobby: a wide bar of pool light, the only blue-green on the Far Shore, breathing slowly.',
   },
   {
     id: 'promenade',
@@ -606,6 +719,27 @@ const LANDMARKS: BuildingDef[] = [
     signature: 'A long dark wall upstream with a level row of orange sodium work-lights and a quick red beacon on its tower.',
   },
   {
+    id: 'gate-lamp',
+    title: 'The lamp over shutter nine',
+    side: 'gate',
+    kind: 'gate-lamp',
+    x: SHORE.gateX + 13,
+    z: 720 - 129.6,
+    ground: 0,
+    w: 1,
+    d: 1,
+    h: 31,
+    rot: Math.PI / 2,
+    wall: 0x3a4244,
+    roof: 0x3a4244,
+    roofKind: 'flat',
+    lamps: [
+      { at: [0, 31, 0], color: LAMP.gateLamp, size: 1.5, power: 3.2, shape: 'star', rhythm: 'steady', reflect: 2, minPixels: 3 },
+      { at: [0, 31, 0], color: LAMP.gateLamp, size: 1.7, power: 4, shape: 'star', rhythm: 'double', period: 4.5, reflect: 2.4, minPixels: 3.6, when: 'signal' },
+    ],
+    signature: 'One cold white lamp alone over the last shutter, away from the row of orange work-lights. As a signal it blinks twice, then waits.',
+  },
+  {
     id: 'gate-cabin',
     title: "Boma's control cabin",
     side: 'gate',
@@ -629,9 +763,52 @@ const LANDMARKS: BuildingDef[] = [
 export const BUILDINGS: readonly BuildingDef[] = [...LANDMARKS, ...houses()];
 
 /** The neighbourhood switches houses share, and the switches for things that are not buildings. */
-export const EXTRA_GROUPS = ['homes-west', 'homes-centre', 'homes-east', 'canoes', 'nets', 'traffic'] as const;
+export const EXTRA_GROUPS = ['homes-west', 'homes-centre', 'homes-east', 'canoes', 'nets', 'traffic', 'boats', 'jetty-crowd'] as const;
 
-export type BuildingState = 'lit' | 'dark' | 'burned' | 'flooded';
+/**
+ * Switches that start off. `boats`: the row of boats with pole lamps gathered
+ * off the Old Jetty. `jetty-crowd`: people with lanterns on the jetty. For
+ * both, `lit` is also how many have come: 0.5 shows half of them.
+ */
+export const DEFAULT_OFF: readonly string[] = ['boats', 'jetty-crowd'];
+
+/** How many boats and lanterns a full gathering has. */
+export const GATHERING = { boats: 9, crowd: 12 } as const;
+
+/**
+ * What a building can be.
+ *
+ *   lit      its ordinary night
+ *   dark     lights out
+ *   burned   lights out, walls charred (Mama Risi's shop: also an ember and smoke)
+ *   flooded  water has come in (the resort lobby); lights stay as they were
+ *   candle   lights out but for one candle (the resort lobby)
+ *   party    lit, plus party lights (the resort lobby)
+ *   wedding  lit, plus bunting and bulb strings (the wedding hall)
+ *   open     lit, every room, lanterns outside (the school as a shelter); for Gate Nine: shutters raised
+ *   signal   its lamp blinks twice, waits, and again (the gate lamp)
+ */
+export type BuildingState = 'lit' | 'dark' | 'burned' | 'flooded' | 'candle' | 'party' | 'wedding' | 'open' | 'signal';
+
+/** States in which a building's ordinary lights are out. */
+const LIGHTS_OUT: readonly BuildingState[] = ['dark', 'burned', 'candle', 'signal'];
+
+/**
+ * The special states each building has something to show for. Each one is a
+ * switch of its own, named `<id>:<state>`, which `TownState.set` turns on and
+ * off; lamps and geometry made for that state hang on it.
+ */
+export const STATE_EXTRAS: Readonly<Record<string, readonly BuildingState[]>> = {
+  'mama-risi': ['burned'],
+  'wedding-hall': ['wedding'],
+  'resort-lobby': ['party', 'candle', 'flooded'],
+  school: ['open'],
+  'gate-nine': ['open'],
+  'gate-lamp': ['signal'],
+};
+
+/** The switch that holds a building's special state. */
+export const extraId = (id: string, state: BuildingState): string => `${id}:${state}`;
 
 export interface GroupStatus {
   /** 0..1 how much of its light is on. */
@@ -640,7 +817,7 @@ export interface GroupStatus {
 }
 
 /** How many separate switches the shaders support. */
-export const MAX_GROUPS = 40;
+export const MAX_GROUPS = 48;
 
 /** Reserved switch numbers for the ferry's own glows. */
 export const FERRY_GROUPS = { radio: MAX_GROUPS - 2, lantern: MAX_GROUPS - 1 } as const;
@@ -653,17 +830,34 @@ export class TownState {
   readonly ids: readonly string[];
   private readonly status = new Map<string, GroupStatus>();
   private readonly listeners = new Set<(id: string, status: Readonly<GroupStatus>) => void>();
+  private readonly extras: Readonly<Record<string, readonly BuildingState[]>>;
 
-  constructor(buildings: readonly BuildingDef[] = BUILDINGS, extra: readonly string[] = EXTRA_GROUPS) {
+  constructor(
+    buildings: readonly BuildingDef[] = BUILDINGS,
+    extra: readonly string[] = EXTRA_GROUPS,
+    stateExtras: Readonly<Record<string, readonly BuildingState[]>> = STATE_EXTRAS,
+  ) {
     const ids: string[] = [];
     for (const b of buildings) {
       const g = b.group ?? b.id;
       if (!ids.includes(g)) ids.push(g);
     }
     for (const g of extra) if (!ids.includes(g)) ids.push(g);
+    const kept: Record<string, readonly BuildingState[]> = {};
+    for (const [id, states] of Object.entries(stateExtras)) {
+      if (!ids.includes(id)) continue;
+      kept[id] = states;
+      for (const st of states) ids.push(extraId(id, st));
+    }
+    this.extras = kept;
     if (ids.length > MAX_GROUPS - 2) throw new Error(`Too many light groups: ${ids.length}`);
     this.ids = ids;
-    for (const id of ids) this.status.set(id, { lit: 1, state: 'lit' });
+    for (const id of ids) this.status.set(id, this.initial(id));
+  }
+
+  private initial(id: string): GroupStatus {
+    const off = id.includes(':') || DEFAULT_OFF.includes(id);
+    return off ? { lit: 0, state: 'dark' } : { lit: 1, state: 'lit' };
   }
 
   /** Position of a group in the shaders' switch array. */
@@ -683,17 +877,31 @@ export class TownState {
     return s;
   }
 
+  /** The special states `id` can show (beyond lit, dark and a dimmed light). */
+  statesOf(id: string): readonly BuildingState[] {
+    return this.extras[id] ?? [];
+  }
+
   /**
-   * Switch a building. `lit` may be true/false or 0..1 (a dimmed light).
-   * `state: 'burned'` puts the lights out and chars the walls; `'dark'` only
-   * puts the lights out; `'lit'` restores them.
+   * Switch a building. `lit` may be true/false or 0..1 (a dimmed light; for
+   * `boats` and `jetty-crowd`, how many have gathered). `state` picks one of
+   * the states listed at `BuildingState`: `'dark'`, `'burned'`, `'candle'` and
+   * `'signal'` put the ordinary lights out, `'flooded'` leaves them as they
+   * were, the others light them. A state the building has nothing special
+   * for (see `STATE_EXTRAS`) still sets its lights.
    */
   set(id: string, patch: { lit?: boolean | number; state?: BuildingState }): Readonly<GroupStatus> {
     const s = this.status.get(id);
     if (!s) throw new Error(`Unknown building or light group "${id}". Known: ${this.ids.join(', ')}`);
     if (patch.state !== undefined) {
       s.state = patch.state;
-      s.lit = patch.state === 'lit' ? 1 : patch.state === 'flooded' ? s.lit : 0;
+      s.lit = LIGHTS_OUT.includes(patch.state) ? 0 : patch.state === 'flooded' ? s.lit : 1;
+      for (const st of this.extras[id] ?? []) {
+        const e = this.status.get(extraId(id, st));
+        if (!e) continue;
+        e.lit = st === patch.state ? 1 : 0;
+        e.state = e.lit > 0 ? 'lit' : 'dark';
+      }
     }
     if (patch.lit !== undefined) {
       s.lit = typeof patch.lit === 'boolean' ? (patch.lit ? 1 : 0) : Math.min(1, Math.max(0, patch.lit));
@@ -706,9 +914,13 @@ export class TownState {
     return s;
   }
 
-  /** Everything on, nothing burned. */
+  /** The first night: every landmark and home lit, nothing burned, nobody gathered. */
   reset(): void {
-    for (const id of this.ids) this.set(id, { state: 'lit', lit: 1 });
+    for (const id of this.ids) {
+      if (id.includes(':')) continue;
+      const start = this.initial(id);
+      this.set(id, { state: start.state, lit: start.lit });
+    }
   }
 
   /** A plain copy for saving or for tools. */
@@ -722,6 +934,16 @@ export class TownState {
     this.listeners.add(fn);
     return () => void this.listeners.delete(fn);
   }
+}
+
+/**
+ * The gate lamp's signal as a one-off: brightness 0..1 at `seconds` after it
+ * starts. Two flashes and then dark. For a story beat that wants exactly one
+ * signal: drive `town.set('gate-lamp', { lit: gateSignalAt(t) })` for two seconds.
+ */
+export function gateSignalAt(seconds: number): number {
+  const flash = (from: number): number => (seconds >= from && seconds < from + 0.32 ? 1 : 0);
+  return Math.max(flash(0), flash(0.62));
 }
 
 /** Every lamp colour in use, for the test that keeps Nengi's yellow reserved. */

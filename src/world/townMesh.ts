@@ -10,7 +10,7 @@ import type { BufferGeometry } from 'three';
 import { MeshBuilder } from './build';
 import { JETTY_DECK_Y, NETS, SANDBANKS, STEPS, netPoles, stepTopY } from './layout';
 import type { LightDef } from './lights';
-import { BUILDINGS, GROUND, LAMP, SHORE, type BuildingDef, type LampDef, type TownState } from './town';
+import { BUILDINGS, GATHERING, GROUND, LAMP, SHORE, extraId, type BuildingDef, type BuildingState, type LampDef, type TownState } from './town';
 
 function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -42,7 +42,12 @@ class TownBuilder {
     return this.state.index(b.group ?? b.id);
   }
 
-  lamp(b: BuildingDef, l: LampDef, group = this.groupOf(b)): void {
+  /** The switch for one of a building's special states (see STATE_EXTRAS). */
+  extra(b: BuildingDef, state: BuildingState): number {
+    return this.state.index(extraId(b.id, state));
+  }
+
+  lamp(b: BuildingDef, l: LampDef, group = l.when ? this.extra(b, l.when) : this.groupOf(b)): void {
     const [x, z] = place(b, l.at[0], l.at[2]);
     this.lights.push({
       x,
@@ -60,7 +65,32 @@ class TownBuilder {
       reflect: l.reflect,
       spread: l.spread,
       casts: l.casts,
+      minPixels: l.minPixels,
     });
+  }
+
+  /**
+   * A painted numeral 1..8, built like a seven-bar display. `o` is its lower
+   * left corner, `r` and `u` the unit directions across and up, `h` its height.
+   */
+  digit(n: number, o: readonly [number, number, number], r: readonly [number, number, number], u: readonly [number, number, number], h: number): void {
+    const w = h * 0.56;
+    const t = h * 0.17;
+    const bars: Record<string, [number, number, number, number]> = {
+      a: [0, h - t, w, h],
+      b: [w - t, h / 2, w, h],
+      c: [w - t, 0, w, h / 2],
+      d: [0, 0, w, t],
+      e: [0, 0, t, h / 2],
+      f: [0, h / 2, t, h],
+      g: [0, h / 2 - t / 2, w, h / 2 + t / 2],
+    };
+    const shapes = ['', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgecd', 'abc', 'abcdefg'];
+    const at = (x: number, y: number): [number, number, number] => [o[0] + r[0] * x + u[0] * y, o[1] + r[1] * x + u[1] * y, o[2] + r[2] * x + u[2] * y];
+    for (const k of shapes[n] ?? '') {
+      const [x0, y0, x1, y1] = bars[k] as [number, number, number, number];
+      this.m.quad(at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1));
+    }
   }
 
   /** A grid of windows on the front (+Z local) face at depth z. Lit ones glow and get a small lamp. */
@@ -114,49 +144,100 @@ class TownBuilder {
     const dx = (((b.windows?.seed ?? 1) % 5) - 2) * 0.4;
     m.quad([dx - 0.45, 0, b.d / 2 + 0.03], [dx + 0.45, 0, b.d / 2 + 0.03], [dx + 0.45, 1.95, b.d / 2 + 0.03], [dx - 0.45, 1.95, b.d / 2 + 0.03]);
     this.windows(b, b.d / 2 + 0.06, { floor: 2.7, y0: 1.1 });
+    // Most homes have a veranda: a tin lean-to on posts, sometimes with a bulb left on.
+    const seed = b.windows?.seed ?? 1;
+    const f = b.d / 2;
+    if (seed % 5 !== 0) {
+      const vw = b.w * (0.55 + (seed % 4) * 0.12);
+      const vx = ((seed % 3) - 1) * (b.w - vw) * 0.5;
+      m.paint(b.roof, { gloss: 0.3, shade: 0.8 + (seed % 7) * 0.06 });
+      m.quad([vx - vw / 2, 2.15, f + 2.1], [vx + vw / 2, 2.15, f + 2.1], [vx + vw / 2, 2.6, f], [vx - vw / 2, 2.6, f]);
+      m.quad([vx + vw / 2, 2.12, f + 2.1], [vx - vw / 2, 2.12, f + 2.1], [vx - vw / 2, 2.57, f], [vx + vw / 2, 2.57, f], [0.5, 0.5, 0.5, 0.5]);
+      m.paint(0x3a2c20);
+      m.box(vx - vw / 2 + 0.15, 0, f + 2, 0.12, 2.15, 0.12);
+      m.box(vx + vw / 2 - 0.15, 0, f + 2, 0.12, 2.15, 0.12);
+      m.paint(0x4a4038);
+      m.box(vx, -0.2, f + 1.05, vw, 0.3, 2.1);
+      if (seed % 4 === 1) {
+        const g = this.groupOf(b);
+        m.paint(LAMP.bareBulb, { glow: 4, group: g });
+        m.box(vx, 2.2, f + 1.2, 0.1, 0.14, 0.1);
+        const [wx, wz] = place(b, vx, f + 1.2);
+        this.lights.push({ x: wx, y: b.ground + 2.2, z: wz, color: LAMP.bareBulb, size: 0.5, power: 1.5, shape: 'point', rhythm: 'steady', group: g });
+      }
+    }
+    // Two-storey homes carry a balcony across the front.
+    if (b.h > 5) {
+      m.paint(0x4a3a2e);
+      m.box(0, 2.72, f + 0.6, b.w, 0.12, 1.2);
+      m.box(0, 3.6, f + 1.17, b.w, 0.06, 0.06);
+      for (let x = -b.w / 2 + 0.1; x <= b.w / 2; x += 1.3) m.box(x, 2.84, f + 1.17, 0.05, 0.8, 0.05);
+    }
   }
 
   shop(b: BuildingDef): void {
     const m = this.m;
     const g = this.groupOf(b);
+    // Everything that burns hangs on the "burned" switch: there until the fire, gone after it.
+    const fire = this.extra(b, 'burned');
+    const whole = { group: fire, when: -1 };
+    const ruin = { group: fire, when: 1 };
     m.at(b.x, b.ground, b.z, b.rot);
-    m.paint(b.wall);
-    m.box(0, -1.4, 0, b.w, b.h + 1.4, b.d, { top: false });
-    m.paint(b.roof, { gloss: 0.3 });
-    m.shedRoof(0, b.h, 0, b.w, b.d, 0.8, 0.4);
     const f = b.d / 2;
+    // Walls: they stand after the fire too, charred (the group makes them blacken).
+    m.paint(b.wall, { group: g });
+    m.box(0, -1.4, 0, b.w, 1.4 + 1.2, b.d, { top: false });
+    m.paint(b.wall, { ...whole });
+    m.box(0, 1.2, 0, b.w, b.h - 1.2, b.d, { top: false });
+    m.paint(b.roof, { gloss: 0.3, ...whole });
+    m.shedRoof(0, b.h, 0, b.w, b.d, 0.8, 0.4);
     // The open shop front: the inside glows with kerosene light.
-    m.paint(0xffa45c, { glow: 1.5, group: g });
+    m.paint(0xffa45c, { glow: 1.7, group: g, when: 0.01 });
     m.quad([-3.3, 0.95, f + 0.05], [3.3, 0.95, f + 0.05], [3.3, 2.55, f + 0.05], [-3.3, 2.55, f + 0.05], [0.55, 0.55, 1, 1]);
     // Shelves and things seen against the glow.
-    m.paint(0x2a1c12);
+    m.paint(0x2a1c12, { ...whole });
     for (let i = 0; i < 6; i++) {
       const x = -2.9 + i * 1.16;
       m.quad([x - 0.3, 0.95, f + 0.08], [x + 0.3, 0.95, f + 0.08], [x + 0.3, 1.25 + (i % 3) * 0.16, f + 0.08], [x - 0.3, 1.25 + (i % 3) * 0.16, f + 0.08]);
     }
     m.quad([-3.3, 1.92, f + 0.08], [3.3, 1.92, f + 0.08], [3.3, 1.98, f + 0.08], [-3.3, 1.98, f + 0.08]);
     // Counter.
-    m.paint(0x6a4a30);
+    m.paint(0x6a4a30, { group: g });
     m.box(0, 0, f + 0.55, 6.8, 0.95, 0.7);
     // The awning: rust and cream stripes on two posts.
     for (let i = 0; i < 8; i++) {
-      m.paint(i % 2 === 0 ? 0xa2452c : 0xd9cfae, { gloss: 0.15 });
+      m.paint(i % 2 === 0 ? 0xa2452c : 0xd9cfae, { gloss: 0.15, ...whole });
       const x0 = -4 + i;
       m.quad([x0, 2.35, f + 3.1], [x0 + 1, 2.35, f + 3.1], [x0 + 1, 3.05, f], [x0, 3.05, f]);
       m.quad([x0 + 1, 2.33, f + 3.1], [x0, 2.33, f + 3.1], [x0, 3.03, f], [x0 + 1, 3.03, f], [0.6, 0.6, 0.6, 0.6]);
     }
-    m.paint(0x3a2c20);
+    m.paint(0x3a2c20, { ...whole });
     m.box(-3.9, 0, f + 3, 0.12, 2.35, 0.12);
     m.box(3.9, 0, f + 3, 0.12, 2.35, 0.12);
     // Crates and a bench outside.
-    m.paint(0x5d4a36);
+    m.paint(0x5d4a36, { group: g });
     m.box(-4.9, 0, f + 1.2, 0.9, 0.7, 0.9);
     m.box(-4.8, 0.7, f + 1.2, 0.6, 0.5, 0.6);
     m.box(4.6, 0, f + 2, 1.8, 0.45, 0.4);
     // Two hanging lamps.
-    m.paint(LAMP.kerosene, { glow: 4, group: g });
+    m.paint(LAMP.kerosene, { glow: 4, group: g, when: 0.01 });
     m.box(-2.6, 2.15, f + 0.35, 0.16, 0.24, 0.16);
     m.box(2.4, 2.15, f + 0.35, 0.16, 0.24, 0.16);
+    // After the fire: a broken wall line, fallen roof sheets, black posts leaning, the ember.
+    m.paint(0x0c0b0a, { ...ruin });
+    m.box(-3.4, 1.2, -f + 0.15, 2.2, 1.5, 0.3);
+    m.box(3.1, 1.2, -f + 0.15, 1.6, 0.9, 0.3);
+    m.box(-b.w / 2 + 0.15, 1.2, -1, 0.3, 1.9, 2.4);
+    m.beam([-3.9, 0, f + 3], [-2.6, 2.6, f + 1.2], 0.14);
+    m.beam([3.9, 0, f + 3], [3.2, 1.7, f + 2.2], 0.14);
+    m.beam([-3.6, 2.4, -2.6], [1.8, 0.5, 1.6], 0.18);
+    m.beam([3.8, 2.1, -3], [-0.6, 0.4, 0.6], 0.16);
+    m.paint(0x16130f, { gloss: 0.3, ...ruin });
+    m.quad([-3.6, 0.5, 2.6], [0.4, 0.35, 3.4], [0.9, 1.5, -1.2], [-3.2, 1.9, -1.8]);
+    m.quad([1.2, 0.3, 2.2], [3.9, 0.6, 1.2], [3.6, 1.1, -2.6], [1.5, 0.45, -1.4]);
+    m.paint(LAMP.ember, { glow: 3, ...ruin });
+    m.box(1.2, 0.3, 1.5, 0.5, 0.14, 0.4);
+    m.box(-1.4, 0.25, 0.4, 0.22, 0.1, 0.2);
     for (const l of b.lamps) this.lamp(b, l);
   }
 
@@ -174,12 +255,14 @@ class TownBuilder {
     m.paint(0x25323a);
     m.quad([-0.7, 0, b.d / 2 + 0.04], [0.7, 0, b.d / 2 + 0.04], [0.7, 2.1, b.d / 2 + 0.04], [-0.7, 2.1, b.d / 2 + 0.04]);
     this.windows(b, b.d / 2 + 0.06, { y0: 1.3, sprite: 1.0 });
-    // The cross on a short mast above the roof.
-    m.paint(0x3a4446);
-    m.box(0, b.h + 0.3, 2.4, 0.2, 1.3, 0.2);
-    m.paint(LAMP.clinicGreen, { glow: 3.2, group: g });
-    m.box(0, 5.9, 2.6, 0.62, 1.9, 0.16);
-    m.box(0, 6.54, 2.6, 1.9, 0.62, 0.16);
+    // A short tower over the door, with the clinic's cross-shaped window in it.
+    m.paint(b.wall, { shade: 0.92 });
+    m.box(0, b.h + 0.35, 1.3, 4, 3.9, 3.2, { ground: 0.9 });
+    m.paint(b.roof);
+    m.pitchRoof(0, b.h + 4.25, 1.3, 4, 3.2, 0.9, 0.3);
+    m.paint(LAMP.clinicGreen, { glow: 3.4, group: g });
+    m.box(0, 5.55, 2.93, 0.72, 2.5, 0.06);
+    m.box(0, 6.44, 2.93, 2.5, 0.72, 0.06);
     for (const l of b.lamps) this.lamp(b, l);
   }
 
@@ -216,6 +299,12 @@ class TownBuilder {
     m.box(mx, H, 0, 0.5, 1.6, 0.5);
     m.paint(LAMP.mastRed, { glow: 4, group: g });
     m.box(mx, H + 1.6, 0, 0.4, 0.4, 0.4);
+    for (const l of b.lamps) if (l.color === LAMP.mastRed && l.at[1] < H) m.box(mx, l.at[1] - 0.15, half(l.at[1]) + 0.2, 0.3, 0.3, 0.3);
+    // Guy wires, and a dish on the roof.
+    m.paint(0x20262a);
+    for (const [sx, sz] of corners) m.beam([mx + sx * 0.6, H * 0.72, sz * 0.6], [mx + sx * 15, 0, sz * 15], 0.05);
+    m.paint(0xa9b0b2, { gloss: 0.5 });
+    m.cylinder(-3.4, b.h + 0.3, -1, 0.9, 0.35, 8, 1.3);
     for (const l of b.lamps) this.lamp(b, l);
   }
 
@@ -301,6 +390,94 @@ class TownBuilder {
     for (const l of b.lamps) this.lamp(b, l);
   }
 
+  hall(b: BuildingDef): void {
+    const m = this.m;
+    m.at(b.x, b.ground, b.z, b.rot);
+    const f = b.d / 2;
+    const hw = b.w / 2;
+    m.paint(b.wall);
+    m.box(0, -1.4, 0, b.w, b.h + 1.4, b.d, { top: false });
+    // A steep roof with its gable to the water.
+    const ridge = b.h + 4.4;
+    m.paint(b.roof, { gloss: 0.3 });
+    m.quad([hw + 0.5, b.h - 0.2, f + 0.6], [hw + 0.5, b.h - 0.2, -f - 0.6], [0, ridge, -f - 0.6], [0, ridge, f + 0.6]);
+    m.quad([-hw - 0.5, b.h - 0.2, -f - 0.6], [-hw - 0.5, b.h - 0.2, f + 0.6], [0, ridge, f + 0.6], [0, ridge, -f - 0.6], [0.8, 0.8, 0.8, 0.8]);
+    m.paint(b.wall, { shade: 0.9 });
+    m.tri([-hw, b.h, f], [hw, b.h, f], [0, ridge - 0.25, f]);
+    m.tri([hw, b.h, -f], [-hw, b.h, -f], [0, ridge - 0.25, -f]);
+    // A round window in the gable, a porch and two steps.
+    m.paint(LAMP.warmWindow, { glow: 1.6, group: this.groupOf(b) });
+    m.cylinder(0, b.h + 1.3, f - 0.12, 0.6, 0.2, 8);
+    m.quad([-0.55, b.h + 1.0, f + 0.05], [0.55, b.h + 1.0, f + 0.05], [0.55, b.h + 2.1, f + 0.05], [-0.55, b.h + 2.1, f + 0.05]);
+    m.paint(0x5d4a36);
+    m.box(0, 0, f + 0.6, 4.4, 0.3, 1.2);
+    m.box(0, 0, f + 1.5, 3.6, 0.15, 0.7);
+    this.windows(b, f + 0.06, { y0: 1.0, sprite: 0.9 });
+    // The wedding: poles by the water, strings of bulbs up to the gable, flags along them.
+    const wed = this.extra(b, 'wedding');
+    const bulbs = b.lamps.filter((l) => l.when === 'wedding' && l.shape === 'point');
+    for (const side of [-1, 1]) {
+      const run = bulbs.filter((l) => Math.sign(l.at[0]) === side);
+      const last = run[run.length - 1];
+      if (!last) continue;
+      m.paint(0x2e241c, { group: wed, when: 1 });
+      m.box(side * 12.6, 0, last.at[2] + 0.6, 0.14, 4.2, 0.14);
+      let prev: readonly [number, number, number] = [side * 0.4, ridge - 0.3, f + 0.5];
+      run.forEach((l, i) => {
+        m.paint(0x14100c, { group: wed, when: 1 });
+        m.beam([prev[0], prev[1], prev[2]], [l.at[0], l.at[1] + 0.12, l.at[2]], 0.04);
+        m.paint(l.color, { glow: 4, group: wed, when: 1 });
+        m.box(l.at[0], l.at[1] - 0.1, l.at[2], 0.16, 0.2, 0.16);
+        // A flag between each pair of bulbs.
+        m.paint([0xc8553a, 0xe6e0cc, 0x3f8f8a, 0xd9a24a][i % 4] as number, { group: wed, when: 1 });
+        const mx = (prev[0] + l.at[0]) / 2;
+        const my = (prev[1] + l.at[1]) / 2;
+        const mz = (prev[2] + l.at[2]) / 2;
+        m.tri([mx - 0.28 * side, my + 0.06, mz - 0.2], [mx + 0.28 * side, my + 0.06, mz + 0.2], [mx, my - 0.55, mz]);
+        prev = l.at;
+      });
+    }
+    for (const l of b.lamps) this.lamp(b, l);
+  }
+
+  pool(b: BuildingDef): void {
+    const m = this.m;
+    const g = this.groupOf(b);
+    m.at(b.x, b.ground, b.z, b.rot);
+    // A pale terrace, the lit water set into it, loungers and two closed umbrellas.
+    m.paint(b.wall, { gloss: 0.15 });
+    m.box(0, -2, 0, b.w + 8, 2.25, b.d + 7, { ground: 0.6 });
+    m.paint(b.roof, { glow: 0.85, group: g, gloss: 0.8 });
+    m.quad([-b.w / 2, 0.3, b.d / 2], [b.w / 2, 0.3, b.d / 2], [b.w / 2, 0.3, -b.d / 2], [-b.w / 2, 0.3, -b.d / 2], [1, 1, 0.75, 0.75]);
+    m.paint(0xeee8d8);
+    for (let i = 0; i < 6; i++) m.box(-b.w / 2 + 2.5 + i * 5, 0.25, -b.d / 2 - 1.9, 0.8, 0.3, 1.9);
+    for (const x of [-9, 8]) {
+      m.paint(0x8a8f8c);
+      m.cylinder(x, 0.25, b.d / 2 + 2, 0.05, 2.4, 5);
+      m.paint(0xc8553a);
+      m.cylinder(x, 1.5, b.d / 2 + 2, 0.22, 1.3, 6, 0.05);
+    }
+    for (const l of b.lamps) this.lamp(b, l);
+  }
+
+  gateLamp(b: BuildingDef): void {
+    const m = this.m;
+    m.at(b.x, b.ground, b.z, b.rot);
+    const main = b.lamps[0];
+    if (!main) return;
+    const y = main.at[1];
+    // A rod down from the walkway, a hood, and the lamp glass (lit in either state).
+    m.paint(0x2a2f30, { gloss: 0.4 });
+    m.box(0, y + 0.4, -0.5, 0.12, 6.2, 0.12);
+    m.beam([0, y + 0.5, -0.5], [0, y + 0.5, 0.2], 0.1);
+    m.cylinder(0, y + 0.18, 0, 0.5, 0.2, 8, 0.14);
+    m.paint(LAMP.gateLamp, { glow: 6, group: this.groupOf(b) });
+    m.cylinder(0, y - 0.3, 0, 0.18, 0.46, 8, 0.24);
+    m.paint(LAMP.gateLamp, { glow: 6, group: this.extra(b, 'signal'), when: 1 });
+    m.cylinder(0, y - 0.32, 0, 0.2, 0.5, 8, 0.26);
+    for (const l of b.lamps) this.lamp(b, l);
+  }
+
   tank(b: BuildingDef): void {
     const m = this.m;
     m.at(b.x, b.ground, b.z, b.rot);
@@ -382,10 +559,30 @@ class TownBuilder {
       m.paint(0xe6e0cc, { shade: 1 - age * 0.5, gloss: 0.15 });
       m.box(x0 + STEPS.run - 0.045, top - 0.07, zc, 0.09, 0.075, length - 0.1, { ground: 1 });
     }
+    // Step numbers 1..8: on every riser (seen from the ferry) and on the end of every step
+    // (seen from off the pier's end), so the water's height can be read at a glance.
+    for (let n = 1; n <= STEPS.top; n++) {
+      const top = stepTopY(n);
+      const x0 = hw + (STEPS.top - 1 - n) * STEPS.run;
+      const endZ = dir > 0 ? zHi : zLo;
+      // On the end of the step: a pale plate with a dark numeral.
+      m.paint(0xe6e0cc, { gloss: 0.15 });
+      m.quad(
+        dir > 0 ? [x0 + 0.04, top - 0.255, endZ + 0.012] : [x0 + STEPS.run - 0.04, top - 0.255, endZ - 0.012],
+        dir > 0 ? [x0 + STEPS.run - 0.04, top - 0.255, endZ + 0.012] : [x0 + 0.04, top - 0.255, endZ - 0.012],
+        dir > 0 ? [x0 + STEPS.run - 0.04, top - 0.02, endZ + 0.012] : [x0 + 0.04, top - 0.02, endZ - 0.012],
+        dir > 0 ? [x0 + 0.04, top - 0.02, endZ + 0.012] : [x0 + STEPS.run - 0.04, top - 0.02, endZ - 0.012],
+      );
+      m.paint(0x1c1a18);
+      if (dir > 0) this.digit(n, [x0 + 0.135, top - 0.235, endZ + 0.02], [1, 0, 0], [0, 1, 0], 0.195);
+      else this.digit(n, [x0 + STEPS.run - 0.135, top - 0.235, endZ - 0.02], [-1, 0, 0], [0, 1, 0], 0.195);
+      // On the riser, twice along its length.
+      m.paint(0xe6e0cc, { gloss: 0.15 });
+      for (const k of [-0.3, 0.3]) this.digit(n, [x0 + STEPS.run + 0.012, top - 0.25, zc + k * length + 0.06], [0, 0, -1], [0, 1, 0], 0.17);
+    }
     // Side walls of the stair so it reads as one block.
     m.paint(concrete ? 0x7b8280 : 0x5f5a50);
-    m.box(hw + 0.2, -4, zLo - 0.2, 0.4 + (STEPS.top - 1) * STEPS.run * 0.02, deck + 4, 0.4);
-    m.box(hw + 0.2, -4, zHi + 0.2, 0.4, deck + 4, 0.4);
+    m.box(hw + 0.2, -4, (dir > 0 ? zLo : zHi) - dir * 0.2, 0.4, deck + 4, 0.4);
 
     // The tide gauge: a board with bands one step high, on a post beside the steps.
     const gz = zEnd - dir * 0.9;
@@ -438,23 +635,148 @@ class TownBuilder {
     m.paint(0x15171a, { gloss: 0.3 });
     for (const z of [zLo - 0.75, zHi + 0.75]) m.cylinder(hw + 0.62, 0.2, z, 0.42, 0.26, 9);
 
+    // The crowd that gathers on the Old Jetty on the last night: dark figures, each with a lantern.
+    if (!concrete) {
+      const crowd = this.state.index('jetty-crowd');
+      const rand = rng(905);
+      const cloth = [0x3a4a52, 0x4a3a3a, 0x55503c, 0x2f4a44, 0x4a4458];
+      for (let k = 0; k < GATHERING.crowd; k++) {
+        const when = (k + 1) / GATHERING.crowd;
+        // Filling the pier from its seaward end back towards the shore.
+        const z = zEnd - dir * (12.6 + k * 2.3 + rand() * 1.2);
+        const x = -hw + 0.6 + rand() * (b.w - 1.6);
+        const tall = 1.05 + rand() * 0.25;
+        m.paint(cloth[k % cloth.length] as number, { group: crowd, when, shade: 0.7 + rand() * 0.5 });
+        m.box(x, deck, z, 0.44, tall, 0.3);
+        m.paint(0x2a1e18, { group: crowd, when });
+        m.box(x, deck + tall, z, 0.24, 0.27, 0.24);
+        const lx = x + (rand() < 0.5 ? -0.34 : 0.34);
+        m.paint(LAMP.crowdLantern, { glow: 4, group: crowd, when });
+        m.box(lx, deck + 0.72, z + dir * 0.15, 0.12, 0.18, 0.12);
+        const [wx, wz] = place(b, lx, z + dir * 0.15);
+        this.lights.push({
+          x: wx,
+          y: deck + 0.8,
+          z: wz,
+          color: LAMP.crowdLantern,
+          size: 0.5,
+          power: 2.2,
+          shape: 'point',
+          rhythm: 'flicker',
+          period: 0.7 + rand() * 0.6,
+          phase: rand(),
+          group: crowd,
+          after: when,
+          minPixels: 1.7,
+          reflect: k % 4 === 0 ? 1.2 : 0,
+          spread: 6,
+          casts: k % 6 === 0,
+        });
+      }
+    }
+
     for (const l of b.lamps) this.lamp(b, l);
   }
 
   resortWing(b: BuildingDef): void {
     const m = this.m;
+    const w = b.windows;
+    if (!w) return;
+    const g = this.groupOf(b);
     m.at(b.x, b.ground, b.z, b.rot);
-    m.paint(b.wall, { gloss: 0.15 });
-    m.box(0, -3, 0, b.w, b.h + 3, b.d);
-    m.paint(b.roof);
-    m.box(0, b.h, 0, b.w + 0.6, 0.5, b.d + 0.6);
-    const floor = b.h / 4;
-    // Balcony slabs: the rows read as ruled lines even before the windows resolve.
-    m.paint(0xeee8d8, { gloss: 0.2 });
-    for (let r = 0; r < 4; r++) m.box(0, r * floor + 0.35, b.d / 2 + 0.75, b.w, 0.16, 1.5);
-    m.paint(0x9aa0a0, { gloss: 0.5 });
-    for (let r = 1; r < 4; r++) m.box(0, r * floor + 1.35, b.d / 2 + 1.46, b.w, 0.05, 0.05);
-    this.windows(b, b.d / 2 + 0.07, { floor, y0: 0.8, sprite: 1.05 });
+    const floors = w.rows;
+    const floor = b.h / floors;
+    const f = b.d / 2;
+    // The block steps down away from the lobby: four floors, then three, then two.
+    // Local +X points away from the lobby for the west wing, towards it for the east.
+    const away = Math.cos(b.rot) * (b.x < 17 ? -1 : 1) > 0 ? 1 : -1;
+    const tiers = [
+      { from: -0.5, to: -0.08, floors },
+      { from: -0.08, to: 0.26, floors: floors - 1 },
+      { from: 0.26, to: 0.5, floors: floors - 2 },
+    ];
+    const tierAt = (x: number): number => {
+      const t = (x * away) / b.w;
+      for (const tier of tiers) if (t >= tier.from && t < tier.to) return tier.floors;
+      return floors - 2;
+    };
+    for (const tier of tiers) {
+      const x0 = tier.from * b.w * away;
+      const x1 = tier.to * b.w * away;
+      const cx = (x0 + x1) / 2;
+      const tw = Math.abs(x1 - x0);
+      const th = tier.floors * floor;
+      m.paint(b.wall, { gloss: 0.15, shade: 0.82 + tier.floors * 0.045 });
+      m.box(cx, -3, 0, tw, th + 3, b.d);
+      // A parapet, and on the lower roofs a terrace with a pergola and a lamp or two.
+      m.paint(b.roof);
+      m.box(cx, th, 0, tw + 0.5, 0.5, b.d + 0.6);
+      if (tier.floors < floors) {
+        m.paint(0x4a3a2e);
+        for (const px of [-0.3, 0.3]) for (const pz of [-3, 3]) m.box(cx + px * tw, th + 0.5, pz, 0.14, 2.5, 0.14);
+        m.box(cx, th + 3, 0, tw * 0.72, 0.12, 7);
+        m.paint(LAMP.balcony, { glow: 4, group: g });
+        m.box(cx, th + 2.75, 3.2, 0.14, 0.18, 0.14);
+        const [lx, lz] = place(b, cx, 3.2);
+        this.lights.push({ x: lx, y: b.ground + th + 2.75, z: lz, color: LAMP.balcony, size: 0.7, power: 1.9, shape: 'point', rhythm: 'steady', group: g, minPixels: 1.6 });
+      } else {
+        // Plant on the top roof: tanks and boxes break the ruler line.
+        m.paint(0x70777a);
+        m.box(cx - tw * 0.2, th + 0.5, -2, 3.2, 1.6, 2.6);
+        m.cylinder(cx + tw * 0.22, th + 0.5, -1, 1.1, 1.9, 8);
+      }
+    }
+    // Balconies: a slab and a rail in front of every room, and the door behind it.
+    const rand = rng(w.seed);
+    const [ww, wh] = w.size ?? [1.7, 1.9];
+    const tints = [w.color, w.color, w.color, LAMP.balcony, LAMP.warmWindow, LAMP.tvBlue];
+    for (let c = 0; c < w.cols; c++) {
+      const x = ((c + 0.5) / w.cols - 0.5) * (b.w - 1.6);
+      const n = tierAt(x);
+      for (let r = 0; r < n; r++) {
+        const y = r * floor + 0.75;
+        const on = rand() < w.lit;
+        const tint = tints[Math.floor(rand() * tints.length)] as number;
+        const dim = 0.45 + rand() * 0.6;
+        // Curtains half drawn: the lit part of a door is rarely the whole door.
+        const open = 0.45 + rand() * 0.55;
+        m.paint(GLASS_DARK, { gloss: 0.7 });
+        m.quad([x - ww / 2, y, f + 0.07], [x + ww / 2, y, f + 0.07], [x + ww / 2, y + wh, f + 0.07], [x - ww / 2, y + wh, f + 0.07]);
+        if (on) {
+          const lw = ww * open;
+          const lx0 = x - ww / 2 + (rand() < 0.5 ? 0 : ww - lw);
+          m.paint(tint, { glow: 1.05 * dim, group: g, gloss: 0.3 });
+          m.quad([lx0, y, f + 0.09], [lx0 + lw, y, f + 0.09], [lx0 + lw, y + wh, f + 0.09], [lx0, y + wh, f + 0.09], [0.7, 0.7, 1, 1]);
+          const [wx, wz] = place(b, lx0 + lw / 2, f + 0.3);
+          this.lights.push({
+            x: wx,
+            y: b.ground + y + wh / 2,
+            z: wz,
+            color: tint,
+            size: 0.8,
+            power: 0.62 * dim * (0.6 + open * 0.5),
+            shape: 'point',
+            rhythm: tint === LAMP.tvBlue ? 'flicker' : 'steady',
+            period: 0.5 + rand() * 0.6,
+            phase: rand(),
+            group: g,
+          });
+        }
+      }
+    }
+    for (let r = 0; r < floors; r++) {
+      // Slabs and rails run only as far as that floor does.
+      const xs = Array.from({ length: w.cols }, (_, c) => ((c + 0.5) / w.cols - 0.5) * (b.w - 1.6)).filter((x) => tierAt(x) > r);
+      if (xs.length === 0) continue;
+      const lo = Math.min(...xs) - 2.6;
+      const hi = Math.max(...xs) + 2.6;
+      m.paint(0xeee8d8, { gloss: 0.2 });
+      m.box((lo + hi) / 2, r * floor + 0.45, f + 0.8, hi - lo, 0.18, 1.6);
+      m.paint(0x3a4042, { gloss: 0.5 });
+      m.box((lo + hi) / 2, r * floor + 1.6, f + 1.56, hi - lo, 0.07, 0.07);
+      m.box((lo + hi) / 2, r * floor + 1.1, f + 1.56, hi - lo, 0.05, 0.05);
+      for (const x of xs) m.box(x + 2.6, r * floor + 0.6, f + 1.2, 0.14, floor - 0.2, 0.8);
+    }
     for (const l of b.lamps) this.lamp(b, l);
   }
 
@@ -496,6 +818,42 @@ class TownBuilder {
         if (r === 2 && Math.abs(x) < 8) continue;
         m.quad([x - 1.3, y, b.d / 2 + 0.07], [x + 1.3, y, b.d / 2 + 0.07], [x + 1.3, y + 1.6, b.d / 2 + 0.07], [x - 1.3, y + 1.6, b.d / 2 + 0.07]);
       }
+    }
+    // The banner over the terrace, between two flagpoles: pale cloth with a red band.
+    const fz = b.d / 2 + 9;
+    m.paint(0x9aa0a0, { gloss: 0.5 });
+    m.cylinder(-11, 0, fz, 0.09, 9.6, 5);
+    m.cylinder(11, 0, fz, 0.09, 9.6, 5);
+    m.paint(0xe6dfc8, { glow: 0.12, group: g });
+    m.quad([-10.8, 7.2, fz], [10.8, 7.2, fz], [10.8, 9.2, fz], [-10.8, 9.2, fz]);
+    m.paint(0xb5442e, { glow: 0.1, group: g });
+    m.quad([-10.8, 7.9, fz + 0.02], [10.8, 7.9, fz + 0.02], [10.8, 8.5, fz + 0.02], [-10.8, 8.5, fz + 0.02]);
+    // The party: bulbs on a wire along the terrace.
+    const party = this.extra(b, 'party');
+    const bulbs = b.lamps.filter((l) => l.when === 'party' && l.shape === 'point');
+    bulbs.forEach((l, i) => {
+      const next = bulbs[i + 1];
+      if (next) {
+        m.paint(0x14100c, { group: party, when: 1 });
+        m.beam([l.at[0], l.at[1] + 0.14, l.at[2]], [next.at[0], next.at[1] + 0.14, next.at[2]], 0.04);
+      }
+      if (i % 4 === 0) {
+        m.paint(0x3a4446, { group: party, when: 1 });
+        m.box(l.at[0], 0, l.at[2], 0.1, l.at[1] + 0.2, 0.1);
+      }
+      m.paint(l.color, { glow: 4, group: party, when: 1 });
+      m.box(l.at[0], l.at[1] - 0.1, l.at[2], 0.2, 0.24, 0.2);
+    });
+    // The candle in the doorway.
+    m.paint(LAMP.candle, { glow: 5, group: this.extra(b, 'candle'), when: 1 });
+    m.box(-3, 2.0, b.d / 2 + 0.5, 0.08, 0.2, 0.08);
+    // The flood: black water across the terrace and through the doors, chairs adrift in it.
+    const flood = this.extra(b, 'flooded');
+    m.paint(0x0a1c22, { gloss: 0.95, group: flood, when: 1 });
+    m.quad([-34, 1.05, b.d / 2 + 30], [34, 1.05, b.d / 2 + 30], [34, 1.05, b.d / 2 - 2], [-34, 1.05, b.d / 2 - 2]);
+    m.paint(0xeee8d8, { group: flood, when: 1 });
+    for (const [x, z, r] of [[-8, 6, 0.4], [5, 11, 1.2], [13, 4, 2.1], [-15, 14, 0.9], [1, 19, 2.8]] as const) {
+      m.beam([x, 1.12, b.d / 2 + z], [x + Math.cos(r) * 1.7, 1.2, b.d / 2 + z + Math.sin(r) * 1.7], 0.5);
     }
     for (const l of b.lamps) this.lamp(b, l);
   }
@@ -580,6 +938,7 @@ class TownBuilder {
     const g = this.groupOf(b);
     m.at(b.x, 0, b.z, b.rot);
     const bays = 9;
+    const open = this.extra(b, 'open');
     const span = b.w / (bays + 1) + 1.4;
     const firstPier = -((bays * span) / 2);
     // The dam wall behind the gates.
@@ -598,19 +957,49 @@ class TownBuilder {
     for (let i = 0; i < bays; i++) {
       const x = firstPier + (i + 0.5) * span;
       const w = span - 8.5;
-      m.paint(0x232a2c, { gloss: 0.35 });
+      // The dark of the sluice behind, then the shutter: down, or raised with the water coming under it.
+      m.paint(0x05090b);
+      m.quad([x - w / 2, -2, 8.2], [x + w / 2, -2, 8.2], [x + w / 2, 23, 8.2], [x - w / 2, 23, 8.2]);
+      const shut = { group: open, when: -1 };
+      const up = { group: open, when: 1 };
+      m.paint(0x232a2c, { gloss: 0.35, ...shut });
       m.quad([x - w / 2, -2, 9], [x + w / 2, -2, 9], [x + w / 2, 23, 9], [x - w / 2, 23, 9], [0.5, 0.5, 1, 1]);
-      m.paint(0x4a3226, { gloss: 0.3 });
+      m.paint(0x4a3226, { gloss: 0.3, ...shut });
       for (let r = 0; r < 5; r++) m.box(x, 2 + r * 4.6, 9.2, w, 0.5, 0.4);
+      m.paint(0x232a2c, { gloss: 0.35, ...up });
+      m.quad([x - w / 2, 11, 9], [x + w / 2, 11, 9], [x + w / 2, 30, 9], [x - w / 2, 30, 9], [0.6, 0.6, 1, 1]);
+      m.paint(0x4a3226, { gloss: 0.3, ...up });
+      for (let r = 0; r < 4; r++) m.box(x, 12 + r * 4.6, 9.2, w, 0.5, 0.4);
+      m.paint(0x9fb4b8, { gloss: 0.6, ...up });
+      m.quad([x - w / 2, -1, 18], [x + w / 2, -1, 18], [x + w / 2, 4.5, 8.6], [x - w / 2, 4.5, 8.6], [1, 1, 0.55, 0.55]);
       // The number plate over each bay, one of them paler: Gate Nine.
-      m.paint(i === bays - 1 ? 0xd9d2bc : 0x6a7270);
-      m.box(x, 25.2, 9.4, 3.2, 2.2, 0.2);
+      m.paint(i === bays - 1 ? 0xd9d2bc : 0x6a7270, { glow: i === bays - 1 ? 0.16 : 0.07, group: g });
+      m.box(x, 24.6, 9.4, 3.4, 3.4, 0.2);
+      m.paint(0x14181a);
+      this.digit(i + 1 > 8 ? 8 : i + 1, [x - 0.75, 25.1, 9.52], [1, 0, 0], [0, 1, 0], 2.4);
+      if (i === bays - 1) {
+        // Nine: an eight with its lower left bar painted out.
+        m.paint(0xd9d2bc);
+        m.quad([x - 0.78, 25.5, 9.53], [x - 0.3, 25.5, 9.53], [x - 0.3, 26.1, 9.53], [x - 0.78, 26.1, 9.53]);
+      }
     }
-    // The walkway along the top and its rail.
-    m.paint(b.roof);
-    m.box(0, b.h, 9, b.w, 1.2, 6);
+    // The iron walkway along the top: a deck on a lattice girder from pier to pier, railed on the water side.
+    m.paint(0x2c3233, { gloss: 0.35 });
+    m.box(0, b.h + 0.9, 9, b.w, 0.3, 6);
+    m.box(0, b.h - 2.2, 11.8, b.w, 0.22, 0.22);
+    for (let i = 0; i < bays; i++) {
+      const x0 = firstPier + i * span + 4.25;
+      const x1 = firstPier + (i + 1) * span - 4.25;
+      const n = 4;
+      for (let k = 0; k < n; k++) {
+        const a = x0 + ((x1 - x0) * k) / n;
+        const c = x0 + ((x1 - x0) * (k + 1)) / n;
+        m.beam(k % 2 === 0 ? [a, b.h - 2.2, 11.8] : [a, b.h + 0.9, 11.8], k % 2 === 0 ? [c, b.h + 0.9, 11.8] : [c, b.h - 2.2, 11.8], 0.16);
+      }
+    }
     m.paint(0x7a8284, { gloss: 0.4 });
-    m.box(0, b.h + 2.2, 11.9, b.w, 0.1, 0.1);
+    m.box(0, b.h + 2.25, 11.9, b.w, 0.1, 0.1);
+    m.box(0, b.h + 1.7, 11.9, b.w, 0.06, 0.06);
     for (let x = -b.w / 2; x <= b.w / 2; x += 6) m.box(x, b.h + 1.2, 11.9, 0.1, 1.05, 0.1);
     // The tower.
     m.paint(0x4a5354);
@@ -618,6 +1007,12 @@ class TownBuilder {
     m.paint(0x3a4244);
     m.box(0, b.h + 19.2, -2, 10, 0.8, 10);
     m.cylinder(0, b.h + 20, -2, 0.12, 2.2, 5);
+    // Each work-light washes the pier under it.
+    for (let i = 0; i <= bays; i++) {
+      const x = firstPier + i * span;
+      m.paint(LAMP.sodium, { glow: 0.2, group: g });
+      m.quad([x - 4.2, b.h - 17, 17.06], [x + 4.2, b.h - 17, 17.06], [x + 4.2, b.h + 1, 17.06], [x - 4.2, b.h + 1, 17.06], [0, 0, 1, 1]);
+    }
     // Work-light posts.
     for (const l of b.lamps) {
       if (l.shape !== 'star') continue;
@@ -786,6 +1181,15 @@ export function buildTown(state: TownState): TownBuild {
       case 'school':
         t.school(b);
         break;
+      case 'hall':
+        t.hall(b);
+        break;
+      case 'pool':
+        t.pool(b);
+        break;
+      case 'gate-lamp':
+        t.gateLamp(b);
+        break;
       case 'tank':
         t.tank(b);
         break;
@@ -810,6 +1214,66 @@ export function buildTown(state: TownState): TownBuild {
       case 'gate-cabin':
         t.gateCabin(b);
         break;
+    }
+  }
+
+  // ---- The boats that gather off the Old Jetty on the last night ---------------
+  {
+    const boats = state.index('boats');
+    const brand = rng(4410);
+    for (let k = 0; k < GATHERING.boats; k++) {
+      const when = (k + 1) / GATHERING.boats;
+      // A loose row east of the pier, bows to the shore; the first to come lie nearest the jetty.
+      const x = 7 + (k % 5) * 4.6 + Math.floor(k / 5) * 2.4 + (brand() - 0.5) * 1.6;
+      const z = SHORE.oldZ + 17 + Math.floor(k / 5) * 8 + (brand() - 0.5) * 3;
+      const len = 2.6 + brand() * 1.2;
+      const rot = Math.PI + (brand() - 0.5) * 0.7;
+      m.at(x, 0, z, rot);
+      const paintHull = [0x4a3a2c, 0x2f5a5c, 0x6a4034, 0x3d4a52][k % 4] as number;
+      const n = 6;
+      const halfW = (t: number): number => 0.62 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.4)), 0.55);
+      const sheer = (t: number): number => 0.4 + 0.28 * t * t;
+      for (let i = 0; i < n; i++) {
+        const t0 = -1 + (2 * i) / n;
+        const t1 = -1 + (2 * (i + 1)) / n;
+        const z0 = t0 * len;
+        const z1 = t1 * len;
+        const w0 = halfW(t0);
+        const w1 = halfW(t1);
+        m.paint(paintHull, { gloss: 0.2, shade: 0.85 + (i % 2) * 0.2, group: boats, when, floats: true });
+        m.quad([w0, sheer(t0), z0], [w0 * 0.3, -0.3, z0], [w1 * 0.3, -0.3, z1], [w1, sheer(t1), z1]);
+        m.quad([-w0 * 0.3, -0.3, z0], [-w0, sheer(t0), z0], [-w1, sheer(t1), z1], [-w1 * 0.3, -0.3, z1]);
+        m.paint(0x2a2018, { group: boats, when, floats: true });
+        m.quad([-w0 * 0.85, sheer(t0) - 0.12, z0], [w0 * 0.85, sheer(t0) - 0.12, z0], [w1 * 0.85, sheer(t1) - 0.12, z1], [-w1 * 0.85, sheer(t1) - 0.12, z1]);
+      }
+      // Whoever brought it, sitting aft; and the lamp on its pole at the bow.
+      m.paint([0x3a4a52, 0x4a3a3a, 0x55503c][k % 3] as number, { group: boats, when, floats: true });
+      m.box(0, 0.3, -len * 0.45, 0.46, 0.75, 0.4);
+      m.paint(0x2a1e18, { group: boats, when, floats: true });
+      m.box(0, 1.05, -len * 0.45, 0.24, 0.26, 0.24);
+      const poleH = 2.3 + brand() * 0.7;
+      m.paint(0x2e241c, { group: boats, when, floats: true });
+      m.box(0, 0.3, len * 0.55, 0.06, poleH, 0.06);
+      m.paint(LAMP.poleLamp, { glow: 5, group: boats, when, floats: true });
+      m.box(0, 0.3 + poleH, len * 0.55, 0.16, 0.22, 0.16);
+      t.lights.push({
+        x: x + Math.sin(rot) * len * 0.55,
+        y: 0.42 + poleH,
+        z: z + Math.cos(rot) * len * 0.55,
+        color: LAMP.poleLamp,
+        size: 0.5,
+        power: 1.3,
+        shape: 'point',
+        rhythm: 'flicker',
+        period: 0.9 + brand() * 0.7,
+        phase: brand(),
+        group: boats,
+        after: when,
+        floats: true,
+        minPixels: 2.1,
+        reflect: 0.45,
+        casts: k === 0,
+      });
     }
   }
 

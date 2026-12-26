@@ -13,8 +13,10 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector4, type Vector3 } from 'three';
 import { ENV_GLSL, envUniforms } from './env';
+import { AIR_GLSL } from './fog';
 import { SANDBANKS } from './layout';
 import { MAX_REFLECTIONS, reflectionUniforms } from './lights';
+import { WAKE_GLSL, renderWakeTrail, wakeUniforms } from './wake';
 import { WAVES_GLSL } from './waves';
 
 const vertexShader = /* glsl */ `
@@ -31,7 +33,9 @@ void main() {
 
 const fragmentShader = /* glsl */ `
 ${ENV_GLSL}
+${AIR_GLSL}
 ${WAVES_GLSL}
+${WAKE_GLSL}
 uniform vec4 uRefPos[${MAX_REFLECTIONS}];
 uniform vec3 uRefCol[${MAX_REFLECTIONS}];
 uniform vec4 uSand[${SANDBANKS.length}];
@@ -39,27 +43,33 @@ uniform vec4 uHull;     // x, z, sin(heading), cos(heading)
 uniform vec4 uHullDim;  // half length, half beam, speed 0..1, unused
 varying vec3 vWorld;
 
-/* Expanding rings where drops land. xy = slope, z = brightness. */
+/* Expanding rings where drops land. xy = slope, z = brightness. p in metres. */
 vec3 rainRings(vec2 p, float t) {
   vec3 acc = vec3(0.0);
-  for (int layer = 0; layer < 2; layer++) {
+  for (int layer = 0; layer < 3; layer++) {
     float fl = float(layer);
-    float scale = 1.5 + fl * 1.3;
+    float scale = 0.85 + fl * 0.47;
     vec2 q = p / scale + fl * 17.3;
     vec2 cell = floor(q);
     vec2 f = fract(q);
     float h = envHash12(cell + fl * 7.0);
-    float clock = t * (0.85 + fl * 0.2) + h * 13.0;
+    float clock = t * (1.05 + fl * 0.17) + h * 13.0;
     float age = fract(clock);
     float turn = floor(clock);
-    float live = step(1.0 - uRain * 0.92, envHash12(cell + turn * 3.7 + 2.0));
-    vec2 centre = 0.3 + 0.4 * vec2(envHash12(cell + turn * 1.3), envHash12(cell.yx + turn * 2.1 + 5.0));
-    vec2 d = f - centre;
+    float live = step(1.0 - (0.2 + 0.75 * uRain), envHash12(cell + turn * 3.7 + 2.0));
+    vec2 centre = 0.32 + 0.36 * vec2(envHash12(cell + turn * 1.3), envHash12(cell.yx + turn * 2.1 + 5.0));
+    vec2 d = (f - centre) * scale;
     float r = length(d);
-    float x = (r - age * 0.36) / 0.03;
-    float band = exp(-x * x) * (1.0 - age) * (1.0 - age) * live;
-    acc.xy += (d / max(r, 1e-3)) * band * x;
-    acc.z += band;
+    float fade = (1.0 - age) * (1.0 - age) * live;
+    // The ring, and a second fainter one inside it.
+    float width = 0.03 + 0.05 * age;
+    float x = (r - age * 0.3 * scale) / width;
+    float x2 = (r - age * 0.17 * scale) / width;
+    float band = exp(-x * x) + 0.4 * exp(-x2 * x2);
+    acc.xy += (d / max(r, 1e-3)) * (exp(-x * x) * x + 0.4 * exp(-x2 * x2) * x2) * fade;
+    // The drop itself: a bright dot for an instant.
+    float dot0 = exp(-r * r / 0.0035) * (1.0 - smoothstep(0.0, 0.16, age)) * live;
+    acc.z += band * fade + dot0 * 1.6;
   }
   return acc;
 }
@@ -83,26 +93,9 @@ void main() {
   vec3 V = toCam / dist;
   vec2 p = vWorld.xz;
 
-  // --- the surface's slope -------------------------------------------------
-  vec2 slope = waveSlope(p, uTime) * uWaveScale;
-  float near = exp(-dist * 0.02);
-  float mid = exp(-dist * 0.004);
-  slope += rippleSlope(p, uTime) * near * (0.2 + uChop * 1.2);
-  vec2 wind = vec2(0.8, 0.6);
-  vec2 n1 = texture2D(uNoise, p * 0.023 + wind * uTime * 0.011).ba - 0.5;
-  vec2 n2 = texture2D(uNoise, p * 0.091 - wind.yx * uTime * 0.019 + 0.31).ba - 0.5;
-  vec2 n3 = texture2D(uNoise, p * 0.0047 + wind * uTime * 0.0035 + 0.6).ba - 0.5;
-  vec2 detail = n1 * 0.9 + n2 * 0.55 * mid + n3 * 0.7;
-  slope += detail * (0.02 + uChop * 0.62);
-
-  vec3 rings = vec3(0.0);
-  if (uRain > 0.001) {
-    float rainNear = exp(-dist * 0.028);
-    rings = rainRings(p, uTime) * rainNear;
-    slope += rings.xy * 0.5;
-    // Beyond the rings the rain just roughens everything.
-    slope += n2 * uRain * 0.25 * (1.0 - rainNear);
-  }
+  // Near the fog bank's foot, and inside it, the water lies flat and dark.
+  float glass = airBankAt(p);
+  float chop = uChop * (1.0 - 0.82 * glass);
 
   // --- the hull: where the ferry sits in the water ----------------------------
   vec2 hp = p - uHull.xy;
@@ -110,34 +103,88 @@ void main() {
   // Sharper at the bow than at the stern.
   float taper = 1.0 - 0.55 * smoothstep(0.2, 1.0, hl.y / uHullDim.x);
   float e = length(vec2(hl.x / (uHullDim.y * taper), hl.y / uHullDim.x));
-  float contact = 1.0 - smoothstep(0.85, 1.5, e);
   float speed = uHullDim.z;
+  float outsideHull = smoothstep(0.9, 1.08, e);
+
+  // --- the wake ------------------------------------------------------------------
+  vec4 wk = wakeAt(p);
+
+  // --- the surface's slope -------------------------------------------------
+  vec2 slope = waveSlope(p, uTime) * uWaveScale * (1.0 - 0.5 * glass);
+  float near = exp(-dist * 0.02);
+  float mid = exp(-dist * 0.0045);
+  slope += rippleSlope(p, uTime) * near * (0.12 + chop * 1.25);
+  vec2 wind = vec2(0.8, 0.6);
+  vec2 n1 = texture2D(uNoise, p * 0.041 + wind * uTime * 0.016).ba - 0.5;
+  vec2 n2 = texture2D(uNoise, p * 0.137 - wind.yx * uTime * 0.027 + 0.31).ba - 0.5;
+  vec2 n3 = texture2D(uNoise, p * 0.0113 + wind * uTime * 0.006 + 0.6).ba - 0.5;
+  vec2 n4 = texture2D(uNoise, p * 0.47 + wind.yx * uTime * 0.05 + 0.13).ba - 0.5;
+  // Mostly fine ripples: light breaks into many small dashes, not a few big patches.
+  vec2 detail = n1 * (0.42 - 0.24 * near) + n2 * 0.66 * mix(0.4, 1.0, exp(-dist * 0.009)) + n4 * 0.5 * mid + n3 * 0.2;
+  slope += detail * (0.015 + chop * 1.0);
+
+  vec3 rings = vec3(0.0);
+  if (uRain > 0.001) {
+    float rainNear = exp(-dist * 0.022);
+    rings = rainRings(p, uTime) * rainNear;
+    slope += rings.xy * 0.42;
+    // Beyond the rings the rain just roughens everything.
+    slope += n2 * uRain * 0.3 * (1.0 - rainNear);
+  }
+
+  vec2 wakeWave = vec2(0.0);
+  if (wk.a > 0.0) {
+    // The wake's own wavelets, and the fine boil of the propeller's wash.
+    wakeWave = wakeSlope(p, wk.b, 0.085) * wk.a;
+    slope += wakeWave;
+    slope += n2 * wk.g * 0.5 + n1 * wk.g * 0.2;
+  }
+  // Moored: slow rings spread from the hull as she rocks.
+  float rest = (1.0 - smoothstep(0.02, 0.25, speed)) * outsideHull;
+  if (rest > 0.0) {
+    float ringEnv = exp(-max(e - 1.0, 0.0) * 1.1) * rest;
+    float ring = sin((e - 1.0) * 7.5 - uTime * 1.35);
+    slope += normalize(hp + vec2(1e-4)) * ring * ringEnv * 0.05;
+  }
 
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   float ndv = max(dot(N, V), 0.0);
   float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+  // Dead calm (and the glassy water at the bank) is a mirror even looking down into it.
+  float calm = 1.0 - smoothstep(0.04, 0.4, chop);
+  fresnel = mix(fresnel, 0.04 + 0.96 * pow(1.0 - ndv, 1.7), calm * 0.85);
   // Rough water never becomes a perfect mirror at the horizon.
-  fresnel *= 1.0 - 0.22 * uChop;
+  fresnel *= 1.0 - 0.22 * chop;
 
   vec3 R = reflect(-V, N);
   R.y = abs(R.y);
-  vec3 reflection = envSky(R);
-  float calm = 1.0 - smoothstep(0.04, 0.4, uChop);
+  vec3 reflection = airSky(R);
+  float moonClear = 1.0 - airCloud(uMoonDir).x * 0.92;
   if (calm > 0.0) {
     float hazeTop = clamp(0.035 + uFogDensity * 70.0, 0.035, 0.9);
-    reflection += envStars(R) * calm * smoothstep(0.0, hazeTop * 1.4, R.y) * (1.0 - envCloud(R).x);
+    reflection += envStars(R) * calm * 1.6 * smoothstep(0.0, hazeTop * 1.4, R.y) * (1.0 - airCloud(R).x);
+    // The moon itself, when the water is still enough to hold it.
+    float md = dot(R, uMoonDir);
+    reflection += uMoonColor * smoothstep(0.99985, 0.99994, md) * calm * calm * 1.1 * moonClear;
   }
 
-  // Moon glitter: a path of broken light towards the moon.
-  float glitterLen = 0.05 + 0.3 * uChop;
-  float glitter = streak(R, uMoonDir, 0.035 + 0.05 * uChop, glitterLen);
-  float sparkle = 0.55 + 0.9 * smoothstep(0.1, 0.5, abs(n1.x + n2.y * mid));
-  reflection += uMoonColor * glitter * sparkle * (1.5 / (1.0 + glitterLen * 3.0)) * (1.0 - envCloud(uMoonDir).x * 0.8);
+  // Moon glitter: a path of broken silver towards the moon.
+  float glitterLen = 0.05 + 0.3 * chop;
+  float glitter = streak(R, uMoonDir, 0.022 + 0.032 * chop, glitterLen);
+  float sparkle = 0.12 + 1.2 * smoothstep(0.1, 0.34, abs(n2.x + n4.y * 0.7));
+  vec3 silver = mix(uMoonColor, vec3(airLuma(uMoonColor)), 0.55);
+  reflection += silver * glitter * sparkle * (1.05 / (1.0 + glitterLen * 3.0)) * moonClear;
+
+  // The fog bank stands in the water's mirror too: it swallows stars and glitter under it.
+  vec3 bankCol;
+  float bankR = airBank(vWorld, R, 60000.0, bankCol);
+  reflection = mix(bankCol * 0.85, reflection, exp(-bankR));
 
   // --- the water's own colour ---------------------------------------------------
   float crest = clamp((vWorld.y - uWaterLevel) / (0.6 * max(uWaveScale, 0.2)) * 0.5 + 0.5, 0.0, 1.0);
-  vec3 body = mix(uWaterDeep, uWaterScatter, 0.05 + 0.28 * crest);
+  vec3 body = mix(uWaterDeep, uWaterScatter, 0.05 + 0.24 * crest);
   body += uAmbient * 0.02;
+  body *= 1.0 - 0.45 * glass;
 
   // Shallows: paler, greener water over the sandbanks, with a broken line of foam at the edge.
   float sand = 0.0;
@@ -147,54 +194,86 @@ void main() {
   }
   sand = clamp(sand, 0.0, 1.0);
   float shallow = smoothstep(0.0, 0.55, sand);
-  vec3 sandCol = uWaterScatter * 1.9 + uMoonColor * 0.035 + uAmbient * 0.25;
-  body = mix(body, sandCol, shallow * 0.62);
+  vec3 sandCol = uWaterScatter * 1.25 + uMoonColor * 0.03 + uAmbient * 0.2;
+  body = mix(body, sandCol, shallow * 0.55);
   fresnel *= 1.0 - shallow * 0.35;
   float lap = smoothstep(0.03, 0.1, sand) * (1.0 - smoothstep(0.1, 0.24, sand));
   float lapFoam = lap * smoothstep(0.42, 0.7, texture2D(uNoise, p * 0.06 + vec2(uTime * 0.02, 0.0)).r + 0.25 * sin(uTime * 0.7 + p.x * 0.3));
 
   // --- lamps --------------------------------------------------------------------
   vec3 lamps = vec3(0.0);
-  float len = 0.045 + 0.3 * uChop;
+  float len = 0.045 + 0.3 * chop;
   float gain = 1.0 / (1.0 + len * 5.0);
   for (int i = 0; i < ${MAX_REFLECTIONS}; i++) {
     vec3 toL = uRefPos[i].xyz - vWorld;
     float dl = length(toL);
     vec3 L = toL / dl;
     // A row of windows is wide: its streak is a band.
-    float thin = 0.011 + 0.02 * uChop;
+    float thin = 0.011 + 0.02 * chop;
     float width = thin + uRefPos[i].w * 0.5 / dl;
     // A wide band shares the same light out over more water.
-    float share = pow(thin / width, 0.75);
+    float wide = 1.0 - thin / width;
+    float share = pow(thin / width, 0.92 + 0.3 * wide);
+    // A whole lit front reflects as a band far off; close to the viewer it thins out to nothing.
+    share *= mix(1.0, smoothstep(8.0, 110.0, dist), wide);
     lamps += uRefCol[i] * share * streak(R, L, width, len * (1.0 + 4.0 / (1.0 + dl * 0.05)));
   }
-  // The streaks shimmer in segments rather than glowing evenly.
-  float seg = 0.45 + 0.95 * smoothstep(0.32, 0.62, texture2D(uNoise, vec2(p.x * 0.19, p.y * 0.035) + vec2(0.0, uTime * 0.045)).r);
-  lamps *= gain * mix(1.0, seg, clamp(uChop * 2.2, 0.0, 1.0));
+  // The streaks shimmer in short segments rather than glowing evenly.
+  float seg = 0.4 + 1.0 * smoothstep(0.3, 0.62, texture2D(uNoise, vec2(p.x * 0.31, p.y * 0.083) + vec2(0.0, uTime * 0.06)).r);
+  lamps *= gain * mix(1.0, seg, clamp(chop * 2.2, 0.0, 1.0)) / (1.0 + max(chop - 0.5, 0.0) * 1.2);
+  // Colour thins out in the reflection: a green lamp leaves a pale green path, not a neon one.
+  lamps = mix(lamps, vec3(airLuma(lamps)), 0.22);
+  // Many lamps over the same water never add up to a white sheet.
+  lamps /= 1.0 + airLuma(lamps) * 1.1;
+  // Under the viewer's feet a streak is a few loose dashes, not a slab.
+  lamps *= mix(0.4, 1.0, smoothstep(5.0, 60.0, dist));
 
   // The lantern: a warm pool in the water around the ferry, and its own streak.
   vec3 toLan = uLanternPos - vWorld;
   float lan2 = dot(toLan, toLan);
   vec3 Ln = toLan * inversesqrt(lan2);
   float pool = exp(-lan2 * 0.006) / (1.0 + lan2 * 0.07);
-  vec3 lantern = uLanternColor * pool * (uWaterScatter * 1.3 + vec3(0.05, 0.032, 0.012)) * (0.5 + 0.5 * max(dot(N, Ln), 0.0));
-  lantern += uLanternColor * streak(R, Ln, 0.028 + 0.03 * uChop, 0.2 + 0.25 * uChop) * 0.55;
+  vec3 lantern = uLanternColor * pool * (uWaterScatter * 0.3 + vec3(0.075, 0.044, 0.018)) * (0.5 + 0.5 * max(dot(N, Ln), 0.0));
+  lantern += uLanternColor * streak(R, Ln, 0.028 + 0.03 * chop, 0.2 + 0.25 * chop) * 0.55;
 
   vec3 color = mix(body, reflection, fresnel) + lamps * (0.35 + 0.65 * fresnel) + lantern;
 
-  // Lightning lights the wave tops for an instant.
-  color += vec3(0.4, 0.46, 0.7) * uLightning * (0.03 + 0.1 * crest);
+  // The hull stands between the water beside it and the sky: a soft shadow that
+  // is deepest at the waterline, so the ferry sits in the water, not on it.
+  float occl = exp(-max(e - 0.92, 0.0) * 2.6);
+  color *= 1.0 - 0.62 * occl;
+  // Light from inside the boat spills over the gunwale onto the water a little way out.
+  float spill = exp(-(e - 1.55) * (e - 1.55) * 5.0) * (0.4 + 0.6 * max(dot(N, Ln), 0.0));
+  color += uLanternColor * vec3(0.06, 0.04, 0.02) * spill / (1.0 + lan2 * 0.012);
 
-  // Dark under the hull, then a line of churned foam along it that grows with speed.
-  color *= 1.0 - 0.6 * contact;
+  // --- foam -------------------------------------------------------------------------
+  // What lights foam: the sky and the moon everywhere, the lantern close by.
+  float lanternReach = 1.0 / (1.0 + lan2 * 0.03);
+  vec3 foamLight = uFogColor * 0.9 + uAmbient * 1.5 + uMoonColor * 0.32 * moonClear + uLanternColor * lanternReach * 0.75 + vec3(0.5, 0.56, 0.8) * uLightning * 0.06;
+  // Lace: two slow noise fields; where they cross there are thin threads, where both are high, patches.
+  float fa = texture2D(uNoise, p * 0.23 + vec2(uTime * 0.006, 0.0)).r;
+  float fb = texture2D(uNoise, p * 0.61 - vec2(0.0, uTime * 0.009)).g;
+  float fc = texture2D(uNoise, p * 1.7 + 0.4).r;
+  float web = 1.0 - smoothstep(0.0, 0.3, abs(fa - fb));
+  float blob = fa * 0.5 + fb * 0.32 + fc * 0.18;
+  // Patches with brighter veins running through them: the veins never stand alone as outlines.
+  float pattern = blob * (0.88 + 0.4 * web);
+  // Dense foam is solid white; as it thins only the brightest patches and their veins are left.
+  float density = clamp(wk.r, 0.0, 1.0) * outsideHull;
+  float lace = smoothstep(0.78 - density * 0.85, 1.12 - density * 0.85, pattern);
+  float wakeFoam = lace * (0.3 + 0.7 * density);
+  // A thin broken line where the water meets the hull, and where it laps the sandbanks.
   float churn = texture2D(uNoise, p * 0.35 - uHull.zw * uTime * 0.25).r;
-  float line = (1.0 - smoothstep(0.0, 0.07 + 0.13 * speed, abs(e - 1.03))) * (0.2 + 0.8 * speed);
-  float foam = clamp(line * smoothstep(0.38, 0.72, churn + line * 0.25) + lapFoam * 0.55, 0.0, 1.0);
-  foam += rings.z * 0.1;
-  vec3 foamLight = uFogColor * 1.5 + uAmbient * 1.5 + uMoonColor * 0.3 + uLanternColor * pool * 0.7 + vec3(0.5, 0.56, 0.8) * uLightning;
-  color = mix(color, foamLight * 0.62, clamp(foam, 0.0, 1.0) * 0.7);
+  float line = (1.0 - smoothstep(0.0, 0.06 + 0.08 * speed, abs(e - 1.02))) * (0.16 + 0.5 * speed);
+  float edgeFoam = line * smoothstep(0.36, 0.7, churn + line * 0.3) + lapFoam * 0.5;
+  float foam = clamp(wakeFoam + edgeFoam, 0.0, 1.0);
+  // The wake's wavelets catch the sky on the side that faces the viewer.
+  color += foamLight * 0.16 * clamp(dot(wakeWave, -normalize(V.xz + vec2(1e-5))) * 3.0, 0.0, 1.0);
+  color = mix(color, foamLight * (0.36 + 0.2 * density + 0.1 * fc), foam * 0.84);
+  // Rain: each ring catches the light for a moment.
+  color += foamLight * rings.z * 0.11;
 
-  color = envFog(color, vWorld);
+  color = airFog(color, vWorld);
   gl_FragColor = vec4(color + envDither(gl_FragCoord.xy), 1.0);
 }
 `;
@@ -257,7 +336,7 @@ export function createWater(rings: number, spokes: number, radius = 9000): Water
   };
   const material = new ShaderMaterial({
     name: 'water',
-    uniforms: { ...envUniforms, ...reflectionUniforms, ...own },
+    uniforms: { ...envUniforms, ...reflectionUniforms, ...wakeUniforms, ...own },
     vertexShader,
     fragmentShader,
   });
@@ -265,6 +344,8 @@ export function createWater(rings: number, spokes: number, radius = 9000): Water
   const mesh = new Mesh(geometry, material);
   mesh.name = 'water';
   mesh.frustumCulled = false;
+  // The wake is a texture the water reads: it has to be drawn first.
+  mesh.onBeforeRender = (renderer) => renderWakeTrail(renderer);
 
   return {
     mesh,

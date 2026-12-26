@@ -123,11 +123,13 @@ void main() {
   c += bloom * uBloom;
   c *= uExposure;
 
-  // The fog bank drains colour: everything drifts to a cool grey.
+  // The fog bank drains colour: everything drifts to a cool grey...
+  float drain = max(uDesaturate, 0.3 * smoothstep(0.0, 0.3, uFogDepth) + 0.65 * smoothstep(0.3, 0.95, uFogDepth));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  // ...but a flame stays a flame: the brightest things keep some of their colour.
-  float keep = smoothstep(0.18, 0.9, l) * 0.8;
-  c = mix(c, vec3(l) * vec3(0.9, 1.0, 1.08), uDesaturate * (1.0 - keep));
+  // ...but a flame stays a flame: what the lantern lights keeps its gold.
+  float warm = clamp((c.r - c.b) / max(l, 1e-3), 0.0, 1.0);
+  float keep = smoothstep(0.12, 0.55, warm) * smoothstep(0.015, 0.2, l) * 0.9;
+  c = mix(c, vec3(l) * vec3(0.92, 1.0, 1.07), drain * (1.0 - keep));
 
   c = filmic(c);
 

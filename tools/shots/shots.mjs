@@ -13,6 +13,8 @@
  *   npm run shots -- --phone-dpr 3        full phone pixel density (bigger files)
  *   npm run shots -- --q low              force a quality tier (low, medium, high)
  *   npm run shots -- --no-sheet           skip the contact sheets
+ *   npm run shots -- --port 4320 --dist /tmp/d   own port and build folder (two runs side by side)
+ *   npm run shots -- --moments my.json    another list of moments (path from the repo root)
  *
  * A moment is { name, scene, t, env?, town?, camera?, look?, canopy?, note? }:
  * a scene from src/world/scenes.ts, a fixed world time, then optional changes.
@@ -31,7 +33,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 
 function parseArgs(argv) {
-  const args = { out: 'shots', url: null, build: true, only: null, sizes: ['desktop', 'phone'], phoneDpr: 2, q: null, sheet: true };
+  const args = { out: 'shots', url: null, build: true, only: null, sizes: ['desktop', 'phone'], phoneDpr: 2, q: null, sheet: true, port: 4319, dist: null, moments: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -47,6 +49,9 @@ function parseArgs(argv) {
     else if (a === '--phone-dpr') args.phoneDpr = Number(next());
     else if (a === '--q') args.q = next();
     else if (a === '--no-sheet') args.sheet = false;
+    else if (a === '--port') args.port = Number(next());
+    else if (a === '--dist') args.dist = next();
+    else if (a === '--moments') args.moments = next();
     else if (a === '--help' || a === '-h') {
       console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]);
       process.exit(0);
@@ -210,7 +215,7 @@ async function launchWorking(chromePath, baseUrl, moment) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const outDir = resolve(root, args.out);
-  let moments = JSON.parse(readFileSync(resolve(here, 'moments.json'), 'utf8'));
+  let moments = JSON.parse(readFileSync(args.moments ? resolve(root, args.moments) : resolve(here, 'moments.json'), 'utf8'));
   if (args.only) {
     moments = moments.filter((m) => args.only.includes(m.name) || args.only.includes(m.scene));
     if (moments.length === 0) throw new Error(`--only matched no moment`);
@@ -224,11 +229,11 @@ async function main() {
     const vite = await import('vite');
     if (args.build) {
       console.log('Building...');
-      await vite.build({ root, logLevel: 'warn' });
-    } else if (!existsSync(resolve(root, 'dist/index.html'))) {
+      await vite.build({ root, logLevel: 'warn', ...(args.dist ? { build: { outDir: args.dist, emptyOutDir: true } } : {}) });
+    } else if (!existsSync(resolve(root, args.dist ?? 'dist', 'index.html'))) {
       throw new Error('dist/ is missing. Run without --no-build.');
     }
-    server = await vite.preview({ root, logLevel: 'warn', preview: { port: 4319, host: '127.0.0.1' } });
+    server = await vite.preview({ root, logLevel: 'warn', ...(args.dist ? { build: { outDir: args.dist } } : {}), preview: { port: args.port, host: '127.0.0.1' } });
     baseUrl = server.resolvedUrls.local[0];
   }
   console.log(`Shooting ${baseUrl}`);

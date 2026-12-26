@@ -22,6 +22,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { ENV_GLSL, bankProfile, env, envUniforms } from './env';
+import { AIR_GLSL } from './fog';
 import { groupUniforms, lampUniforms, MAX_LAMPS } from './lit';
 import { MAX_GROUPS, type LightRhythm, type LightShape } from './town';
 import { WAVES_GLSL, waveHeight } from './waves';
@@ -43,6 +44,10 @@ export interface LightDef {
   phase?: number;
   /** Index of its switch (TownState.index). */
   group: number;
+  /** Lit only once its switch is at least this (0..1): the n-th boat of a gathering, the n-th lantern of a crowd. */
+  after?: number;
+  /** Never drawn smaller than this many pixels across its core: landmarks stay readable across the lagoon. */
+  minPixels?: number;
   /** 0 = no streak on the water. */
   reflect?: number;
   spread?: number;
@@ -56,7 +61,7 @@ export interface LightDef {
 }
 
 const SHAPE_ID: Readonly<Record<LightShape, number>> = { point: 0, soft: 1, bar: 2, tall: 3, cross: 4, star: 5 };
-const RHYTHM_ID: Readonly<Record<LightRhythm, number>> = { steady: 0, blink: 1, flicker: 2, pulse: 3 };
+const RHYTHM_ID: Readonly<Record<LightRhythm, number>> = { steady: 0, blink: 1, flicker: 2, pulse: 3, double: 4 };
 
 /** The largest number of streaks the water shader can draw. Quality tiers use fewer. */
 export const MAX_REFLECTIONS = 12;
@@ -88,6 +93,12 @@ export function rhythmAt(l: Pick<LightDef, 'rhythm' | 'period' | 'duty' | 'phase
     }
     case 'pulse':
       return 0.5 + 0.5 * Math.sin((t / period + phase) * 6.283);
+    case 'double': {
+      // Two short flashes, then dark for the rest of the cycle.
+      const x = ((((t + phase) % period) + period) % period);
+      const flash = (from: number): number => Math.max(0, Math.min(1, (x - from) / 0.05)) * Math.max(0, Math.min(1, (from + 0.32 - x) / 0.05));
+      return Math.max(flash(0), flash(0.62));
+    }
   }
 }
 
@@ -105,12 +116,14 @@ export function bankBetween(ax: number, az: number, bx: number, bz: number): num
 
 const vertexShader = /* glsl */ `
 ${ENV_GLSL}
+${AIR_GLSL}
 ${WAVES_GLSL}
 attribute vec2 aCorner;
 attribute vec3 aColor;
 attribute vec4 aShape;   // core radius (m), shape, group, floats
 attribute vec4 aRhythm;  // type, period, duty, phase
 attribute vec4 aMove;    // travel xyz, period
+attribute vec2 aGate;    // lit only once the switch reaches x; y = smallest size in pixels (0 = the usual)
 uniform float uGroupLit[${MAX_GROUPS}];
 uniform vec2 uViewport;
 uniform float uMinPixels;
@@ -127,7 +140,11 @@ float rhythm(vec4 r) {
     float a = uTime / max(r.y, 1e-3) + r.w * 6.283;
     return 0.8 + 0.12 * sin(a * 6.283) + 0.08 * sin(a * 17.3 + 1.3);
   }
-  return 0.5 + 0.5 * sin((uTime / max(r.y, 1e-3) + r.w) * 6.283);
+  if (r.x < 3.5) return 0.5 + 0.5 * sin((uTime / max(r.y, 1e-3) + r.w) * 6.283);
+  float s = mod(uTime + r.w, max(r.y, 1e-3));
+  float a = clamp(s / 0.05, 0.0, 1.0) * clamp((0.32 - s) / 0.05, 0.0, 1.0);
+  float b = clamp((s - 0.62) / 0.05, 0.0, 1.0) * clamp((0.94 - s) / 0.05, 0.0, 1.0);
+  return max(a, b);
 }
 
 void main() {
@@ -142,27 +159,30 @@ void main() {
   }
   if (aShape.w > 0.5) c.y += uWaterLevel + waveHeight(c.xz, uTime) * uWaveScale;
 
-  float lit = uGroupLit[int(aShape.z + 0.5)] * beat * k;
+  float sw = uGroupLit[int(aShape.z + 0.5)];
+  float lit = (aGate.x > 0.0 ? step(aGate.x - 0.001, sw) : sw) * beat * k;
   vec4 mv = viewMatrix * vec4(c, 1.0);
   float dist = max(-mv.z, 0.01);
 
   // Thick air: the lamp dims and its halo swells.
-  float air = envLightFog(c);
+  float air = airLightFog(c);
   float f = uFogDensity * dist;
   vHaze = clamp(1.0 - exp(-f * f * 0.9) + (1.0 - air) * 0.5 + uFogDepth * 0.6, 0.0, 1.0);
 
   // Authored sizes are the lamp's whole glow; the bright core is a good deal smaller.
-  float size = aShape.x * 0.4;
+  // Close to, a lamp is its glass and a little flare, not a ball of light.
+  float close = smoothstep(12.0, 110.0, dist);
+  float size = aShape.x * mix(0.2, 0.4, close);
   float pxPerMetre = uViewport.y * projectionMatrix[1][1] * 0.5 / dist;
-  float minSize = uMinPixels / pxPerMetre;
+  float minSize = max(uMinPixels, aGate.y) / pxPerMetre;
   float shrink = clamp(size / minSize, 0.0, 1.0);
   size = max(size, minSize);
   // A lamp held up to the minimum size gives away some brightness, but never all of it.
-  float keep = mix(0.3, 1.0, shrink);
+  float keep = mix(aGate.y > 0.0 ? 0.62 : 0.3, 1.0, shrink);
 
   vUv = aCorner;
   vShape = aShape.y;
-  vColor = aColor * (lit * air * keep * 0.6);
+  vColor = aColor * (lit * air * keep * mix(0.2, 0.6, close));
   float quad = size * (4.0 + 5.0 * vHaze);
   mv.xy += aCorner * quad;
   // Sit just in front of the wall or post the lamp hangs on.
@@ -227,6 +247,7 @@ export function createLights(defs: readonly LightDef[]): Lights {
   const shape = new Float32Array(n * 16);
   const rhythm = new Float32Array(n * 16);
   const move = new Float32Array(n * 16);
+  const gate = new Float32Array(n * 8);
   const index = new Uint32Array(n * 6);
   const corners = [-1, -1, 1, -1, 1, 1, -1, 1];
 
@@ -241,6 +262,7 @@ export function createLights(defs: readonly LightDef[]): Lights {
       rhythm.set([RHYTHM_ID[l.rhythm], l.period ?? 1, l.duty ?? 0.5, l.phase ?? 0], o * 4);
       const m = l.move;
       move.set(m ? [m[0], m[1], m[2], l.movePeriod ?? 60] : [0, 0, 0, 0], o * 4);
+      gate.set([l.after ?? 0, l.minPixels ?? 0], o * 2);
     }
     index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
   });
@@ -252,6 +274,7 @@ export function createLights(defs: readonly LightDef[]): Lights {
   geometry.setAttribute('aShape', new BufferAttribute(shape, 4));
   geometry.setAttribute('aRhythm', new BufferAttribute(rhythm, 4));
   geometry.setAttribute('aMove', new BufferAttribute(move, 4));
+  geometry.setAttribute('aGate', new BufferAttribute(gate, 2));
   geometry.setIndex(new BufferAttribute(index, 1));
 
   const own = { uViewport: { value: new Vector2(1, 1) }, uMinPixels: { value: 1.15 } };
@@ -276,6 +299,11 @@ export function createLights(defs: readonly LightDef[]): Lights {
   const castScored: Array<{ l: LightDef; d2: number }> = casting.map((l) => ({ l, d2: 0 }));
   const lit = groupUniforms.uGroupLit.value;
 
+  const switchOf = (l: LightDef): number => {
+    const sw = lit[l.group] ?? 1;
+    return l.after ? (sw >= l.after - 0.001 ? 1 : 0) : sw;
+  };
+
   const lampY = (l: LightDef, time: number): number =>
     l.floats ? l.y + env.waterLevel + waveHeight(l.x, l.z, time, env.waveScale) : l.y;
 
@@ -290,7 +318,7 @@ export function createLights(defs: readonly LightDef[]): Lights {
       // Streaks on the water: the brightest lamps as seen from here.
       for (const s of scored) {
         const l = s.l;
-        const on = (lit[l.group] ?? 1) * rhythmAt(l, time);
+        const on = switchOf(l) * rhythmAt(l, time);
         const dist = Math.hypot(l.x - cx, l.z - cz);
         const f = env.fogDensity * dist * 0.62;
         const air = Math.exp(-f * f) * Math.exp(-bankBetween(cx, cz, l.x, l.z) * 0.8);
@@ -336,7 +364,7 @@ export function createLights(defs: readonly LightDef[]): Lights {
           continue;
         }
         const l = s.l;
-        const on = (lit[l.group] ?? 1) * rhythmAt(l, time);
+        const on = switchOf(l) * rhythmAt(l, time);
         p.set(l.x, lampY(l, time), l.z, 3.2 + l.size * 2.2);
         c.setHex(l.color).multiplyScalar(on * l.power * 1.5);
       }

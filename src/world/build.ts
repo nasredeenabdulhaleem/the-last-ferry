@@ -6,9 +6,10 @@
  *   position, normal
  *   aColor  linear rgb
  *   aSurf   x: glow strength (windows and lamps; multiplied by the group's switch)
- *           y: gloss 0..1
+ *           y: gloss 0..1; add 2 for a thing that floats (it rides the water level and the swell)
  *           z: light group index (see TownState.index), -1 for none
- *           w: free (unused)
+ *           w: when it exists. 0 = always. w > 0: only while its group's switch is at least w.
+ *              w < 0: only while the switch is below -w (the thing a state replaces).
  */
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 
@@ -35,6 +36,7 @@ export class MeshBuilder {
   private glow = 0;
   private gloss = 0.1;
   private group = -1;
+  private when = 0;
 
   /** Later shapes are placed at this origin, turned about Y. */
   at(x: number, y: number, z: number, rotY = 0): this {
@@ -47,15 +49,16 @@ export class MeshBuilder {
   }
 
   /** Paint for later shapes. `hex` is sRGB. */
-  paint(hex: number, opts: { glow?: number; gloss?: number; group?: number; shade?: number } = {}): this {
+  paint(hex: number, opts: { glow?: number; gloss?: number; group?: number; shade?: number; when?: number; floats?: boolean } = {}): this {
     tmpColor.setHex(hex);
     const k = opts.shade ?? 1;
     this.r = tmpColor.r * k;
     this.g = tmpColor.g * k;
     this.b = tmpColor.b * k;
     this.glow = opts.glow ?? 0;
-    this.gloss = opts.gloss ?? 0.1;
+    this.gloss = (opts.gloss ?? 0.1) + (opts.floats ? 2 : 0);
     this.group = opts.group ?? -1;
+    this.when = opts.when ?? 0;
     return this;
   }
 
@@ -72,7 +75,7 @@ export class MeshBuilder {
     this.pos.push(w[0], w[1], w[2]);
     this.nor.push(n[0] * this.cos + n[2] * this.sin, n[1], -n[0] * this.sin + n[2] * this.cos);
     this.col.push(this.r * shade, this.g * shade, this.b * shade);
-    this.surf.push(this.glow, this.gloss, this.group, 0);
+    this.surf.push(this.glow, this.gloss, this.group, this.when);
     return this.pos.length / 3 - 1;
   }
 

@@ -24,14 +24,14 @@ void main() {
   vec3 dir = normalize(fall);
   vec3 toCam = normalize(cameraPosition - centre);
   vec3 side = normalize(cross(dir, toCam));
-  float len = 0.22 + 0.3 * aSeed.w;
-  vec3 wp = centre + dir * (aCorner.y * len) + side * (aCorner.x * 0.011);
+  float len = 0.16 + 0.2 * aSeed.w;
+  vec3 wp = centre + dir * (aCorner.y * len) + side * (aCorner.x * (0.0035 + 0.0006 * length(rel)));
   vAlong = aCorner.y;
   vec3 toL = uLanternPos - centre;
   float lan = 1.0 / (1.0 + dot(toL, toL) * 0.05);
   float dist = length(rel);
-  float fade = smoothstep(uBoxSize.x * 0.5, uBoxSize.x * 0.3, dist) * smoothstep(2.5, 7.0, dist);
-  vLight = (uAmbient * 1.4 + uMoonColor * 0.12 + uLanternColor * lan * 1.1 + vec3(0.5, 0.56, 0.8) * uLightning * 1.5) * fade;
+  float fade = smoothstep(uBoxSize.x * 0.5, uBoxSize.x * 0.3, dist) * smoothstep(3.5, 9.0, dist);
+  vLight = (uAmbient * 1.4 + uMoonColor * 0.12 + uLanternColor * lan * 1.1 + vec3(0.5, 0.56, 0.8) * uLightning * 0.15) * fade;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }
 `;

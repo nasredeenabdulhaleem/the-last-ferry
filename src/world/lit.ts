@@ -2,7 +2,7 @@
  * The one material for solid things: the ferry, the town, the jetties and the
  * props. Colour comes from vertices, light from the shared env (sky fill,
  * moon, the lantern, lightning) plus the four lamps nearest the camera, and
- * the air from `envFog`. Windows and lamp glass glow by a per-vertex amount
+ * the air from `airFog`. Windows and lamp glass glow by a per-vertex amount
  * multiplied by their building's switch, so the story can put a light out
  * without touching geometry.
  *
@@ -12,6 +12,7 @@
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector4, type IUniform } from 'three';
 import { ENV_GLSL, envUniforms } from './env';
+import { AIR_GLSL } from './fog';
 import { MAX_GROUPS } from './town';
 import { WAVES_GLSL } from './waves';
 
@@ -34,6 +35,7 @@ export const groupUniforms = {
 
 export const LIT_VERTEX = /* glsl */ `
 ${ENV_GLSL}
+${WAVES_GLSL}
 attribute vec3 aColor;
 attribute vec4 aSurf;
 uniform float uGroupLit[${MAX_GROUPS}];
@@ -56,6 +58,9 @@ void main() {
     n = mat3(instanceMatrix) * n;
   #endif
   wp = modelMatrix * wp;
+  // Floating scenery (a gathered boat) rides the water level and the swell.
+  float floats = step(1.5, aSurf.y);
+  if (floats > 0.5) wp.y += uWaterLevel + waveHeight(wp.xz, uTime) * uWaveScale * 0.7;
   vWorld = wp.xyz;
   vNormal = mat3(modelMatrix) * n;
   vColor = aColor;
@@ -66,8 +71,10 @@ void main() {
     lit = uGroupLit[g];
     charred = uGroupChar[g];
   }
-  vSurf = vec4(aSurf.x * lit, aSurf.y, charred, aSurf.w);
+  vSurf = vec4(aSurf.x * lit, aSurf.y - 2.0 * floats, charred, 0.0);
   gl_Position = projectionMatrix * viewMatrix * wp;
+  // Things that exist only in some states of the town (a gathered boat, bunting, a raised shutter).
+  if ((aSurf.w > 0.0 && lit < aSurf.w - 0.001) || (aSurf.w < 0.0 && lit >= -aSurf.w - 0.001)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   // Glowing panes sit a hair in front of their wall; far away that hair is
   // smaller than the depth buffer can tell, so nudge them in depth instead.
   if (aSurf.x > 0.0) gl_Position.z -= 8e-7 * gl_Position.w;
@@ -76,6 +83,7 @@ void main() {
 
 export const LIT_FRAGMENT = /* glsl */ `
 ${ENV_GLSL}
+${AIR_GLSL}
 ${WAVES_GLSL}
 uniform vec4 uLampPos[${MAX_LAMPS}];
 uniform vec3 uLampCol[${MAX_LAMPS}];
@@ -94,7 +102,9 @@ void main() {
   float surface = uWaterLevel + waveHeight(vWorld.xz, uTime) * uWaveScale;
   float above = vWorld.y - surface;
   float wet = 1.0 - smoothstep(0.02, 0.5, above);
-  float foam = (1.0 - smoothstep(0.0, 0.075, abs(above - 0.03))) * step(-0.2, above);
+  // A thin line of foam where the swell meets the surface: broken, never a painted stripe.
+  float lapN = texture2D(uNoise, vWorld.xz * 0.9 + vWorld.yy * 0.4 + vec2(uTime * 0.05, 0.0)).r;
+  float foam = (1.0 - smoothstep(0.0, 0.05 + 0.05 * lapN, abs(above - 0.025))) * step(-0.2, above) * (0.45 + 0.75 * lapN);
 
   vec3 albedo = vColor;
   albedo = mix(albedo, vec3(0.012, 0.011, 0.010), vSurf.z * 0.92);
@@ -108,6 +118,7 @@ void main() {
   // Moon.
   float nm = max(dot(N, uMoonDir), 0.0);
   light += uMoonColor * nm * 0.5;
+
   vec3 spec = uMoonColor * pow(max(dot(N, normalize(uMoonDir + V)), 0.0), mix(10.0, 90.0, gloss)) * gloss * 0.6;
 
   // The lantern: soft wrap so faces turned half away still catch a little.
@@ -131,8 +142,8 @@ void main() {
     spec += uLampCol[i] * pow(max(dot(N, normalize(ldir + V)), 0.0), mix(10.0, 90.0, gloss)) * gloss * f;
   }
 
-  // Lightning comes from the clouds: top-lit, cold.
-  light += vec3(0.5, 0.56, 0.8) * uLightning * (0.35 + 0.65 * up) * 1.6;
+  // Lightning is far off inside the clouds: it only just touches things here.
+  light += vec3(0.5, 0.56, 0.8) * uLightning * (0.35 + 0.65 * up) * 0.1;
 
   vec3 color = albedo * light + spec;
   // A moonlit rim keeps dark shapes readable against dark water.
@@ -144,9 +155,9 @@ void main() {
 
   // Foam where the swell meets the surface.
   vec3 foamLight = uAmbient * 2.2 + uMoonColor * 0.45 + uLanternColor * fall * 2.2;
-  color = mix(color, foamLight * 0.6, foam * 0.75);
+  color = mix(color, foamLight * 0.6, clamp(foam, 0.0, 1.0) * 0.7);
 
-  color = envFog(color, vWorld);
+  color = airFog(color, vWorld);
   gl_FragColor = vec4(color + envDither(gl_FragCoord.xy), 1.0);
 }
 `;
